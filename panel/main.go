@@ -10,9 +10,12 @@ import (
 	"embed"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io/fs"
 	"log"
+	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"path"
 	"strings"
@@ -23,7 +26,7 @@ import (
 
 const (
 	appName    = "MoyeOS"
-	appVersion = "0.5.0"
+	appVersion = "1.0.0"
 )
 
 //go:embed frontend/dist
@@ -88,7 +91,11 @@ func (s *server) requireAuth(next http.HandlerFunc) http.HandlerFunc {
 }
 
 func decodeJSON(w http.ResponseWriter, r *http.Request, v any) bool {
-	r.Body = http.MaxBytesReader(w, r.Body, 64*1024)
+	return decodeJSONLimit(w, r, v, 64*1024)
+}
+
+func decodeJSONLimit(w http.ResponseWriter, r *http.Request, v any, limit int64) bool {
+	r.Body = http.MaxBytesReader(w, r.Body, limit)
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(v); err != nil {
@@ -405,11 +412,53 @@ func (s *server) newMux() http.Handler {
 	mux.HandleFunc("/api/v1/apps", onlyGET(s.requireAuth(s.appsListHandler)))
 	mux.HandleFunc("/api/v1/apps/install", methodOnly(http.MethodPost, s.requireAuth(s.appsInstallHandler)))
 	mux.HandleFunc("/api/v1/apps/uninstall", methodOnly(http.MethodPost, s.requireAuth(s.appsUninstallHandler)))
+	mux.HandleFunc("/api/v1/system/update", onlyGET(s.requireAuth(s.updateStatusHandler)))
+	mux.HandleFunc("/api/v1/system/update/check", methodOnly(http.MethodPost, s.requireAuth(s.updateCheckHandler)))
+	mux.HandleFunc("/api/v1/system/update/apply", methodOnly(http.MethodPost, s.requireAuth(s.updateApplyHandler)))
+	mux.HandleFunc("/api/v1/system/logs", onlyGET(s.requireAuth(s.logsHandler)))
+	mux.HandleFunc("/api/v1/system/backup", onlyGET(s.requireAuth(s.backupExportHandler)))
+	mux.HandleFunc("/api/v1/system/backup/restore", methodOnly(http.MethodPost, s.requireAuth(s.backupRestoreHandler)))
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "not_found", "接口不存在")
 	})
 	mux.Handle("/", staticHandler())
-	return mux
+	return originCheck(mux)
+}
+
+// originCheck 是 CSRF 纵深防御（会话 Cookie 已是 SameSite=Strict）：
+// 带 Origin 头的跨源请求一律拒绝；无 Origin（本机 curl/桌面壳）放行。
+func originCheck(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if origin := r.Header.Get("Origin"); origin != "" {
+			u, err := url.Parse(origin)
+			if err != nil || u.Host != r.Host {
+				writeError(w, http.StatusForbidden, "cross_origin", "跨源请求被拒绝")
+				return
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// validateListenAddr 默认只允许回环监听；绑非回环必须显式
+// MOYEOS_ALLOW_REMOTE=1（审计：MOYEOS_ADDR 可被误设为 0.0.0.0
+// 把管理面暴露到 LAN/WAN）。
+func validateListenAddr(addr string) error {
+	if os.Getenv("MOYEOS_ALLOW_REMOTE") == "1" {
+		return nil
+	}
+	host, _, err := net.SplitHostPort(addr)
+	if err != nil {
+		return fmt.Errorf("invalid MOYEOS_ADDR %q: %w", addr, err)
+	}
+	if host == "localhost" {
+		return nil
+	}
+	ip := net.ParseIP(host)
+	if ip == nil || !ip.IsLoopback() {
+		return fmt.Errorf("MOYEOS_ADDR %q is not loopback; set MOYEOS_ALLOW_REMOTE=1 to expose the panel beyond this machine", addr)
+	}
+	return nil
 }
 
 func main() {
@@ -421,13 +470,16 @@ func main() {
 	if adminPath == "" {
 		adminPath = "/var/lib/moyeos/admin.json"
 	}
+	if err := validateListenAddr(addr); err != nil {
+		log.Fatalf("%v", err)
+	}
 	s := &server{auth: newAuthStore(adminPath), netd: newNetdClient()}
 	srv := &http.Server{
 		Addr:              addr,
 		Handler:           s.newMux(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
-		WriteTimeout:      120 * time.Second, // network apply may restart services
+		WriteTimeout:      31 * time.Minute, // apt upgrade / network apply 可达数分钟（仅回环）
 		IdleTimeout:       60 * time.Second,
 	}
 	log.Printf("%s Center v%s listening on %s (auth required, setup_required=%v)",

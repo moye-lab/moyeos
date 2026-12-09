@@ -202,6 +202,17 @@ func (a *applier) restartServices(cfg ipc.Config) error {
 	if out, err := a.run("systemctl", "restart", "systemd-networkd"); err != nil {
 		return fmt.Errorf("restart systemd-networkd: %s", out)
 	}
+	// 转发 sysctl 立即生效（sysctl.d 文件只在开机读）：此前只
+	// -w 了 IPv4，IPv6 转发要等重启，RA/SLAAC 在 apply 后不完整。
+	// WAN accept_ra=2：all.forwarding=1 时 accept_ra=1 会被内核
+	// 忽略，=2 才在转发模式下仍接受上游 RA。
+	if _, err := os.Stat(a.path("etc/sysctl.d/10-moyeos-forward.conf")); err == nil {
+		_, _ = a.run("sysctl", "-w", "net.ipv4.ip_forward=1")
+		_, _ = a.run("sysctl", "-w", "net.ipv6.conf.all.forwarding=1")
+		if wan := wanIface(cfg); wan != nil && cfg.IPv6.Enabled {
+			_, _ = a.run("sysctl", "-w", "net.ipv6.conf."+wan.Name+".accept_ra=2")
+		}
+	}
 	if cfg.DHCP.Enabled {
 		if out, err := a.run("systemctl", "enable", "moyeos-dnsmasq"); err != nil {
 			return fmt.Errorf("enable moyeos-dnsmasq: %s", out)
@@ -239,10 +250,19 @@ func (a *applier) defaultHealthCheck(cfg ipc.Config) error {
 			lastErr = fmt.Errorf("LAN interface %s not found", lan.Name)
 		} else if addrs, err := iface.Addrs(); err == nil {
 			found := false
+			want6 := ipv6LANAddr(cfg)
+			found6 := want6 == ""
 			for _, addr := range addrs {
 				if strings.HasPrefix(addr.String(), want+"/") {
 					found = true
 				}
+				if want6 != "" && strings.HasPrefix(addr.String(), want6+"/") {
+					found6 = true
+				}
+			}
+			if found && !found6 {
+				found = false
+				lastErr = fmt.Errorf("LAN interface %s does not have IPv6 %s yet", lan.Name, want6)
 			}
 			if found {
 				if cfg.DHCP.Enabled {
@@ -254,7 +274,7 @@ func (a *applier) defaultHealthCheck(cfg ipc.Config) error {
 				} else {
 					return nil
 				}
-			} else {
+			} else if lastErr == nil || found6 {
 				lastErr = fmt.Errorf("LAN interface %s does not have %s yet", lan.Name, want)
 			}
 		}
@@ -319,8 +339,11 @@ func (a *applier) restartServicesAfterRestore() error {
 	} else {
 		_, _ = a.run("systemctl", "disable", "--now", "moyeos-dnsmasq")
 	}
-	if _, err := os.Stat(a.path("etc/moyeos/nftables.conf")); err == nil {
+	if _, err := os.Stat(a.path("etc/sysctl.d/10-moyeos-forward.conf")); err == nil {
 		_, _ = a.run("sysctl", "-w", "net.ipv4.ip_forward=1")
+		_, _ = a.run("sysctl", "-w", "net.ipv6.conf.all.forwarding=1")
+	}
+	if _, err := os.Stat(a.path("etc/moyeos/nftables.conf")); err == nil {
 		_, _ = a.run("systemctl", "restart", "moyeos-nftables")
 		// 从恢复的 .network 文件解析接口名，重加 Docker 共存规则。
 		wan := ifaceNameFromNetworkFile(a.path("etc/systemd/network/10-moyeos-wan.network"))

@@ -52,6 +52,21 @@ func (m Manifest) Validate() error {
 	if m.Name == "" || m.Version == "" {
 		return fmt.Errorf("app %s: name and version required", m.ID)
 	}
+	// Name/Description/Version 会原样进入 .desktop 与 systemd unit
+	// 文件，Service.Args 以空格拼进 ExecStart：禁止控制字符/换行
+	// （unit/desktop 注入）与含空白的参数（审计发现）。
+	for _, f := range []string{m.Name, m.Description, m.Version} {
+		if strings.ContainsAny(f, "\n\r\x00") {
+			return fmt.Errorf("app %s: name/description/version must not contain control characters", m.ID)
+		}
+	}
+	if m.Service != nil {
+		for _, a := range m.Service.Args {
+			if a == "" || strings.ContainsAny(a, " \t\n\r\x00\"") {
+				return fmt.Errorf("app %s: invalid service arg %q", m.ID, a)
+			}
+		}
+	}
 	if m.Exec == "" || filepath.Base(m.Exec) != m.Exec {
 		return fmt.Errorf("app %s: exec must be a plain filename", m.ID)
 	}
@@ -158,7 +173,7 @@ func (m *Manager) saveRegistry(r registry) error {
 		return err
 	}
 	tmp := m.registryPath() + ".tmp"
-	if err := os.WriteFile(tmp, append(data, '\n'), 0o644); err != nil {
+	if err := os.WriteFile(tmp, append(data, '\n'), 0o600); err != nil {
 		return err
 	}
 	return os.Rename(tmp, m.registryPath())
@@ -176,6 +191,13 @@ func (m *Manager) List() ([]Entry, error) {
 }
 
 func copyFile(src, dst string, mode os.FileMode) error {
+	// bundle 内文件不允许是符号链接（防指向 bundle 外文件被以
+	// 0755 复制安装，审计收紧）。
+	if fi, err := os.Lstat(src); err != nil {
+		return err
+	} else if fi.Mode()&os.ModeSymlink != 0 || !fi.Mode().IsRegular() {
+		return fmt.Errorf("%s: not a regular file", src)
+	}
 	data, err := os.ReadFile(src)
 	if err != nil {
 		return err

@@ -89,10 +89,15 @@ func TestGeneratePhase4(t *testing.T) {
 			t.Errorf("lan.network missing %q:\n%s", want, lan)
 		}
 	}
+	// Phase 7：RA 所有者改为 systemd-networkd，dnsmasq 不再发 RA，
+	// 只监听 LAN IPv6 地址供 DNS 查询。
 	dns := files["etc/moyeos/dnsmasq.conf"]
-	for _, want := range []string{"enable-ra", "constructor:eth1", "fd00:50::1"} {
-		if !strings.Contains(dns, want) {
-			t.Errorf("dnsmasq missing %q:\n%s", want, dns)
+	if !strings.Contains(dns, "fd00:50::1") {
+		t.Errorf("dnsmasq should listen on LAN IPv6 for DNS:\n%s", dns)
+	}
+	for _, bad := range []string{"enable-ra", "constructor:", "ra-stateless"} {
+		if strings.Contains(dns, bad) {
+			t.Errorf("dnsmasq must not own RA anymore, found %q:\n%s", bad, dns)
 		}
 	}
 	if _, ok := files["etc/systemd/network/20-moyeos-vlan-eth1-10.netdev"]; !ok {

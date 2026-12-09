@@ -20,6 +20,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -27,7 +28,7 @@ import (
 	"moyeos/internal/ipc"
 )
 
-const version = "0.5.0"
+const version = "1.0.0"
 
 type server struct {
 	store        *configStore
@@ -40,6 +41,12 @@ type server struct {
 	setPassword func(username, password string) error
 	addToGroup  func(username, group string) error
 	removeFile  func(path string) error
+	// Phase 7
+	runCmd             cmdRunner
+	rebootRequiredPath string
+	applyMu            sync.Mutex // apply/rollback/restore 串行化，防并发写生成文件
+	updateMu           sync.Mutex // apt check/apply 互斥 + 缓存保护
+	updateCache        *ipc.UpdateStatus
 }
 
 func newServer() *server {
@@ -150,6 +157,8 @@ func (s *server) handle(req ipc.Request) ipc.Response {
 		}
 		return okResp(map[string]any{"valid": true})
 	case ipc.MethodApplyConfig:
+		s.applyMu.Lock()
+		defer s.applyMu.Unlock()
 		var cfg ipc.Config
 		if err := json.Unmarshal(req.Params, &cfg); err != nil {
 			return errResp("invalid_params", err.Error())
@@ -168,6 +177,8 @@ func (s *server) handle(req ipc.Request) ipc.Response {
 		}
 		return okResp(res)
 	case ipc.MethodRollbackConfig:
+		s.applyMu.Lock()
+		defer s.applyMu.Unlock()
 		cfg, backupPath, err := s.store.loadLatestBackup()
 		if err != nil {
 			return errResp("rollback_failed", err.Error())
@@ -243,6 +254,24 @@ func (s *server) handle(req ipc.Request) ipc.Response {
 		return s.wgControl(p)
 	case ipc.MethodWGDelete:
 		return s.wgDelete(req.Params)
+	case ipc.MethodUpdateStatus:
+		return s.updateStatus()
+	case ipc.MethodUpdateCheck:
+		return s.updateCheck()
+	case ipc.MethodUpdateApply:
+		return s.updateApply()
+	case ipc.MethodGetLogs:
+		var p ipc.GetLogsParams
+		if err := json.Unmarshal(req.Params, &p); err != nil {
+			return errResp("invalid_params", err.Error())
+		}
+		return s.getLogs(p)
+	case ipc.MethodExportBackup:
+		return s.exportBackup()
+	case ipc.MethodRestoreBackup:
+		s.applyMu.Lock()
+		defer s.applyMu.Unlock()
+		return s.restoreBackup(req.Params)
 	case ipc.MethodCompleteSetup:
 		return s.completeSetup(req.Params)
 	}
@@ -314,10 +343,11 @@ func (s *server) interfaces() []ipc.InterfaceState {
 func serveConn(s *server, conn net.Conn) {
 	defer conn.Close()
 	_ = conn.SetDeadline(time.Now().Add(180 * time.Second))
-	reader := bufio.NewReader(conn)
+	// 单请求上限 1MiB（备份恢复最大），防无界行耗尽内存。
+	reader := bufio.NewReaderSize(conn, 64*1024)
 	enc := json.NewEncoder(conn)
 	for {
-		line, err := reader.ReadBytes('\n')
+		line, err := readLineCapped(reader, 1<<20)
 		if len(line) > 0 {
 			var req ipc.Request
 			var resp ipc.Response
@@ -388,5 +418,21 @@ func main() {
 			return
 		}
 		go serveConn(s, conn)
+	}
+}
+
+// readLineCapped 读取一行，超过上限即报错（丢弃该连接）。
+func readLineCapped(r *bufio.Reader, max int) ([]byte, error) {
+	var buf []byte
+	for {
+		chunk, err := r.ReadSlice('\n')
+		buf = append(buf, chunk...)
+		if len(buf) > max {
+			return nil, fmt.Errorf("request too large (>%d bytes)", max)
+		}
+		if err == bufio.ErrBufferFull {
+			continue
+		}
+		return buf, err
 	}
 }

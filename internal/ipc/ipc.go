@@ -30,6 +30,13 @@ const (
 	MethodWGCreate       = "wg_create"  // 生成密钥对并写 /etc/wireguard/<name>.conf
 	MethodWGControl      = "wg_control" // up|down（wg-quick 固定 argv）
 	MethodWGDelete       = "wg_delete"
+	// Phase 7
+	MethodUpdateStatus  = "update_status"  // 缓存的 apt 可升级状态（不联网）
+	MethodUpdateCheck   = "update_check"   // apt-get update + apt list --upgradable（固定 argv）
+	MethodUpdateApply   = "update_apply"   // apt-get upgrade -y（固定 argv，非交互）
+	MethodGetLogs       = "get_logs"       // journalctl 白名单单元尾部
+	MethodExportBackup  = "export_backup"  // netd 配置 + 应用注册表（无密钥）
+	MethodRestoreBackup = "restore_backup" // 校验→应用（失败回滚）→落盘备份旧配置→重装应用
 )
 
 var Allowlist = map[string]bool{
@@ -41,6 +48,8 @@ var Allowlist = map[string]bool{
 	MethodGetDevices: true, MethodGetFirewall: true, MethodDiagnose: true,
 	MethodServiceControl: true,
 	MethodWGList:         true, MethodWGCreate: true, MethodWGControl: true, MethodWGDelete: true,
+	MethodUpdateStatus: true, MethodUpdateCheck: true, MethodUpdateApply: true,
+	MethodGetLogs: true, MethodExportBackup: true, MethodRestoreBackup: true,
 }
 
 type Request struct {
@@ -123,7 +132,7 @@ type StaticRoute struct {
 	Interface   string `json:"interface,omitempty"` // 归属接口名，空=LAN
 }
 
-// IPv6Config 是 LAN IPv6 基础（ULA 前缀 + dnsmasq RA/DHCPv6）。
+// IPv6Config 是 LAN IPv6 基础（ULA 前缀 + systemd-networkd RA/SLAAC）。
 type IPv6Config struct {
 	Enabled   bool   `json:"enabled"`
 	LANPrefix string `json:"lan_prefix,omitempty"` // 如 fd00:50::/64，路由器取 ::1
@@ -272,4 +281,70 @@ type WGCreateParams struct {
 type WGControlParams struct {
 	Name   string `json:"name"`
 	Action string `json:"action"` // up | down
+}
+
+// ---- Phase 7 方法参数/结果 ----
+
+// UpgradablePackage 是一条 apt 可升级包记录。
+type UpgradablePackage struct {
+	Name      string `json:"name"`
+	Candidate string `json:"candidate"`
+	Current   string `json:"current,omitempty"`
+	Arch      string `json:"arch,omitempty"`
+}
+
+// UpdateStatus 是系统更新状态（真实 apt 数据，带检查时间与缓存标记）。
+type UpdateStatus struct {
+	Version        string              `json:"version"` // MoyeOS 版本
+	CheckedAt      string              `json:"checked_at,omitempty"`
+	Upgradable     int                 `json:"upgradable"`
+	Packages       []UpgradablePackage `json:"packages"`
+	RebootRequired bool                `json:"reboot_required"`
+	Note           string              `json:"note,omitempty"`
+}
+
+// UpdateApplyResult 是 apt-get upgrade 的结果（输出只回尾部）。
+type UpdateApplyResult struct {
+	OK             bool   `json:"ok"`
+	OutputTail     string `json:"output_tail"`
+	RebootRequired bool   `json:"reboot_required"`
+	Upgradable     int    `json:"upgradable"` // 应用后重新统计（-1=未统计）
+}
+
+type GetLogsParams struct {
+	Unit  string `json:"unit"`
+	Lines int    `json:"lines,omitempty"`
+}
+
+type GetLogsResult struct {
+	Unit  string `json:"unit"`
+	Lines int    `json:"lines"`
+	Log   string `json:"log"`
+}
+
+// BackupApp 是备份中的应用注册表条目（仅清单，无程序文件、无密钥）。
+type BackupApp struct {
+	ID           string `json:"id"`
+	Name         string `json:"name"`
+	Version      string `json:"version"`
+	Preinstalled bool   `json:"preinstalled,omitempty"`
+}
+
+// Backup 是导出/导入的备份包。刻意不含管理员密码哈希、系统密码、
+// WireGuard 私钥等任何密钥；恢复后应用从本机 bundle 重装。
+type Backup struct {
+	Format        string      `json:"format"` // 固定 "moyeos-backup"
+	FormatVersion int         `json:"format_version"`
+	ExportedAt    string      `json:"exported_at"`
+	MoyeOSVersion string      `json:"moyeos_version"`
+	Config        Config      `json:"config"`
+	Apps          []BackupApp `json:"apps"`
+}
+
+type RestoreBackupResult struct {
+	AppliedToNetwork bool     `json:"applied_to_network"`
+	BackupPath       string   `json:"backup_path,omitempty"` // 恢复前旧配置备份（可 rollback）
+	AppsInstalled    []string `json:"apps_installed"`
+	AppsSkipped      []string `json:"apps_skipped"`
+	Note             string   `json:"note"`
 }

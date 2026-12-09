@@ -12,6 +12,11 @@ interface InterfaceInfo {
   name: string; up: boolean; mac: string; ips: string[]; rx_bytes: number; tx_bytes: number
 }
 interface NetdStatus { version: string; setup_done: boolean; config_version: number; uptime_seconds: number }
+interface UpgradablePackage { name: string; candidate: string; current?: string; arch?: string }
+interface UpdateStatus {
+  version: string; checked_at?: string; upgradable: number
+  packages: UpgradablePackage[]; reboot_required: boolean; note?: string
+}
 
 type PageId =
   | 'overview' | 'interfaces' | 'wanlan' | 'dhcp' | 'dns' | 'firewall' | 'nat'
@@ -402,12 +407,89 @@ async function uninstallApp(id: string) {
   }
 }
 
+// ---- Phase 7 系统管理：更新 / 备份恢复 / 日志（真实 API） ----
+const updateStatus = ref<UpdateStatus | null>(null)
+const updateMsg = ref('')
+const updateBusy = ref(false)
+const updateOutput = ref('')
+const backupMsg = ref('')
+const backupBusy = ref(false)
+const logUnit = ref('moyeos-netd')
+const logLines = ref(100)
+const logText = ref('')
+const logBusy = ref(false)
+const logUnits = ['moyeos-netd', 'moyeos-panel', 'moyeos-dnsmasq', 'moyeos-nftables',
+  'systemd-networkd', 'NetworkManager', 'docker', 'ssh', 'lightdm']
+
+async function loadUpdateStatus() {
+  try {
+    updateStatus.value = await fetchJSON<UpdateStatus>('/api/v1/system/update')
+  } catch (e) {
+    updateMsg.value = e instanceof Error ? e.message : String(e)
+  }
+}
+async function checkUpdate() {
+  updateBusy.value = true; updateMsg.value = '正在检查更新（apt-get update）…'
+  try {
+    updateStatus.value = await fetchJSON<UpdateStatus>('/api/v1/system/update/check', { method: 'POST' })
+    updateMsg.value = updateStatus.value.upgradable
+      ? `有 ${updateStatus.value.upgradable} 个包可升级。` : '已是最新（无可升级包）。'
+  } catch (e) {
+    updateMsg.value = `检查失败：${e instanceof Error ? e.message : String(e)}`
+  } finally { updateBusy.value = false }
+}
+async function applyUpdate() {
+  if (!window.confirm('确定现在升级系统软件包？升级期间不要断电，完成后可能需要重启。')) return
+  updateBusy.value = true; updateMsg.value = '正在升级（apt-get upgrade），可能需要数分钟…'
+  updateOutput.value = ''
+  try {
+    const res = await fetchJSON<any>('/api/v1/system/update/apply', { method: 'POST' })
+    updateOutput.value = res.output_tail ?? ''
+    updateMsg.value = res.ok
+      ? `升级完成，剩余可升级 ${res.upgradable} 个。${res.reboot_required ? '需要重启生效。' : ''}`
+      : '升级未完全成功，请看下方输出。'
+    await loadUpdateStatus()
+  } catch (e) {
+    updateMsg.value = `升级失败：${e instanceof Error ? e.message : String(e)}`
+  } finally { updateBusy.value = false }
+}
+async function restoreBackupFile(ev: Event) {
+  const input = ev.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  if (!window.confirm(`确定用 ${file.name} 恢复？当前网络配置会先备份，可回滚；管理员密码不变。`)) return
+  backupBusy.value = true; backupMsg.value = '正在恢复备份…'
+  try {
+    const text = await file.text()
+    const res = await fetchJSON<any>('/api/v1/system/backup/restore', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: text,
+    })
+    backupMsg.value = `${res.note} 已重装应用：${(res.apps_installed ?? []).join(', ') || '无'}；` +
+      `跳过：${(res.apps_skipped ?? []).join(', ') || '无'}`
+    await loadNetConfig()
+  } catch (e) {
+    backupMsg.value = `恢复失败：${e instanceof Error ? e.message : String(e)}`
+  } finally { backupBusy.value = false }
+}
+async function loadLogs() {
+  logBusy.value = true
+  try {
+    const res = await fetchJSON<{ log: string }>(
+      `/api/v1/system/logs?unit=${encodeURIComponent(logUnit.value)}&lines=${logLines.value}`)
+    logText.value = res.log || '（无日志输出）'
+  } catch (e) {
+    logText.value = e instanceof Error ? e.message : String(e)
+  } finally { logBusy.value = false }
+}
+
 function openPage(id: PageId) {
   page.value = id
   if (['wanlan', 'dhcp', 'dns', 'firewall', 'nat', 'portforward', 'routing', 'vlan', 'bridge'].includes(id)) void loadNetConfig()
   if (id === 'firewall') void loadFirewall()
   if (id === 'devices') void loadDevices()
   if (id === 'apps') void loadApps()
+  if (id === 'system') { void loadUpdateStatus(); void loadLogs() }
 }
 
 onMounted(() => {
@@ -564,7 +646,7 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
             </select>
           </label>
           <label class="inline"><input type="checkbox" v-model="failoverEnabled" /> 启用故障切换（备用 WAN 高路由优先级）</label>
-          <label class="inline"><input type="checkbox" v-model="ipv6Enabled" /> 启用 LAN IPv6（ULA + RA/DHCPv6）</label>
+          <label class="inline"><input type="checkbox" v-model="ipv6Enabled" /> 启用 LAN IPv6（ULA + SLAAC/RA）</label>
           <label>IPv6 LAN 前缀（/64）<input v-model="ipv6Prefix" /></label>
           <p v-if="netMsg" class="detail">{{ netMsg }}</p>
           <button class="primary" :disabled="netBusy || !wanName || !lanName || wanName === lanName" @click="applyNetwork">应用配置</button>
@@ -795,7 +877,48 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
             <div><dt>运行时间</dt><dd>{{ formatUptime(netd.uptime_seconds) }}</dd></div>
           </dl>
           <p class="error" v-else>netd 不可用：{{ netdError }}</p>
-          <p class="detail">系统更新、应用仓库/签名、备份恢复功能开发中（Phase 7）。</p>
+        </section>
+        <section class="panel">
+          <h3>系统更新</h3>
+          <dl class="info" v-if="updateStatus">
+            <div><dt>MoyeOS 版本</dt><dd>{{ updateStatus.version }}</dd></div>
+            <div><dt>可升级包</dt><dd>{{ updateStatus.upgradable }}</dd></div>
+            <div><dt>上次检查</dt><dd>{{ updateStatus.checked_at || '尚未联网检查' }}</dd></div>
+            <div><dt>需要重启</dt><dd>{{ updateStatus.reboot_required ? '是' : '否' }}</dd></div>
+          </dl>
+          <p class="detail" v-if="updateStatus?.note">{{ updateStatus.note }}</p>
+          <div class="table-wrap" v-if="updateStatus?.packages.length">
+            <table><thead><tr><th>包</th><th>当前</th><th>候选</th><th>架构</th></tr></thead>
+            <tbody><tr v-for="pkg in updateStatus.packages" :key="pkg.name">
+              <td>{{ pkg.name }}</td><td>{{ pkg.current || '-' }}</td>
+              <td>{{ pkg.candidate }}</td><td>{{ pkg.arch || '-' }}</td>
+            </tr></tbody></table>
+          </div>
+          <p v-if="updateMsg" class="detail">{{ updateMsg }}</p>
+          <div class="row-actions">
+            <button class="ghost" :disabled="updateBusy" @click="checkUpdate">检查更新</button>
+            <button class="primary" :disabled="updateBusy || !updateStatus?.upgradable" @click="applyUpdate">立即升级</button>
+          </div>
+          <pre class="rules" v-if="updateOutput">{{ updateOutput }}</pre>
+        </section>
+        <section class="panel">
+          <h3>备份与恢复</h3>
+          <p class="detail">备份包含网络配置与应用注册表，不含管理员/系统密码与 WireGuard 私钥；
+            恢复时先备份当前配置（可回滚），应用从本机安装包重装。</p>
+          <div class="row-actions">
+            <a class="ghost" href="/api/v1/system/backup" download>下载备份</a>
+            <label class="ghost">恢复备份<input type="file" accept=".json,application/json"
+              :disabled="backupBusy" @change="restoreBackupFile" /></label>
+          </div>
+          <p v-if="backupMsg" class="detail">{{ backupMsg }}</p>
+        </section>
+        <section class="panel">
+          <h3>系统日志</h3>
+          <label>服务<select v-model="logUnit">
+            <option v-for="u in logUnits" :key="u" :value="u">{{ u }}</option></select></label>
+          <label>行数<input v-model.number="logLines" type="number" min="1" max="500" /></label>
+          <button class="ghost" :disabled="logBusy" @click="loadLogs">刷新日志</button>
+          <pre class="rules">{{ logText || '加载中…' }}</pre>
         </section>
       </template>
 

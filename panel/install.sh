@@ -19,6 +19,7 @@ install -m 0644 "$ROOT/deploy/moyeos-panel.service" /etc/systemd/system/
 install -m 0644 "$ROOT/deploy/moyeos-netd.service" /etc/systemd/system/
 mkdir -p /etc/moyeos
 [ -f /etc/moyeos/netd.json ] || printf '{\n  "version": 1,\n  "interfaces": [],\n  "dhcp": { "enabled": false, "lease_seconds": 86400 },\n  "dns": { "upstreams": [] }\n}\n' > /etc/moyeos/netd.json
+chmod 600 /etc/moyeos/netd.json
 systemctl daemon-reload
 systemctl enable --now moyeos-netd.service moyeos-panel.service
 echo "完成：本地打开 http://127.0.0.1:8090（首次使用先完成初始化）"

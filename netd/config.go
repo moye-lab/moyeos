@@ -58,7 +58,9 @@ func validateConfig(cfg ipc.Config) error {
 	seen := map[string]bool{}
 	wanCount, wan2Count, lanCount := 0, 0, 0
 	for _, iface := range cfg.Interfaces {
-		if iface.Name == "" || strings.ContainsAny(iface.Name, " \t/") {
+		// 接口名会原样进入 networkd/NM/nftables 生成文件，必须用
+		// 严格白名单字符集，防换行/引号注入生成配置（审计发现）。
+		if !ifaceNameRe.MatchString(iface.Name) {
 			return fmt.Errorf("invalid interface name %q", iface.Name)
 		}
 		if seen[iface.Name] {
@@ -100,8 +102,13 @@ func validateConfig(cfg ipc.Config) error {
 	if lanCount > 1 {
 		return fmt.Errorf("only one LAN interface supported in this phase")
 	}
-	if lan := lanIface(cfg); lan != nil && lan.IPv4.Mode != "static" {
-		return fmt.Errorf("LAN interface %s must use static IPv4", lan.Name)
+	if lan := lanIface(cfg); lan != nil {
+		if lan.IPv4.Mode != "static" {
+			return fmt.Errorf("LAN interface %s must use static IPv4", lan.Name)
+		}
+		if ip, _, err := net.ParseCIDR(lan.IPv4.Address); err != nil || ip.To4() == nil {
+			return fmt.Errorf("LAN interface %s address must be IPv4 CIDR", lan.Name)
+		}
 	}
 	if wan := wanIface(cfg); wan != nil && wan.IPv4.Mode != "dhcp" && wan.IPv4.Mode != "static" && wan.IPv4.Mode != "" {
 		return fmt.Errorf("WAN interface %s mode must be dhcp or static", wan.Name)
@@ -319,7 +326,8 @@ func (s *configStore) persist(cfg ipc.Config) (string, error) {
 		return "", err
 	}
 	tmp := s.configPath + ".tmp"
-	if err := os.WriteFile(tmp, append(data, '\n'), 0o644); err != nil {
+	// 配置含网络拓扑，0600（此前 0644，审计收紧）。
+	if err := os.WriteFile(tmp, append(data, '\n'), 0o600); err != nil {
 		return "", err
 	}
 	if err := os.Rename(tmp, s.configPath); err != nil {

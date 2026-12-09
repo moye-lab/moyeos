@@ -13,7 +13,7 @@
 # uids (the sandbox workspace mount does not), hence /root by default.
 set -euo pipefail
 
-VERSION="${MOYEOS_VERSION:-0.5.0}"
+VERSION="${MOYEOS_VERSION:-1.0.0}"
 BASE="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="${MOYEOS_WORK:-/root/moyeos-disk-build-phase23}"
 ROOTFS="$WORK/rootfs"
@@ -270,7 +270,7 @@ PYEOF
       "manifest": {
         "id": "moyeos-center",
         "name": "MoyeOS Center",
-        "version": "0.5.0",
+        "version": "1.0.0",
         "description": "MoyeOS 本地网络管理中心（独立窗口，预装）",
         "icon": "icon.png",
         "exec": "moyeos-center",
@@ -284,6 +284,7 @@ PYEOF
   ]
 }
 REGEOF
+  chmod 600 "$ROOTFS/var/lib/moyeos/apps/registry.json"
   mkdir -p "$ROOTFS/etc/moyeos" "$ROOTFS/var/lib/moyeos" "$ROOTFS/var/lib/moyeos-netd/backups" "$ROOTFS/etc/lightdm/lightdm.conf.d"
   cat > "$ROOTFS/etc/moyeos/netd.json" <<'JSONEOF'
 {
@@ -306,7 +307,7 @@ LDEOF
     chown moyeos-panel:moyeos /var/lib/moyeos
     chmod 700 /var/lib/moyeos /var/lib/moyeos-netd
     chown root:moyeos /etc/moyeos/netd.json
-    chmod 644 /etc/moyeos/netd.json
+    chmod 600 /etc/moyeos/netd.json
   ' 
   mkdir -p "$ROOTFS/etc/skel/Desktop" "$ROOTFS/etc/profile.d" "$ROOTFS/home/moye/Desktop"
   cat > "$ROOTFS/etc/skel/Desktop/moyeos-panel.desktop" <<'EOF'

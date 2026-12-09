@@ -26,6 +26,10 @@ func newNetdClient() *netdClient {
 }
 
 func (c *netdClient) call(method string, params any, out any) error {
+	return c.callTimeout(method, params, out, 180*time.Second)
+}
+
+func (c *netdClient) callTimeout(method string, params any, out any, timeout time.Duration) error {
 	if !ipc.Allowlist[method] {
 		return fmt.Errorf("method %q not in allowlist", method)
 	}
@@ -34,7 +38,7 @@ func (c *netdClient) call(method string, params any, out any) error {
 		return fmt.Errorf("connect netd: %w", err)
 	}
 	defer conn.Close()
-	_ = conn.SetDeadline(time.Now().Add(180 * time.Second))
+	_ = conn.SetDeadline(time.Now().Add(timeout))
 
 	req := ipc.Request{Method: method}
 	if params != nil {

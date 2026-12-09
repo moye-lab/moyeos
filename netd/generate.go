@@ -87,7 +87,10 @@ func wanNetworkContent(ic *ipc.InterfaceConfig, metric int, routes []ipc.StaticR
 			fmt.Fprintf(&b, "\n[DHCPv4]\nRouteMetric=%d\n", metric)
 		}
 	}
-	b.WriteString("LinkLocalAddressing=no\nIPv6AcceptRA=yes\n")
+	// LinkLocalAddressing=ipv6（不是 no）：IPv6 ND/RA/DHCPv6 都依赖
+	// fe80::/10 链路本地地址；关掉它 WAN 侧 accept_ra 与邻居发现
+	// 一并失效。只开 ipv6 避免 169.254 链路本地 IPv4。
+	b.WriteString("LinkLocalAddressing=ipv6\nIPv6AcceptRA=yes\n")
 	for _, sr := range routes {
 		fmt.Fprintf(&b, "\n[Route]\nDestination=%s\nGateway=%s\n", sr.Destination, sr.Gateway)
 	}
@@ -134,7 +137,30 @@ func generateFiles(cfg ipc.Config) map[string]string {
 				fmt.Fprintf(&b, "VLAN=%s.%d\n", v.Parent, v.ID)
 			}
 		}
-		b.WriteString("ConfigureWithoutCarrier=yes\nLinkLocalAddressing=no\nIPv6AcceptRA=no\n")
+		// Phase 7 SLAAC 修复：RA 的唯一所有者是 systemd-networkd
+		// （IPv6SendRA + [IPv6Prefix]），dnsmasq 不再发 RA/DHCPv6。
+		// 此前 LAN 是 LinkLocalAddressing=no：路由器在 LAN 上没有
+		// fe80:: 地址，RA 无法以链路本地源地址发出（RFC 4861 要求
+		// 客户端丢弃非链路本地源的 RA），dnsmasq 日志虽显示 RA 已
+		// 启用，客户端仍拿不到 SLAAC 地址。必须开 ipv6 链路本地。
+		b.WriteString("ConfigureWithoutCarrier=yes\nLinkLocalAddressing=ipv6\nIPv6AcceptRA=no\n")
+		if cfg.IPv6.Enabled && cfg.IPv6.RAEnabled {
+			if _, ipnet, err := net.ParseCIDR(cfg.IPv6.LANPrefix); err == nil {
+				b.WriteString("IPv6SendRA=yes\n")
+				b.WriteString("\n[IPv6SendRA]\n")
+				// SLAAC only：不设 M/O 位，客户端不走 DHCPv6；
+				// DNS 经 RA 的 RDNSS 选项下发（dnsmasq 在跑时）。
+				b.WriteString("ManagedAddressConfiguration=no\nOtherInformationConfiguration=no\nRouterLifetimeSec=1800\n")
+				if cfg.DHCP.Enabled {
+					fmt.Fprintf(&b, "EmitDNS=yes\nDNS=%s\n", ipv6LANAddr(cfg))
+				} else {
+					b.WriteString("EmitDNS=no\n")
+				}
+				fmt.Fprintf(&b, "\n[IPv6Prefix]\nPrefix=%s\nOnLink=yes\nAddressAutoconfiguration=yes\nAssign=no\nPreferredLifetimeSec=3600\nValidLifetimeSec=7200\n", ipnet.String())
+			}
+		} else if cfg.IPv6.Enabled {
+			b.WriteString("IPv6SendRA=no\n")
+		}
 		for _, sr := range routesFor(lan.Name, true) {
 			fmt.Fprintf(&b, "\n[Route]\nDestination=%s\nGateway=%s\n", sr.Destination, sr.Gateway)
 		}
@@ -217,17 +243,12 @@ func generateFiles(cfg ipc.Config) map[string]string {
 		fmt.Fprintf(&b, "dhcp-range=%s,%s,%ds\n", cfg.DHCP.PoolStart, cfg.DHCP.PoolEnd, lease)
 		fmt.Fprintf(&b, "dhcp-option=option:router,%s\n", lanIP(cfg))
 		fmt.Fprintf(&b, "dhcp-option=option:dns-server,%s\n", lanIP(cfg))
-		if cfg.IPv6.Enabled {
-			// IPv6 基础：dnsmasq RA + DHCPv6（ULA 前缀，constructor 模式）。
-			_, ipnet, _ := net.ParseCIDR(cfg.IPv6.LANPrefix)
-			if ipnet != nil {
-				if cfg.IPv6.RAEnabled {
-					b.WriteString("enable-ra\n")
-				}
-				fmt.Fprintf(&b, "dhcp-range=::,constructor:%s,ra-stateless,slaac,64,%ds\n", lan.Name, lease)
-				fmt.Fprintf(&b, "dhcp-option=option6:dns-server,[%s]\n", ipv6LANAddr(cfg))
-			}
-		}
+		// IPv6 RA/SLAAC/RDNSS 由 systemd-networkd 独占（见 LAN
+		// .network 的 IPv6SendRA）；dnsmasq 只做 IPv4 DHCP + DNS
+		// 转发（仍监听 LAN IPv6 地址供 RDNSS 指向的 DNS 查询）。
+		// 不要在这里加 enable-ra / constructor dhcp-range：双 RA
+		// 所有者会互相干扰，且 bind-interfaces+listen-address 下
+		// dnsmasq 收不到 ff02::2 的 Router Solicitation。
 		b.WriteString("dhcp-leasefile=/var/lib/moyeos-netd/dnsmasq.leases\n")
 		files["etc/moyeos/dnsmasq.conf"] = b.String()
 		// systemd-resolved stub(127.0.0.53:53) 与 dnsmasq 冲突：关 stub。
@@ -268,8 +289,13 @@ func generateFiles(cfg ipc.Config) map[string]string {
 			return sb.String()
 		}
 		if cfg.Firewall {
-			fmt.Fprintf(&b, "\tchain input {\n\t\ttype filter hook input priority 0; policy drop;\n\t\tiifname \"lo\" accept\n\t\tct state established,related accept\n\t\tiifname \"%s\" accept\n\t\ticmp type echo-request accept\n\t\ticmpv6 type { echo-request, nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert } accept\n%s\t}\n", lan.Name, custom("input"))
-			fmt.Fprintf(&b, "\tchain forward {\n\t\ttype filter hook forward priority 0; policy drop;\n\t\tct state established,related accept\n\t\tiifname \"%s\" oifname \"%s\" accept\n", lan.Name, wan.Name)
+			// ICMPv6 必须放行 ND 全套（含 nd-router-solicit：此前
+			// input 默认 drop 把客户端 RS 丢掉，路由器永远收不到
+			// solicitation，只能等周期 RA）+ ICMPv6 错误报文
+			// （PMTU/不可达，丢了会黑洞）+ MLD。RA 本身是路由器
+			// output（无 output 链，默认 accept），不在 input。
+			fmt.Fprintf(&b, "\tchain input {\n\t\ttype filter hook input priority 0; policy drop;\n\t\tiifname \"lo\" accept\n\t\tct state established,related accept\n\t\tiifname \"%s\" accept\n\t\ticmp type echo-request accept\n\t\ticmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem, echo-request, echo-reply, mld-listener-query, mld-listener-report, mld-listener-done, mld2-listener-report, nd-router-solicit, nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert } accept\n%s\t}\n", lan.Name, custom("input"))
+			fmt.Fprintf(&b, "\tchain forward {\n\t\ttype filter hook forward priority 0; policy drop;\n\t\tct state established,related accept\n\t\ticmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem, echo-request, echo-reply } accept\n\t\tiifname \"%s\" oifname \"%s\" accept\n", lan.Name, wan.Name)
 			if wan2 != nil {
 				fmt.Fprintf(&b, "\t\tiifname \"%s\" oifname \"%s\" accept\n", lan.Name, wan2.Name)
 			}
@@ -323,6 +349,15 @@ func generateFiles(cfg ipc.Config) map[string]string {
 		}
 		b.WriteString("}\n")
 		files["etc/moyeos/nftables.conf"] = b.String()
+		files["etc/sysctl.d/10-moyeos-forward.conf"] =
+			"# Generated by moyeos-netd.\nnet.ipv4.ip_forward=1\nnet.ipv6.conf.all.forwarding=1\n"
+	}
+	// IPv6 开启时即使 NAT/防火墙关闭也要开转发：RA 的 Router
+	// Lifetime>0 前提是路由器在转发，否则客户端只拿到地址、
+	// 没有默认路由。开机由 systemd-sysctl 读此文件，apply 时
+	// netd 还会 sysctl -w 立即生效（见 apply.go）。
+	if _, ok := files["etc/sysctl.d/10-moyeos-forward.conf"]; !ok &&
+		cfg.IPv6.Enabled && lan != nil {
 		files["etc/sysctl.d/10-moyeos-forward.conf"] =
 			"# Generated by moyeos-netd.\nnet.ipv4.ip_forward=1\nnet.ipv6.conf.all.forwarding=1\n"
 	}

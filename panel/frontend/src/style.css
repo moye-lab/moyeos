@@ -204,10 +204,13 @@ button.primary {
   padding: 11px 16px; border: 0; border-radius: 8px;
   background: #2f81f7; color: #fff; font-size: 16px; cursor: pointer;
 }
-button.ghost {
+button.ghost, a.ghost, label.ghost {
   padding: 7px 12px; border-radius: 8px; cursor: pointer;
   border: 1px solid rgba(127,140,155,.5); background: transparent; color: inherit;
+  text-decoration: none; font-size: 14px;
 }
+.content label.ghost { flex-direction: row; align-items: center; margin: 0; }
+label.ghost input[type="file"] { border: 0; padding: 0; font-size: 13px; }
 .dev-badge {
   display: inline-block; margin: 0; padding: 4px 12px; border-radius: 999px;
   border: 1px solid #d29922; color: #d29922; font-size: 14px;
