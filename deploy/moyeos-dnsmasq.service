@@ -1,0 +1,14 @@
+[Unit]
+Description=MoyeOS DHCP/DNS service (dnsmasq, managed by moyeos-netd)
+After=network.target systemd-networkd.service
+ConditionPathExists=/etc/moyeos/dnsmasq.conf
+
+[Service]
+Type=simple
+ExecStartPre=/usr/sbin/dnsmasq --test -C /etc/moyeos/dnsmasq.conf
+ExecStart=/usr/sbin/dnsmasq -k -C /etc/moyeos/dnsmasq.conf
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

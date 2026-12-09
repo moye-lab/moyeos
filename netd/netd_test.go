@@ -2,18 +2,30 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+	"time"
 
+	"moyeos/internal/apps"
 	"moyeos/internal/ipc"
 )
 
 func testNetdServer(t *testing.T) *server {
 	t.Helper()
 	dir := t.TempDir()
+	prefix := filepath.Join(dir, "root")
 	s := &server{
-		store:        newConfigStore(filepath.Join(dir, "netd.json"), filepath.Join(dir, "backups")),
+		store: newConfigStore(filepath.Join(dir, "netd.json"), filepath.Join(dir, "backups")),
+		applier: &applier{
+			prefix: prefix, backupDir: filepath.Join(dir, "backups"),
+			run:         func(name string, args ...string) (string, error) { return "active", nil },
+			healthCheck: func(cfg ipc.Config) error { return nil },
+			healthWait:  time.Second, now: time.Now,
+		},
+		apps:         apps.NewManager(prefix),
 		setupMarker:  filepath.Join(dir, "setup-done"),
 		autologinCfg: filepath.Join(dir, "autologin.conf"),
 		setPassword:  func(u, p string) error { return nil },
@@ -58,8 +70,10 @@ func validConfig() ipc.Config {
 			{Name: "eth1", Role: ipc.RoleLAN, IPv4: ipc.IPv4Config{Mode: "static", Address: "192.168.50.1/24"}},
 			{Name: "wlan0", Role: ipc.RoleLocal, IPv4: ipc.IPv4Config{Mode: "dhcp"}},
 		},
-		DHCP: ipc.DHCPConfig{Enabled: true, PoolStart: "192.168.50.100", PoolEnd: "192.168.50.200", LeaseSeconds: 86400},
-		DNS:  ipc.DNSConfig{Upstreams: []string{"223.5.5.5"}},
+		DHCP:     ipc.DHCPConfig{Enabled: true, PoolStart: "192.168.50.100", PoolEnd: "192.168.50.200", LeaseSeconds: 86400},
+		DNS:      ipc.DNSConfig{Upstreams: []string{"223.5.5.5"}},
+		NAT:      true,
+		Firewall: true,
 	}
 }
 
@@ -98,8 +112,8 @@ func TestApplyBackupRollback(t *testing.T) {
 	}
 	var r1 ipc.ApplyResult
 	_ = json.Unmarshal(resp.Result, &r1)
-	if r1.AppliedToNetwork {
-		t.Error("Phase 1 applied_to_network 必须为 false")
+	if !r1.AppliedToNetwork {
+		t.Error("Phase 3 applied_to_network 必须为 true")
 	}
 
 	cfg2 := validConfig()
@@ -188,5 +202,73 @@ func TestGetInterfacesAndConfig(t *testing.T) {
 	_ = json.Unmarshal(resp.Result, &out)
 	if len(out.Interfaces) == 0 {
 		t.Error("接口列表不应为空（至少 lo）")
+	}
+}
+
+func TestGenerateFiles(t *testing.T) {
+	files := generateFiles(validConfig())
+	for rel, want := range map[string]string{
+		"etc/systemd/network/10-moyeos-wan.network":          "DHCP=yes",
+		"etc/systemd/network/10-moyeos-lan.network":          "Address=192.168.50.1/24",
+		"etc/NetworkManager/conf.d/10-moyeos-unmanaged.conf": "interface-name:eth0;interface-name:eth1",
+		"etc/moyeos/dnsmasq.conf":                            "dhcp-range=192.168.50.100,192.168.50.200,86400s",
+		"etc/moyeos/nftables.conf":                           "masquerade",
+		"etc/sysctl.d/10-moyeos-forward.conf":                "net.ipv4.ip_forward=1",
+	} {
+		if !strings.Contains(files[rel], want) {
+			t.Errorf("%s missing %q:\n%s", rel, want, files[rel])
+		}
+	}
+	if !strings.Contains(files["etc/moyeos/dnsmasq.conf"], "server=223.5.5.5") {
+		t.Error("dnsmasq upstream missing")
+	}
+	if !strings.Contains(files["etc/moyeos/nftables.conf"], `iifname "eth1" oifname "eth0" accept`) {
+		t.Error("nft forward rule missing")
+	}
+}
+
+func TestApplyHealthFailureRollsBack(t *testing.T) {
+	s := testNetdServer(t)
+	if resp := call(t, s, ipc.MethodApplyConfig, validConfig()); !resp.OK {
+		t.Fatal(resp.Error)
+	}
+	lanFile := filepath.Join(s.applier.prefix, "etc/systemd/network/10-moyeos-lan.network")
+	before, _ := os.ReadFile(lanFile)
+	s.applier.healthCheck = func(cfg ipc.Config) error { return fmt.Errorf("LAN interface ens99 not found") }
+	bad := validConfig()
+	bad.Interfaces[1].Name = "ens99"
+	resp := call(t, s, ipc.MethodApplyConfig, bad)
+	if resp.OK {
+		t.Fatal("health failure apply should fail")
+	}
+	after, _ := os.ReadFile(lanFile)
+	if string(before) != string(after) {
+		t.Errorf("rollback should restore LAN file:\nbefore=%s\nafter=%s", before, after)
+	}
+	got, _ := s.store.load()
+	if got.Interfaces[1].Name != "eth1" {
+		t.Errorf("failed config must not persist: %+v", got.Interfaces)
+	}
+}
+
+func TestValidatePoolOutsideSubnet(t *testing.T) {
+	cfg := validConfig()
+	cfg.DHCP.PoolStart, cfg.DHCP.PoolEnd = "10.0.0.100", "10.0.0.200"
+	if err := validateConfig(cfg); err == nil {
+		t.Error("pool outside LAN subnet should fail")
+	}
+	cfg = validConfig()
+	cfg.DNS.Upstreams = nil
+	if err := validateConfig(cfg); err == nil {
+		t.Error("missing DNS upstream should fail")
+	}
+	cfg = validConfig()
+	cfg.DNS.Upstreams = []string{"10.0.2.2#18053"}
+	if err := validateConfig(cfg); err != nil {
+		t.Errorf("upstream with port should pass: %v", err)
+	}
+	cfg.DNS.Upstreams = []string{"10.0.2.2#99999"}
+	if err := validateConfig(cfg); err == nil {
+		t.Error("upstream with bad port should fail")
 	}
 }

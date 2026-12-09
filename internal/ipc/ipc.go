@@ -8,16 +8,19 @@ import "encoding/json"
 
 const DefaultSocketPath = "/run/moyeos/netd.sock"
 
-// 白名单方法（Phase 1）。
+// 白名单方法（Phase 1 + Phase 2/3）。
 const (
 	MethodPing           = "ping"
 	MethodGetStatus      = "get_status"
 	MethodGetInterfaces  = "get_interfaces"
 	MethodGetConfig      = "get_config"
 	MethodValidateConfig = "validate_config"
-	MethodApplyConfig    = "apply_config"    // 仅持久化+备份，不改真实网络
-	MethodRollbackConfig = "rollback_config" // 恢复最近备份，不改真实网络
+	MethodApplyConfig    = "apply_config"    // 校验→备份→生成→应用→健康检查→失败自动回滚
+	MethodRollbackConfig = "rollback_config" // 恢复最近备份并重新应用
 	MethodCompleteSetup  = "complete_setup"  // 首次初始化：设系统密码等，仅一次
+	MethodListApps       = "list_apps"
+	MethodInstallApp     = "install_app"   // 参数仅 bundle_id（限 /usr/share/moyeos/bundles）
+	MethodUninstallApp   = "uninstall_app" // 参数 id + purge
 )
 
 var Allowlist = map[string]bool{
@@ -25,6 +28,7 @@ var Allowlist = map[string]bool{
 	MethodGetConfig: true, MethodValidateConfig: true,
 	MethodApplyConfig: true, MethodRollbackConfig: true,
 	MethodCompleteSetup: true,
+	MethodListApps:      true, MethodInstallApp: true, MethodUninstallApp: true,
 }
 
 type Request struct {
@@ -78,13 +82,14 @@ type DNSConfig struct {
 	Upstreams []string `json:"upstreams,omitempty"`
 }
 
-// Config 是 netd 的统一配置模型。Phase 1 只做存储/校验/备份/回滚，
-// 不下发到真实网络。
+// Config 是 netd 的统一配置模型。Phase 3 起 apply 真实下发 networkd/dnsmasq/nftables。
 type Config struct {
 	Version    int               `json:"version"`
 	Interfaces []InterfaceConfig `json:"interfaces"`
 	DHCP       DHCPConfig        `json:"dhcp"`
 	DNS        DNSConfig         `json:"dns"`
+	NAT        bool              `json:"nat_enabled"`
+	Firewall   bool              `json:"firewall_enabled"`
 }
 
 func DefaultConfig() Config {
@@ -93,6 +98,8 @@ func DefaultConfig() Config {
 		Interfaces: []InterfaceConfig{},
 		DHCP:       DHCPConfig{Enabled: false, LeaseSeconds: 86400},
 		DNS:        DNSConfig{Upstreams: []string{}},
+		NAT:        true,
+		Firewall:   true,
 	}
 }
 
@@ -115,8 +122,19 @@ type InterfaceState struct {
 
 type ApplyResult struct {
 	BackupPath       string `json:"backup_path,omitempty"`
-	AppliedToNetwork bool   `json:"applied_to_network"` // Phase 1 恒为 false
+	AppliedToNetwork bool   `json:"applied_to_network"`
+	RolledBack       bool   `json:"rolled_back,omitempty"`
+	Health           string `json:"health,omitempty"`
 	Note             string `json:"note"`
+}
+
+type InstallAppParams struct {
+	BundleID string `json:"bundle_id"`
+}
+
+type UninstallAppParams struct {
+	ID    string `json:"id"`
+	Purge bool   `json:"purge,omitempty"`
 }
 
 type CompleteSetupParams struct {

@@ -75,6 +75,13 @@ docs/     开发报告与 Phase 1 报告
 
 ## 版本历史
 
+- **0.4.0**（phase-2-3 分支，未发布）：应用框架（manifest/注册表/
+  安装卸载生命周期、Center 预装注册、示例应用 moyeos-hello）+
+  Network Core（systemd-networkd 路由接口、NM unmanaged、dnsmasq
+  DHCP/DNS、nftables NAT/基础防火墙、校验/备份/健康检查/自动回滚、
+  开机恢复）。QEMU 三机拓扑实测：客户端 DHCP/DNS/NAT、杀 panel
+  转发继续、坏配置回滚、重启恢复全过。详见
+  `docs/phase2-3-report.md`。真机未测。
 - **0.3.0**（phase-1-v1 分支）：安全基础、Tauri 独立窗口 Center、netd 骨架。
 - **0.2.0**（2026-12-09）：预装 qcow2 磁盘镜像，开机即用。
   QEMU 实测 Legacy BIOS 与 UEFI 双启动通过，面板与 SSH 可用。

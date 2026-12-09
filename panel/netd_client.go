@@ -34,7 +34,7 @@ func (c *netdClient) call(method string, params any, out any) error {
 		return fmt.Errorf("connect netd: %w", err)
 	}
 	defer conn.Close()
-	_ = conn.SetDeadline(time.Now().Add(10 * time.Second))
+	_ = conn.SetDeadline(time.Now().Add(180 * time.Second))
 
 	req := ipc.Request{Method: method}
 	if params != nil {

@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+"""MoyeOS Hello — Phase 2 应用框架示例应用。
+
+无参数：打开独立 GTK 窗口（桌面图标双击的形态）。
+--daemon：后台服务形态，周期写心跳日志；关闭窗口不影响它。
+--selftest：打印自检结果并退出。
+"""
+import os
+import sys
+import time
+
+
+def log_dir():
+    return os.environ.get("MOYEOS_APP_LOG", "/var/log/moyeos/apps/moyeos-hello")
+
+
+def daemon():
+    os.makedirs(log_dir(), exist_ok=True)
+    path = os.path.join(log_dir(), "heartbeat.log")
+    while True:
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(time.strftime("%Y-%m-%dT%H:%M:%S moyeos-hello daemon alive\n"))
+        time.sleep(5)
+
+
+def window():
+    try:
+        import gi
+        gi.require_version("Gtk", "3.0")
+        from gi.repository import Gtk
+    except Exception as e:  # noqa: BLE001
+        print(f"moyeos-hello: Gtk unavailable: {e}", file=sys.stderr)
+        return 2
+    win = Gtk.Window(title="MoyeOS Hello")
+    win.set_default_size(360, 160)
+    win.connect("destroy", Gtk.main_quit)
+    label = Gtk.Label(label="MoyeOS Hello\n独立桌面应用窗口（Phase 2 示例）")
+    win.add(label)
+    win.show_all()
+    Gtk.main()
+    return 0
+
+
+if __name__ == "__main__":
+    if "--daemon" in sys.argv:
+        daemon()
+    elif "--selftest" in sys.argv:
+        print("moyeos-hello selftest ok")
+    else:
+        sys.exit(window())

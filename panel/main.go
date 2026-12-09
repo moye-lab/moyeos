@@ -23,7 +23,7 @@ import (
 
 const (
 	appName    = "MoyeOS"
-	appVersion = "0.3.0"
+	appVersion = "0.4.0"
 )
 
 //go:embed frontend/dist
@@ -229,6 +229,87 @@ func (s *server) interfacesHandler(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"interfaces": ifaces})
 }
 
+// ---- Phase 2/3: 网络配置与应用管理（鉴权后经 netd 白名单 IPC） ----
+
+func (s *server) networkConfigHandler(w http.ResponseWriter, r *http.Request) {
+	var cfg ipc.Config
+	if err := s.netd.call(ipc.MethodGetConfig, nil, &cfg); err != nil {
+		writeError(w, http.StatusServiceUnavailable, "netd_unavailable", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, cfg)
+}
+
+func (s *server) networkApplyHandler(w http.ResponseWriter, r *http.Request) {
+	var cfg ipc.Config
+	if !decodeJSON(w, r, &cfg) {
+		return
+	}
+	var res ipc.ApplyResult
+	if err := s.netd.call(ipc.MethodApplyConfig, cfg, &res); err != nil {
+		writeError(w, http.StatusBadRequest, "apply_failed", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
+func (s *server) networkValidateHandler(w http.ResponseWriter, r *http.Request) {
+	var cfg ipc.Config
+	if !decodeJSON(w, r, &cfg) {
+		return
+	}
+	var res map[string]any
+	if err := s.netd.call(ipc.MethodValidateConfig, cfg, &res); err != nil {
+		writeError(w, http.StatusBadRequest, "validation_failed", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
+func (s *server) networkRollbackHandler(w http.ResponseWriter, r *http.Request) {
+	var res ipc.ApplyResult
+	if err := s.netd.call(ipc.MethodRollbackConfig, nil, &res); err != nil {
+		writeError(w, http.StatusBadRequest, "rollback_failed", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
+func (s *server) appsListHandler(w http.ResponseWriter, r *http.Request) {
+	var res json.RawMessage
+	if err := s.netd.call(ipc.MethodListApps, nil, &res); err != nil {
+		writeError(w, http.StatusServiceUnavailable, "netd_unavailable", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
+func (s *server) appsInstallHandler(w http.ResponseWriter, r *http.Request) {
+	var req ipc.InstallAppParams
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	var res json.RawMessage
+	if err := s.netd.call(ipc.MethodInstallApp, req, &res); err != nil {
+		writeError(w, http.StatusBadRequest, "install_failed", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
+func (s *server) appsUninstallHandler(w http.ResponseWriter, r *http.Request) {
+	var req ipc.UninstallAppParams
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	var res json.RawMessage
+	if err := s.netd.call(ipc.MethodUninstallApp, req, &res); err != nil {
+		writeError(w, http.StatusBadRequest, "uninstall_failed", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
 func (s *server) netdStatusHandler(w http.ResponseWriter, r *http.Request) {
 	var status ipc.Status
 	if err := s.netd.call(ipc.MethodGetStatus, nil, &status); err != nil {
@@ -281,6 +362,13 @@ func (s *server) newMux() http.Handler {
 	mux.HandleFunc("/api/v1/system/resources", onlyGET(s.requireAuth(s.resourcesHandler)))
 	mux.HandleFunc("/api/v1/network/interfaces", onlyGET(s.requireAuth(s.interfacesHandler)))
 	mux.HandleFunc("/api/v1/netd/status", onlyGET(s.requireAuth(s.netdStatusHandler)))
+	mux.HandleFunc("/api/v1/network/config", onlyGET(s.requireAuth(s.networkConfigHandler)))
+	mux.HandleFunc("/api/v1/network/validate", methodOnly(http.MethodPost, s.requireAuth(s.networkValidateHandler)))
+	mux.HandleFunc("/api/v1/network/apply", methodOnly(http.MethodPost, s.requireAuth(s.networkApplyHandler)))
+	mux.HandleFunc("/api/v1/network/rollback", methodOnly(http.MethodPost, s.requireAuth(s.networkRollbackHandler)))
+	mux.HandleFunc("/api/v1/apps", onlyGET(s.requireAuth(s.appsListHandler)))
+	mux.HandleFunc("/api/v1/apps/install", methodOnly(http.MethodPost, s.requireAuth(s.appsInstallHandler)))
+	mux.HandleFunc("/api/v1/apps/uninstall", methodOnly(http.MethodPost, s.requireAuth(s.appsUninstallHandler)))
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "not_found", "接口不存在")
 	})
@@ -303,7 +391,7 @@ func main() {
 		Handler:           s.newMux(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
-		WriteTimeout:      15 * time.Second,
+		WriteTimeout:      120 * time.Second, // network apply may restart services
 		IdleTimeout:       60 * time.Second,
 	}
 	log.Printf("%s Center v%s listening on %s (auth required, setup_required=%v)",

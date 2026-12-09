@@ -1,0 +1,13 @@
+[Unit]
+Description=MoyeOS NAT/firewall rules (nftables, managed by moyeos-netd)
+After=network-pre.target
+Before=network.target
+ConditionPathExists=/etc/moyeos/nftables.conf
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/nft -f /etc/moyeos/nftables.conf
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

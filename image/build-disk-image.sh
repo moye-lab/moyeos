@@ -13,9 +13,9 @@
 # uids (the sandbox workspace mount does not), hence /root by default.
 set -euo pipefail
 
-VERSION="${MOYEOS_VERSION:-0.3.0}"
+VERSION="${MOYEOS_VERSION:-0.4.0}"
 BASE="$(cd "$(dirname "$0")/.." && pwd)"
-WORK="${MOYEOS_WORK:-/root/moyeos-disk-build-phase1}"
+WORK="${MOYEOS_WORK:-/root/moyeos-disk-build-phase23}"
 ROOTFS="$WORK/rootfs"
 RAW="$BASE/disk-build/MoyeOS-$VERSION-amd64.raw"
 OUT="${MOYEOS_OUT:-$BASE/dist/MoyeOS-$VERSION-amd64.qcow2}"
@@ -242,13 +242,47 @@ PYEOF
   install -Dm 0644 "$BASE/center/src-tauri/icons/icon.png" "$ROOTFS/usr/share/icons/hicolor/512x512/apps/moyeos-center.png"
   chroot "$ROOTFS" systemctl disable dnsmasq || true
   install -m 0644 "$NETD_SERVICE" "$ROOTFS/etc/systemd/system/moyeos-netd.service"
+  install -m 0644 "$BASE/deploy/moyeos-dnsmasq.service" "$ROOTFS/etc/systemd/system/moyeos-dnsmasq.service"
+  install -m 0644 "$BASE/deploy/moyeos-nftables.service" "$ROOTFS/etc/systemd/system/moyeos-nftables.service"
+  # Phase 2 应用框架：bundle 目录 + Center 预装注册表
+  mkdir -p "$ROOTFS/usr/share/moyeos/bundles/moyeos-hello" "$ROOTFS/usr/share/moyeos/bundles/moyeos-center" \
+    "$ROOTFS/var/lib/moyeos/apps" "$ROOTFS/etc/moyeos/apps/moyeos-center" \
+    "$ROOTFS/var/lib/moyeos/apps/moyeos-center" "$ROOTFS/var/log/moyeos/apps/moyeos-center"
+  install -m 0644 "$BASE/apps/moyeos-hello/manifest.json" "$ROOTFS/usr/share/moyeos/bundles/moyeos-hello/"
+  install -m 0755 "$BASE/apps/moyeos-hello/moyeos-hello" "$ROOTFS/usr/share/moyeos/bundles/moyeos-hello/"
+  install -m 0644 "$BASE/apps/moyeos-hello/icon.png" "$ROOTFS/usr/share/moyeos/bundles/moyeos-hello/"
+  install -m 0644 "$BASE/apps/moyeos-center/manifest.json" "$ROOTFS/usr/share/moyeos/bundles/moyeos-center/"
+  install -m 0644 "$BASE/apps/moyeos-center/icon.png" "$ROOTFS/usr/share/moyeos/bundles/moyeos-center/"
+  cat > "$ROOTFS/var/lib/moyeos/apps/registry.json" <<'REGEOF'
+{
+  "apps": [
+    {
+      "manifest": {
+        "id": "moyeos-center",
+        "name": "MoyeOS Center",
+        "version": "0.4.0",
+        "description": "MoyeOS 本地网络管理中心（独立窗口，预装）",
+        "icon": "icon.png",
+        "exec": "moyeos-center",
+        "permissions": ["desktop", "network-admin"],
+        "dependencies": []
+      },
+      "program_path": "/usr/local/bin/moyeos-center",
+      "installed_at": "image-build",
+      "preinstalled": true
+    }
+  ]
+}
+REGEOF
   mkdir -p "$ROOTFS/etc/moyeos" "$ROOTFS/var/lib/moyeos" "$ROOTFS/var/lib/moyeos-netd/backups" "$ROOTFS/etc/lightdm/lightdm.conf.d"
   cat > "$ROOTFS/etc/moyeos/netd.json" <<'JSONEOF'
 {
   "version": 1,
   "interfaces": [],
   "dhcp": { "enabled": false, "lease_seconds": 86400 },
-  "dns": { "upstreams": [] }
+  "dns": { "upstreams": [] },
+  "nat_enabled": true,
+  "firewall_enabled": true
 }
 JSONEOF
   # First-boot only: desktop autologin so the user can reach MoyeOS Center
@@ -328,7 +362,7 @@ RemainAfterExit=yes
 [Install]
 WantedBy=multi-user.target
 EOF
-  chroot "$ROOTFS" systemctl enable moyeos-netd moyeos-panel moyeos-grow-root moyeos-ssh-hostkeys
+  chroot "$ROOTFS" systemctl enable moyeos-netd moyeos-panel moyeos-grow-root moyeos-ssh-hostkeys systemd-networkd moyeos-dnsmasq moyeos-nftables
 
   sed -i "s/^PRETTY_NAME=.*/PRETTY_NAME=\"MoyeOS $VERSION (based on Debian 13)\"/" "$ROOTFS/etc/os-release"
   cat > "$ROOTFS/etc/default/grub" <<'EOF'

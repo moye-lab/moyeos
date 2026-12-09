@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -90,9 +91,24 @@ func validateConfig(cfg ipc.Config) error {
 			}
 		}
 	}
+	if wanCount > 1 {
+		return fmt.Errorf("only one WAN interface supported in this phase")
+	}
+	if lanCount > 1 {
+		return fmt.Errorf("only one LAN interface supported in this phase")
+	}
+	if lan := lanIface(cfg); lan != nil && lan.IPv4.Mode != "static" {
+		return fmt.Errorf("LAN interface %s must use static IPv4", lan.Name)
+	}
+	if wan := wanIface(cfg); wan != nil && wan.IPv4.Mode != "dhcp" && wan.IPv4.Mode != "static" && wan.IPv4.Mode != "" {
+		return fmt.Errorf("WAN interface %s mode must be dhcp or static", wan.Name)
+	}
 	if cfg.DHCP.Enabled {
 		if lanCount == 0 {
 			return fmt.Errorf("dhcp enabled but no LAN interface")
+		}
+		if len(cfg.DNS.Upstreams) == 0 {
+			return fmt.Errorf("dhcp/dns enabled but no DNS upstream configured")
 		}
 		start := net.ParseIP(cfg.DHCP.PoolStart)
 		end := net.ParseIP(cfg.DHCP.PoolEnd)
@@ -105,9 +121,29 @@ func validateConfig(cfg ipc.Config) error {
 		if cfg.DHCP.LeaseSeconds < 0 {
 			return fmt.Errorf("dhcp lease_seconds must be >= 0")
 		}
+		lan := lanIface(cfg)
+		lanAddr, lanNet, err := net.ParseCIDR(lan.IPv4.Address)
+		if err != nil {
+			return fmt.Errorf("LAN address must be CIDR: %v", err)
+		}
+		if !lanNet.Contains(start) || !lanNet.Contains(end) {
+			return fmt.Errorf("dhcp pool must be inside LAN subnet %s", lanNet)
+		}
+		if start.Equal(lanAddr) || end.Equal(lanAddr) {
+			return fmt.Errorf("dhcp pool must not include LAN address %s", lanAddr)
+		}
 	}
 	for _, u := range cfg.DNS.Upstreams {
-		if net.ParseIP(u) == nil {
+		// dnsmasq 上游语法：IP 或 IP#端口（非 53 端口的上游 DNS）。
+		host := u
+		if i := strings.LastIndex(u, "#"); i >= 0 {
+			host = u[:i]
+			port, err := strconv.Atoi(u[i+1:])
+			if err != nil || port < 1 || port > 65535 {
+				return fmt.Errorf("invalid dns upstream %q", u)
+			}
+		}
+		if net.ParseIP(host) == nil {
 			return fmt.Errorf("invalid dns upstream %q", u)
 		}
 	}
@@ -119,10 +155,10 @@ func ipToUint32(ip net.IP) uint32 {
 	return uint32(ip[0])<<24 | uint32(ip[1])<<16 | uint32(ip[2])<<8 | uint32(ip[3])
 }
 
-// apply 校验并持久化配置，写入前备份旧配置。不触碰真实网络。
-func (s *configStore) apply(cfg ipc.Config) (ipc.ApplyResult, error) {
+// persist 校验并持久化配置，写入前备份旧配置。网络下发见 apply.go。
+func (s *configStore) persist(cfg ipc.Config) (string, error) {
 	if err := validateConfig(cfg); err != nil {
-		return ipc.ApplyResult{}, err
+		return "", err
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -130,39 +166,35 @@ func (s *configStore) apply(cfg ipc.Config) (ipc.ApplyResult, error) {
 	var backupPath string
 	if old, err := os.ReadFile(s.configPath); err == nil {
 		if err := os.MkdirAll(s.backupDir, 0o700); err != nil {
-			return ipc.ApplyResult{}, err
+			return "", err
 		}
 		name := "netd-" + s.now().Format("20060102-150405") + ".json.bak"
 		backupPath = filepath.Join(s.backupDir, name)
 		if err := os.WriteFile(backupPath, old, 0o600); err != nil {
-			return ipc.ApplyResult{}, err
+			return "", err
 		}
 		// latest 指针，供 rollback 使用
 		_ = os.WriteFile(filepath.Join(s.backupDir, "latest.json.bak"), old, 0o600)
 	}
 	if err := os.MkdirAll(filepath.Dir(s.configPath), 0o755); err != nil {
-		return ipc.ApplyResult{}, err
+		return "", err
 	}
 	data, err := json.MarshalIndent(cfg, "", "  ")
 	if err != nil {
-		return ipc.ApplyResult{}, err
+		return "", err
 	}
 	tmp := s.configPath + ".tmp"
 	if err := os.WriteFile(tmp, append(data, '\n'), 0o644); err != nil {
-		return ipc.ApplyResult{}, err
+		return "", err
 	}
 	if err := os.Rename(tmp, s.configPath); err != nil {
-		return ipc.ApplyResult{}, err
+		return "", err
 	}
-	return ipc.ApplyResult{
-		BackupPath:       backupPath,
-		AppliedToNetwork: false,
-		Note:             "Phase 1: config persisted and backed up only; no network changes applied",
-	}, nil
+	return backupPath, nil
 }
 
-// rollback 恢复最近一次备份到配置文件。不触碰真实网络。
-func (s *configStore) rollback() (ipc.ApplyResult, error) {
+// loadLatestBackup 读取最近一次配置备份（不写文件、不改网络）。
+func (s *configStore) loadLatestBackup() (ipc.Config, string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	latest := filepath.Join(s.backupDir, "latest.json.bak")
@@ -171,35 +203,21 @@ func (s *configStore) rollback() (ipc.ApplyResult, error) {
 		// 退而求其次：找最新时间戳备份
 		entries, _ := filepath.Glob(filepath.Join(s.backupDir, "netd-*.json.bak"))
 		if len(entries) == 0 {
-			return ipc.ApplyResult{}, fmt.Errorf("no backup available")
+			return ipc.Config{}, "", fmt.Errorf("no backup available")
 		}
 		sort.Strings(entries)
 		latest = entries[len(entries)-1]
 		data, err = os.ReadFile(latest)
 		if err != nil {
-			return ipc.ApplyResult{}, err
+			return ipc.Config{}, "", err
 		}
 	}
 	var cfg ipc.Config
 	if err := json.Unmarshal(data, &cfg); err != nil {
-		return ipc.ApplyResult{}, fmt.Errorf("backup corrupt: %w", err)
+		return ipc.Config{}, "", fmt.Errorf("backup corrupt: %w", err)
 	}
 	if err := validateConfig(cfg); err != nil {
-		return ipc.ApplyResult{}, fmt.Errorf("backup invalid: %w", err)
+		return ipc.Config{}, "", fmt.Errorf("backup invalid: %w", err)
 	}
-	if err := os.MkdirAll(filepath.Dir(s.configPath), 0o755); err != nil {
-		return ipc.ApplyResult{}, err
-	}
-	tmp := s.configPath + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o644); err != nil {
-		return ipc.ApplyResult{}, err
-	}
-	if err := os.Rename(tmp, s.configPath); err != nil {
-		return ipc.ApplyResult{}, err
-	}
-	return ipc.ApplyResult{
-		BackupPath:       latest,
-		AppliedToNetwork: false,
-		Note:             "Phase 1: config file restored from backup; no network changes applied",
-	}, nil
+	return cfg, latest, nil
 }

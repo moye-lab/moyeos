@@ -21,11 +21,11 @@ type PageId =
 const pages: { id: PageId; label: string; planned: string }[] = [
   { id: 'overview', label: '系统概览', planned: '' },
   { id: 'interfaces', label: '网络接口', planned: '' },
-  { id: 'wanlan', label: 'WAN/LAN', planned: '接口角色分配、DHCP/静态/PPPoE 上行、网关与 DNS 配置（经 netd 下发，Phase 3）。' },
-  { id: 'dhcp', label: 'DHCP', planned: '地址池、租约与静态绑定（dnsmasq，Phase 3）。' },
-  { id: 'dns', label: 'DNS', planned: 'DNS 转发上游管理（dnsmasq，Phase 3）。' },
-  { id: 'firewall', label: '防火墙', planned: '区域策略与规则管理（nftables，Phase 3/4）。' },
-  { id: 'nat', label: 'NAT', planned: '源地址转换与 masquerade（nftables，Phase 3）。' },
+  { id: 'wanlan', label: 'WAN/LAN', planned: '' },
+  { id: 'dhcp', label: 'DHCP', planned: '' },
+  { id: 'dns', label: 'DNS', planned: '' },
+  { id: 'firewall', label: '防火墙', planned: '基础防火墙已随 WAN/LAN 应用自动启用（nftables inet moyeos）；自定义规则管理 Phase 4。' },
+  { id: 'nat', label: 'NAT', planned: 'NAT masquerade 已随 WAN/LAN 应用自动启用；端口转发见对应页面（Phase 4）。' },
   { id: 'portforward', label: '端口转发', planned: 'DNAT 端口映射（nftables，Phase 4）。' },
   { id: 'routing', label: '路由管理', planned: '静态路由与策略路由（Phase 4）。' },
   { id: 'vlan', label: 'VLAN', planned: '802.1Q VLAN 接口（systemd-networkd，Phase 4）。' },
@@ -33,7 +33,7 @@ const pages: { id: PageId; label: string; planned: string }[] = [
   { id: 'devices', label: '在线设备', planned: '在线设备、DHCP 租约与设备流量（Phase 4）。' },
   { id: 'traffic', label: '流量监控', planned: '接口与设备维度的实时/历史流量（Phase 4）。' },
   { id: 'diagnostics', label: '网络诊断', planned: '连通性、DNS 解析与路由追踪工具（Phase 4）。' },
-  { id: 'apps', label: '应用管理', planned: '模块化独立桌面应用的安装、升级与卸载（Phase 2/5）。' },
+  { id: 'apps', label: '应用管理', planned: '' },
   { id: 'system', label: '系统管理', planned: '' },
 ]
 
@@ -149,6 +149,136 @@ function formatUptime(seconds: number): string {
   return `${m} 分钟`
 }
 
+
+interface NetConfig {
+  version: number
+  interfaces: { name: string; role: string; ipv4: { mode: string; address?: string; gateway?: string; dns?: string[] } }[]
+  dhcp: { enabled: boolean; pool_start?: string; pool_end?: string; lease_seconds?: number }
+  dns: { upstreams?: string[] }
+  nat_enabled: boolean
+  firewall_enabled: boolean
+}
+interface AppEntry {
+  manifest: { id: string; name: string; version: string; description?: string; permissions?: string[] }
+  program_path: string
+  installed_at: string
+  preinstalled?: boolean
+}
+const netConfig = ref<NetConfig | null>(null)
+const wanName = ref('')
+const lanName = ref('')
+const lanAddress = ref('192.168.50.1/24')
+const poolStart = ref('192.168.50.100')
+const poolEnd = ref('192.168.50.200')
+const upstreamDns = ref('223.5.5.5')
+const netMsg = ref('')
+const netBusy = ref(false)
+const apps = ref<AppEntry[]>([])
+const appMsg = ref('')
+
+async function loadNetConfig() {
+  try {
+    const cfg = await fetchJSON<NetConfig>('/api/v1/network/config')
+    netConfig.value = cfg
+    const wan = cfg.interfaces.find(i => i.role === 'wan')
+    const lan = cfg.interfaces.find(i => i.role === 'lan')
+    if (wan) wanName.value = wan.name
+    if (lan) { lanName.value = lan.name; if (lan.ipv4.address) lanAddress.value = lan.ipv4.address }
+    if (cfg.dhcp.pool_start) poolStart.value = cfg.dhcp.pool_start
+    if (cfg.dhcp.pool_end) poolEnd.value = cfg.dhcp.pool_end
+    if (cfg.dns.upstreams?.length) upstreamDns.value = cfg.dns.upstreams.join(', ')
+  } catch (e) {
+    netMsg.value = e instanceof Error ? e.message : String(e)
+  }
+}
+
+async function loadApps() {
+  try {
+    const res = await fetchJSON<{ apps: AppEntry[] }>('/api/v1/apps')
+    apps.value = res.apps
+  } catch (e) {
+    appMsg.value = e instanceof Error ? e.message : String(e)
+  }
+}
+
+function buildConfig(): NetConfig {
+  return {
+    version: 1,
+    interfaces: [
+      { name: wanName.value, role: 'wan', ipv4: { mode: 'dhcp' } },
+      { name: lanName.value, role: 'lan', ipv4: { mode: 'static', address: lanAddress.value } },
+    ],
+    dhcp: { enabled: true, pool_start: poolStart.value, pool_end: poolEnd.value, lease_seconds: 86400 },
+    dns: { upstreams: upstreamDns.value.split(/[\s,]+/).filter(Boolean) },
+    nat_enabled: true,
+    firewall_enabled: true,
+  }
+}
+
+async function applyNetwork() {
+  netBusy.value = true
+  netMsg.value = '正在应用（校验→备份→下发→健康检查，失败自动回滚）…'
+  try {
+    const res = await fetchJSON<any>('/api/v1/network/apply', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(buildConfig()),
+    })
+    netMsg.value = `应用成功：${res.note}（健康检查 ${res.health ?? '-'}）`
+    await loadNetConfig()
+  } catch (e) {
+    netMsg.value = `应用失败：${e instanceof Error ? e.message : String(e)}`
+  } finally {
+    netBusy.value = false
+  }
+}
+
+async function rollbackNetwork() {
+  netBusy.value = true
+  try {
+    const res = await fetchJSON<any>('/api/v1/network/rollback', { method: 'POST' })
+    netMsg.value = `已回滚：${res.note}`
+    await loadNetConfig()
+  } catch (e) {
+    netMsg.value = `回滚失败：${e instanceof Error ? e.message : String(e)}`
+  } finally {
+    netBusy.value = false
+  }
+}
+
+async function installApp(bundleId: string) {
+  appMsg.value = ''
+  try {
+    await fetchJSON('/api/v1/apps/install', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ bundle_id: bundleId }),
+    })
+    appMsg.value = `已安装 ${bundleId}，桌面与菜单入口已生成。`
+    await loadApps()
+  } catch (e) {
+    appMsg.value = e instanceof Error ? e.message : String(e)
+  }
+}
+
+async function uninstallApp(id: string) {
+  appMsg.value = ''
+  try {
+    await fetchJSON('/api/v1/apps/uninstall', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id }),
+    })
+    appMsg.value = `已卸载 ${id}（配置与数据保留）。`
+    await loadApps()
+  } catch (e) {
+    appMsg.value = e instanceof Error ? e.message : String(e)
+  }
+}
+
+function openPage(id: PageId) {
+  page.value = id
+  if (id === 'wanlan' || id === 'dhcp' || id === 'dns') void loadNetConfig()
+  if (id === 'apps') void loadApps()
+}
+
 onMounted(() => {
   void refresh()
   timer = window.setInterval(() => { if (view.value === 'center') void refresh() }, 3000)
@@ -194,7 +324,7 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
       </div>
       <nav>
         <button v-for="p in pages" :key="p.id" :class="{ active: page === p.id }"
-          @click="page = p.id">{{ p.label }}</button>
+          @click="openPage(p.id)">{{ p.label }}</button>
       </nav>
       <div class="side-foot">
         <span class="status" :class="{ ok: connected, bad: !connected }">
@@ -269,7 +399,62 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
             </table>
           </div>
           <p class="detail" v-else>等待后端数据…</p>
-          <p class="detail">接口角色（WAN/LAN/本机连接）将在 WAN/LAN 页面配置，Phase 1 尚未开放写操作。</p>
+          <p class="detail">接口角色在 WAN/LAN 页面配置并经 netd 下发（systemd-networkd）。</p>
+        </section>
+      </template>
+
+
+      <template v-else-if="page === 'wanlan' || page === 'dhcp' || page === 'dns'">
+        <h2>{{ page === 'wanlan' ? 'WAN/LAN' : page === 'dhcp' ? 'DHCP' : 'DNS' }}</h2>
+        <section class="panel">
+          <p class="detail">路由接口由 systemd-networkd 管理，桌面连接仍归 NetworkManager；
+            DHCP/DNS 由 dnsmasq 提供，NAT 与基础防火墙由 nftables 提供。
+            应用失败会自动回滚到上一份配置。</p>
+          <label>WAN 接口（DHCP 上行）
+            <select v-model="wanName">
+              <option value="" disabled>请选择</option>
+              <option v-for="i in interfaces.filter(x => x.name !== 'lo')" :key="i.name" :value="i.name">{{ i.name }}</option>
+            </select>
+          </label>
+          <label>LAN 接口
+            <select v-model="lanName">
+              <option value="" disabled>请选择</option>
+              <option v-for="i in interfaces.filter(x => x.name !== 'lo')" :key="i.name" :value="i.name">{{ i.name }}</option>
+            </select>
+          </label>
+          <label>LAN 地址（CIDR）<input v-model="lanAddress" /></label>
+          <label>DHCP 地址池起始<input v-model="poolStart" /></label>
+          <label>DHCP 地址池结束<input v-model="poolEnd" /></label>
+          <label>DNS 上游（逗号分隔）<input v-model="upstreamDns" /></label>
+          <p v-if="netMsg" class="detail">{{ netMsg }}</p>
+          <button class="primary" :disabled="netBusy || !wanName || !lanName || wanName === lanName" @click="applyNetwork">应用配置</button>
+          <button class="ghost" :disabled="netBusy" @click="rollbackNetwork">回滚到上一份配置</button>
+          <p class="detail" v-if="netConfig">当前已保存配置：{{ JSON.stringify(netConfig) }}</p>
+        </section>
+      </template>
+
+      <template v-else-if="page === 'apps'">
+        <h2>应用管理</h2>
+        <section class="panel">
+          <p class="detail">独立桌面应用：安装后生成桌面与菜单入口，后台服务与窗口分离，
+            卸载默认保留配置与数据。</p>
+          <div class="table-wrap" v-if="apps.length">
+            <table>
+              <thead><tr><th>应用</th><th>版本</th><th>说明</th><th>类型</th><th>操作</th></tr></thead>
+              <tbody>
+                <tr v-for="a in apps" :key="a.manifest.id">
+                  <td>{{ a.manifest.name }}</td>
+                  <td>{{ a.manifest.version }}</td>
+                  <td>{{ a.manifest.description ?? '-' }}</td>
+                  <td>{{ a.preinstalled ? '预装' : '已安装' }}</td>
+                  <td><button v-if="!a.preinstalled" class="ghost" @click="uninstallApp(a.manifest.id)">卸载</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="detail" v-else>暂无已注册应用。</p>
+          <p v-if="appMsg" class="detail">{{ appMsg }}</p>
+          <button class="primary" @click="installApp('moyeos-hello')">安装示例应用 MoyeOS Hello</button>
         </section>
       </template>
 
@@ -294,11 +479,11 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
         <section class="panel dev">
           <p class="dev-badge">开发中</p>
           <p class="detail">{{ pages.find(p => p.id === page)?.planned }}</p>
-          <p class="detail">此页面尚未实现，不显示任何数据。Phase 1 先完成安全基础、Center 框架与 netd 契约，网络写操作将在后续阶段经 netd 开放。</p>
+          <p class="detail">此页面尚未实现，不显示任何数据。</p>
         </section>
       </template>
 
-      <footer class="footer">MoyeOS Center Phase 1 · 本地管理（127.0.0.1:8090）· 网络写操作尚未开放</footer>
+      <footer class="footer">MoyeOS Center · 本地管理（127.0.0.1:8090）· 路由核心 netd 独立运行</footer>
     </main>
   </div>
 </template>

@@ -1,0 +1,1 @@
+{"dependencies":[],"description":"MoyeOS 应用框架示例应用（独立窗口 + 后台服务）","exec":"moyeos-hello","icon":"icon.png","id":"moyeos-hello","name":"MoyeOS Hello","permissions":["desktop","service"],"service":{"args":["--daemon"],"exec":"moyeos-hello"},"version":"0.1.0"}

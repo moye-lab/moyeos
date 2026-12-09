@@ -1,8 +1,9 @@
-// moyeos-netd — MoyeOS 网络核心守护进程（Phase 1 骨架）。
+// moyeos-netd — MoyeOS 网络核心守护进程（Phase 2/3）。
 //
 // 独立于 XFCE/浏览器/panel 生命周期，以 root 运行，通过 Unix socket
-// 提供白名单 IPC。Phase 1 只建立架构、契约与配置存储机制，
-// 不修改任何真实网络配置。禁止任意命令执行接口。
+// 提供白名单 IPC。Phase 3 起真实下发网络配置（systemd-networkd +
+// dnsmasq + nftables，校验/备份/健康检查/自动回滚），并负责应用
+// 安装/卸载生命周期。禁止任意命令执行接口。
 package main
 
 import (
@@ -22,13 +23,16 @@ import (
 	"syscall"
 	"time"
 
+	"moyeos/internal/apps"
 	"moyeos/internal/ipc"
 )
 
-const version = "0.1.0-phase1"
+const version = "0.4.0"
 
 type server struct {
 	store        *configStore
+	applier      *applier
+	apps         *apps.Manager
 	setupMarker  string
 	autologinCfg string
 	startedAt    time.Time
@@ -42,8 +46,20 @@ func newServer() *server {
 	configPath := envOr("MOYEOS_NETD_CONFIG", "/etc/moyeos/netd.json")
 	backupDir := envOr("MOYEOS_NETD_BACKUP_DIR", "/var/lib/moyeos-netd/backups")
 	stateDir := envOr("MOYEOS_NETD_STATE_DIR", "/var/lib/moyeos-netd")
+	prefix := os.Getenv("MOYEOS_NETD_PREFIX")
+	healthWait := 15 * time.Second
+	if v := os.Getenv("MOYEOS_HEALTH_TIMEOUT_SEC"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n > 0 {
+			healthWait = time.Duration(n) * time.Second
+		}
+	}
 	return &server{
-		store:        newConfigStore(configPath, backupDir),
+		store: newConfigStore(configPath, backupDir),
+		applier: &applier{
+			prefix: prefix, backupDir: backupDir, run: realRunner,
+			healthWait: healthWait, now: time.Now,
+		},
+		apps:         apps.NewManager(prefix),
 		setupMarker:  filepath.Join(stateDir, "setup-done"),
 		autologinCfg: envOr("MOYEOS_AUTOLOGIN_CFG", "/etc/lightdm/lightdm.conf.d/50-moyeos-autologin.conf"),
 		startedAt:    time.Now(),
@@ -138,17 +154,59 @@ func (s *server) handle(req ipc.Request) ipc.Response {
 		if err := json.Unmarshal(req.Params, &cfg); err != nil {
 			return errResp("invalid_params", err.Error())
 		}
-		res, err := s.store.apply(cfg)
+		res, err := s.applier.applyNetwork(cfg)
 		if err != nil {
+			// 应用失败已自动回滚；新配置不落盘。
 			return errResp("apply_failed", err.Error())
+		}
+		backupPath, err := s.store.persist(cfg)
+		if err != nil {
+			return errResp("persist_failed", err.Error())
+		}
+		if backupPath != "" {
+			res.BackupPath = backupPath
 		}
 		return okResp(res)
 	case ipc.MethodRollbackConfig:
-		res, err := s.store.rollback()
+		cfg, backupPath, err := s.store.loadLatestBackup()
 		if err != nil {
 			return errResp("rollback_failed", err.Error())
 		}
+		res, err := s.applier.applyNetwork(cfg)
+		if err != nil {
+			return errResp("rollback_failed", err.Error())
+		}
+		if _, err := s.store.persist(cfg); err != nil {
+			return errResp("persist_failed", err.Error())
+		}
+		res.BackupPath = backupPath
+		res.Note = "rolled back to backup config and re-applied to network"
 		return okResp(res)
+	case ipc.MethodListApps:
+		list, err := s.apps.List()
+		if err != nil {
+			return errResp("list_apps_failed", err.Error())
+		}
+		return okResp(map[string]any{"apps": list})
+	case ipc.MethodInstallApp:
+		var p ipc.InstallAppParams
+		if err := json.Unmarshal(req.Params, &p); err != nil {
+			return errResp("invalid_params", err.Error())
+		}
+		entry, err := s.apps.Install(p.BundleID)
+		if err != nil {
+			return errResp("install_app_failed", err.Error())
+		}
+		return okResp(entry)
+	case ipc.MethodUninstallApp:
+		var p ipc.UninstallAppParams
+		if err := json.Unmarshal(req.Params, &p); err != nil {
+			return errResp("invalid_params", err.Error())
+		}
+		if err := s.apps.Uninstall(p.ID, p.Purge); err != nil {
+			return errResp("uninstall_app_failed", err.Error())
+		}
+		return okResp(map[string]any{"uninstalled": p.ID})
 	case ipc.MethodCompleteSetup:
 		return s.completeSetup(req.Params)
 	}
@@ -218,7 +276,7 @@ func (s *server) interfaces() []ipc.InterfaceState {
 
 func serveConn(s *server, conn net.Conn) {
 	defer conn.Close()
-	_ = conn.SetDeadline(time.Now().Add(30 * time.Second))
+	_ = conn.SetDeadline(time.Now().Add(180 * time.Second))
 	reader := bufio.NewReader(conn)
 	enc := json.NewEncoder(conn)
 	for {
@@ -262,7 +320,20 @@ func main() {
 	_ = os.Chmod(socketPath, 0o660)
 
 	s := newServer()
-	log.Printf("moyeos-netd %s listening on %s (phase1: no network changes)", version, socketPath)
+	log.Printf("moyeos-netd %s listening on %s", version, socketPath)
+	// 开机恢复：按已保存配置重新下发网络（桌面/panel 未启动也不影响转发）。
+	go func() {
+		cfg, err := s.store.load()
+		if err != nil {
+			log.Printf("boot recovery: load config: %v", err)
+			return
+		}
+		if err := s.applier.bootRecover(cfg); err != nil {
+			log.Printf("boot recovery: %v", err)
+		} else if wanIface(cfg) != nil || lanIface(cfg) != nil {
+			log.Printf("boot recovery: network config re-applied")
+		}
+	}()
 
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, syscall.SIGTERM, syscall.SIGINT)

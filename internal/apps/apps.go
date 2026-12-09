@@ -1,0 +1,384 @@
+// Package apps 实现 MoyeOS Phase 2 应用框架：应用清单（manifest）、
+// 注册表与安装/卸载生命周期。
+//
+// 应用包形态（初期）：本地 bundle 目录
+// <BundleDir>/<bundle-id>/manifest.json + 主程序 + 图标。
+// 安装后生成桌面与菜单入口、独立配置/数据/日志目录，可选注册
+// systemd 后台服务；卸载只移除该应用自身文件，默认保留配置与数据，
+// 绝不触碰其他应用。特权调用方为 moyeos-netd（root），经白名单 IPC。
+package apps
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+)
+
+var idRe = regexp.MustCompile(`^[a-z][a-z0-9-]{1,63}$`)
+
+func ValidID(id string) bool { return idRe.MatchString(id) }
+
+type Service struct {
+	Exec string   `json:"exec"`
+	Args []string `json:"args,omitempty"`
+}
+
+// Manifest 是应用包规范的机器可读声明。
+type Manifest struct {
+	ID           string   `json:"id"`
+	Name         string   `json:"name"`
+	Version      string   `json:"version"`
+	Description  string   `json:"description,omitempty"`
+	Icon         string   `json:"icon,omitempty"` // bundle 内文件名
+	Exec         string   `json:"exec"`           // bundle 内主程序文件名
+	Service      *Service `json:"service,omitempty"`
+	Permissions  []string `json:"permissions,omitempty"`
+	Dependencies []string `json:"dependencies,omitempty"`
+}
+
+func (m Manifest) Validate() error {
+	if !ValidID(m.ID) {
+		return fmt.Errorf("invalid app id %q", m.ID)
+	}
+	if m.Name == "" || m.Version == "" {
+		return fmt.Errorf("app %s: name and version required", m.ID)
+	}
+	if m.Exec == "" || filepath.Base(m.Exec) != m.Exec {
+		return fmt.Errorf("app %s: exec must be a plain filename", m.ID)
+	}
+	if m.Icon != "" && filepath.Base(m.Icon) != m.Icon {
+		return fmt.Errorf("app %s: icon must be a plain filename", m.ID)
+	}
+	if m.Service != nil && (m.Service.Exec == "" || filepath.Base(m.Service.Exec) != m.Service.Exec) {
+		return fmt.Errorf("app %s: service.exec must be a plain filename", m.ID)
+	}
+	return nil
+}
+
+// Entry 是注册表中的一条已安装应用记录。
+type Entry struct {
+	Manifest     Manifest `json:"manifest"`
+	ProgramPath  string   `json:"program_path"` // 系统内绝对路径（不含 Prefix）
+	InstalledAt  string   `json:"installed_at"`
+	Preinstalled bool     `json:"preinstalled,omitempty"`
+}
+
+type registry struct {
+	Apps []Entry `json:"apps"`
+}
+
+// Manager 管理应用生命周期。Prefix 为文件系统根前缀（生产为 ""，
+// 测试为临时目录）；Systemctl 可注入以便测试。
+type Manager struct {
+	Prefix      string
+	BundleDir   string // 默认 <Prefix>/usr/share/moyeos/bundles
+	DesktopHome string // 默认 <Prefix>/home/moye
+	Systemctl   func(args ...string) error
+	mu          sync.Mutex
+}
+
+func NewManager(prefix string) *Manager {
+	return &Manager{
+		Prefix:      prefix,
+		BundleDir:   filepath.Join(prefix, "usr/share/moyeos/bundles"),
+		DesktopHome: filepath.Join(prefix, "home/moye"),
+		Systemctl: func(args ...string) error {
+			out, err := exec.Command("systemctl", args...).CombinedOutput()
+			if err != nil {
+				return fmt.Errorf("systemctl %s: %v: %s", strings.Join(args, " "), err, strings.TrimSpace(string(out)))
+			}
+			return nil
+		},
+	}
+}
+
+func (m *Manager) registryPath() string {
+	return filepath.Join(m.Prefix, "var/lib/moyeos/apps/registry.json")
+}
+func (m *Manager) programDir(id string) string {
+	return filepath.Join(m.Prefix, "usr/local/lib/moyeos/apps", id)
+}
+func (m *Manager) configDir(id string) string {
+	return filepath.Join(m.Prefix, "etc/moyeos/apps", id)
+}
+func (m *Manager) dataDir(id string) string {
+	return filepath.Join(m.Prefix, "var/lib/moyeos/apps", id)
+}
+func (m *Manager) logDir(id string) string {
+	return filepath.Join(m.Prefix, "var/log/moyeos/apps", id)
+}
+func (m *Manager) desktopPaths(id string) []string {
+	return []string{
+		filepath.Join(m.Prefix, "usr/share/applications", id+".desktop"),
+		filepath.Join(m.Prefix, "etc/skel/Desktop", id+".desktop"),
+		filepath.Join(m.DesktopHome, "Desktop", id+".desktop"),
+	}
+}
+func (m *Manager) iconPath(id string) string {
+	return filepath.Join(m.Prefix, "usr/share/icons/hicolor/512x512/apps", id+".png")
+}
+func (m *Manager) unitPath(id string) string {
+	return filepath.Join(m.Prefix, "etc/systemd/system", "moyeos-app-"+id+".service")
+}
+
+func (m *Manager) loadRegistry() (registry, error) {
+	data, err := os.ReadFile(m.registryPath())
+	if os.IsNotExist(err) {
+		return registry{Apps: []Entry{}}, nil
+	}
+	if err != nil {
+		return registry{}, err
+	}
+	var r registry
+	if err := json.Unmarshal(data, &r); err != nil {
+		return registry{}, fmt.Errorf("parse app registry: %w", err)
+	}
+	if r.Apps == nil {
+		r.Apps = []Entry{}
+	}
+	return r, nil
+}
+
+func (m *Manager) saveRegistry(r registry) error {
+	sort.Slice(r.Apps, func(i, j int) bool { return r.Apps[i].Manifest.ID < r.Apps[j].Manifest.ID })
+	if err := os.MkdirAll(filepath.Dir(m.registryPath()), 0o755); err != nil {
+		return err
+	}
+	data, err := json.MarshalIndent(r, "", "  ")
+	if err != nil {
+		return err
+	}
+	tmp := m.registryPath() + ".tmp"
+	if err := os.WriteFile(tmp, append(data, '\n'), 0o644); err != nil {
+		return err
+	}
+	return os.Rename(tmp, m.registryPath())
+}
+
+func (m *Manager) List() ([]Entry, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	r, err := m.loadRegistry()
+	if err != nil {
+		return nil, err
+	}
+	sort.Slice(r.Apps, func(i, j int) bool { return r.Apps[i].Manifest.ID < r.Apps[j].Manifest.ID })
+	return r.Apps, nil
+}
+
+func copyFile(src, dst string, mode os.FileMode) error {
+	data, err := os.ReadFile(src)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+		return err
+	}
+	tmp := dst + ".tmp"
+	if err := os.WriteFile(tmp, data, mode); err != nil {
+		return err
+	}
+	if err := os.Chmod(tmp, mode); err != nil {
+		return err
+	}
+	return os.Rename(tmp, dst)
+}
+
+func desktopEntry(man Manifest, programPath string) string {
+	return fmt.Sprintf("[Desktop Entry]\nType=Application\nName=%s\nComment=%s\nExec=%s\nIcon=%s\nTerminal=false\nCategories=Network;\nX-MoyeOS-App-ID=%s\nX-MoyeOS-App-Version=%s\n",
+		man.Name, man.Description, programPath, man.ID, man.ID, man.Version)
+}
+
+func (m *Manager) unitContent(man Manifest) string {
+	args := ""
+	if len(man.Service.Args) > 0 {
+		args = " " + strings.Join(man.Service.Args, " ")
+	}
+	return fmt.Sprintf(`[Unit]
+Description=%s (MoyeOS app %s)
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/lib/moyeos/apps/%s/%s%s
+Environment=MOYEOS_APP_CONFIG=/etc/moyeos/apps/%s
+Environment=MOYEOS_APP_DATA=/var/lib/moyeos/apps/%s
+Environment=MOYEOS_APP_LOG=/var/log/moyeos/apps/%s
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+`, man.Name, man.ID, man.ID, man.Service.Exec, args, man.ID, man.ID, man.ID)
+}
+
+// Install 从 BundleDir/<bundleID> 安装（或升级）应用。
+func (m *Manager) Install(bundleID string) (Entry, error) {
+	if !ValidID(bundleID) {
+		return Entry{}, fmt.Errorf("invalid bundle id %q", bundleID)
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	bundle := filepath.Join(m.BundleDir, bundleID)
+	raw, err := os.ReadFile(filepath.Join(bundle, "manifest.json"))
+	if err != nil {
+		return Entry{}, fmt.Errorf("read bundle manifest: %w", err)
+	}
+	var man Manifest
+	if err := json.Unmarshal(raw, &man); err != nil {
+		return Entry{}, fmt.Errorf("parse bundle manifest: %w", err)
+	}
+	if err := man.Validate(); err != nil {
+		return Entry{}, err
+	}
+	if man.ID != bundleID {
+		return Entry{}, fmt.Errorf("bundle id %q != manifest id %q", bundleID, man.ID)
+	}
+	programPath := "/usr/local/lib/moyeos/apps/" + man.ID + "/" + man.Exec
+	if err := copyFile(filepath.Join(bundle, man.Exec), filepath.Join(m.programDir(man.ID), man.Exec), 0o755); err != nil {
+		return Entry{}, fmt.Errorf("install program: %w", err)
+	}
+	if man.Service != nil && man.Service.Exec != man.Exec {
+		if err := copyFile(filepath.Join(bundle, man.Service.Exec), filepath.Join(m.programDir(man.ID), man.Service.Exec), 0o755); err != nil {
+			return Entry{}, fmt.Errorf("install service program: %w", err)
+		}
+	}
+	if man.Icon != "" {
+		if err := copyFile(filepath.Join(bundle, man.Icon), m.iconPath(man.ID), 0o644); err != nil {
+			return Entry{}, fmt.Errorf("install icon: %w", err)
+		}
+	}
+	for _, d := range []string{m.configDir(man.ID), m.dataDir(man.ID), m.logDir(man.ID)} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			return Entry{}, err
+		}
+	}
+	entry := desktopEntry(man, programPath)
+	for i, p := range m.desktopPaths(man.ID) {
+		if i == 2 {
+			if _, err := os.Stat(m.DesktopHome); err != nil {
+				continue // 桌面用户 home 不存在则跳过
+			}
+		}
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			return Entry{}, err
+		}
+		if err := os.WriteFile(p, []byte(entry), 0o755); err != nil {
+			return Entry{}, err
+		}
+	}
+	if man.Service != nil {
+		if err := os.MkdirAll(filepath.Dir(m.unitPath(man.ID)), 0o755); err != nil {
+			return Entry{}, err
+		}
+		if err := os.WriteFile(m.unitPath(man.ID), []byte(m.unitContent(man)), 0o644); err != nil {
+			return Entry{}, err
+		}
+		if err := m.Systemctl("daemon-reload"); err != nil {
+			return Entry{}, err
+		}
+		if err := m.Systemctl("enable", "--now", "moyeos-app-"+man.ID+".service"); err != nil {
+			return Entry{}, err
+		}
+	}
+	r, err := m.loadRegistry()
+	if err != nil {
+		return Entry{}, err
+	}
+	e := Entry{Manifest: man, ProgramPath: programPath, InstalledAt: time.Now().Format(time.RFC3339)}
+	found := false
+	for i := range r.Apps {
+		if r.Apps[i].Manifest.ID == man.ID {
+			r.Apps[i] = e
+			found = true
+		}
+	}
+	if !found {
+		r.Apps = append(r.Apps, e)
+	}
+	if err := m.saveRegistry(r); err != nil {
+		return Entry{}, err
+	}
+	return e, nil
+}
+
+// RegisterExisting 登记预装应用（如 Center）：不复制程序，只建目录与注册表项。
+func (m *Manager) RegisterExisting(man Manifest, programPath string) (Entry, error) {
+	if err := man.Validate(); err != nil {
+		return Entry{}, err
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, d := range []string{m.configDir(man.ID), m.dataDir(man.ID), m.logDir(man.ID)} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			return Entry{}, err
+		}
+	}
+	r, err := m.loadRegistry()
+	if err != nil {
+		return Entry{}, err
+	}
+	e := Entry{Manifest: man, ProgramPath: programPath, InstalledAt: time.Now().Format(time.RFC3339), Preinstalled: true}
+	found := false
+	for i := range r.Apps {
+		if r.Apps[i].Manifest.ID == man.ID {
+			r.Apps[i] = e
+			found = true
+		}
+	}
+	if !found {
+		r.Apps = append(r.Apps, e)
+	}
+	return e, m.saveRegistry(r)
+}
+
+// Uninstall 卸载应用。默认保留配置/数据/日志；purge=true 时一并删除。
+// 预装应用拒绝卸载（系统组件）。
+func (m *Manager) Uninstall(id string, purge bool) error {
+	if !ValidID(id) {
+		return fmt.Errorf("invalid app id %q", id)
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	r, err := m.loadRegistry()
+	if err != nil {
+		return err
+	}
+	idx := -1
+	for i := range r.Apps {
+		if r.Apps[i].Manifest.ID == id {
+			idx = i
+		}
+	}
+	if idx < 0 {
+		return fmt.Errorf("app %s not installed", id)
+	}
+	if r.Apps[idx].Preinstalled {
+		return fmt.Errorf("app %s is preinstalled and cannot be uninstalled", id)
+	}
+	man := r.Apps[idx].Manifest
+	if man.Service != nil {
+		_ = m.Systemctl("disable", "--now", "moyeos-app-"+id+".service")
+		_ = os.Remove(m.unitPath(id))
+		_ = m.Systemctl("daemon-reload")
+	}
+	_ = os.RemoveAll(m.programDir(id))
+	for _, p := range m.desktopPaths(id) {
+		_ = os.Remove(p)
+	}
+	_ = os.Remove(m.iconPath(id))
+	if purge {
+		_ = os.RemoveAll(m.configDir(id))
+		_ = os.RemoveAll(m.dataDir(id))
+		_ = os.RemoveAll(m.logDir(id))
+	}
+	r.Apps = append(r.Apps[:idx], r.Apps[idx+1:]...)
+	return m.saveRegistry(r)
+}
