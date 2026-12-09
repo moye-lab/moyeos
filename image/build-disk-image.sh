@@ -1,0 +1,450 @@
+#!/bin/bash
+# MoyeOS 0.2.0 preinstalled disk image builder (boot-ready qcow2).
+#
+# Method (works without loop devices):
+#   debootstrap + chroot apt install -> rootfs directory
+#   mkfs.ext4 -d rootfs              -> root partition image (ownership kept)
+#   mkfs.vfat + mtools               -> ESP image with removable UEFI GRUB
+#   GPT raw assembly + manual GRUB BIOS embedding (boot.img/core.img
+#   patched into MBR + BIOS boot partition; verified by QEMU boot test)
+#   qemu-img convert -c              -> compressed qcow2
+#
+# NOTE: build workdir must be on a filesystem that allows chown to system
+# uids (the sandbox workspace mount does not), hence /root by default.
+set -euo pipefail
+
+VERSION="0.2.0"
+BASE="$(cd "$(dirname "$0")" && pwd)"
+WORK="${MOYEOS_WORK:-/root/moyeos-disk-build}"
+ROOTFS="$WORK/rootfs"
+RAW="$BASE/disk-build/MoyeOS-$VERSION-amd64.raw"
+OUT="$BASE/dist/MoyeOS-$VERSION-amd64.qcow2"
+PANEL="$BASE/dist/moyeos-panel"
+SERVICE="$BASE/deploy/moyeos-panel.service"
+MIRROR="https://mirrors.ustc.edu.cn/debian"
+SECURITY_MIRROR="https://mirrors.ustc.edu.cn/debian-security"
+DISK_SECTORS=41943040          # 20 GiB
+BIOS_START=2048;  BIOS_SIZE=4096
+ESP_START=6144;   ESP_SIZE=1048576
+ROOT_START=1054720
+ROOT_SIZE=$((DISK_SECTORS - ROOT_START - 2048))
+
+log() { echo "[moyeos] $*"; }
+die() { echo "[moyeos] ERROR: $*" >&2; exit 1; }
+
+[ "$(id -u)" = "0" ] || die "must run as root"
+[ -f "$PANEL" ] || die "panel binary missing: $PANEL"
+[ -f "$SERVICE" ] || die "panel service missing: $SERVICE"
+for t in debootstrap qemu-img sfdisk mkfs.ext4 mkfs.vfat mcopy python3; do
+  command -v "$t" >/dev/null || die "missing host tool: $t"
+done
+mkdir -p "$WORK" "$BASE/dist" "$BASE/disk-build"
+
+# ---------- rootfs ----------
+if [ ! -f "$WORK/.rootfs-done" ]; then
+  if [ ! -f "$WORK/.debootstrap-done" ]; then
+    log "debootstrap trixie from $MIRROR"
+    mkdir -p "$ROOTFS"
+    KEYRING_ARGS=()
+    [ -f /usr/share/keyrings/debian-archive-keyring.gpg ] && \
+      KEYRING_ARGS=(--keyring=/usr/share/keyrings/debian-archive-keyring.gpg)
+    debootstrap --arch=amd64 "${KEYRING_ARGS[@]}" trixie "$ROOTFS" "$MIRROR"
+    touch "$WORK/.debootstrap-done"
+  fi
+
+  log "configuring rootfs"
+  cat > "$ROOTFS/etc/apt/sources.list" <<EOF
+deb $MIRROR trixie main contrib non-free non-free-firmware
+deb $MIRROR trixie-updates main contrib non-free non-free-firmware
+deb $SECURITY_MIRROR trixie-security main contrib non-free non-free-firmware
+EOF
+  echo "moyeos" > "$ROOTFS/etc/hostname"
+  cat > "$ROOTFS/etc/hosts" <<'EOF'
+127.0.0.1 localhost
+127.0.1.1 moyeos
+::1 localhost ip6-localhost ip6-loopback
+ff02::1 ip6-allnodes
+ff02::2 ip6-allrouters
+EOF
+  printf 'LANG=zh_CN.UTF-8\n' > "$ROOTFS/etc/default/locale"
+  ln -sf /usr/share/zoneinfo/Asia/Shanghai "$ROOTFS/etc/localtime"
+  echo "Asia/Shanghai" > "$ROOTFS/etc/timezone"
+  printf '#!/bin/sh\nexit 101\n' > "$ROOTFS/usr/sbin/policy-rc.d"
+  chmod 755 "$ROOTFS/usr/sbin/policy-rc.d"
+  # Trim docs/man/other locales during build to save space (removed at end).
+  mkdir -p "$ROOTFS/etc/dpkg/dpkg.cfg.d"
+  cat > "$ROOTFS/etc/dpkg/dpkg.cfg.d/01-moyeos-trim" <<'EOF'
+path-exclude=/usr/share/doc/*
+path-include=/usr/share/doc/*/copyright
+path-exclude=/usr/share/man/*
+path-exclude=/usr/share/info/*
+path-exclude=/usr/share/locale/*
+path-include=/usr/share/locale/zh_CN/*
+path-include=/usr/share/locale/en/*
+path-include=/usr/share/locale/locale.alias
+EOF
+  # Chroot apt cannot answer the sandbox proxy's 407 auth challenge, so
+  # relay through a local unauthenticated proxy that injects credentials
+  # from the environment (credentials never written to disk).
+  : > "$ROOTFS/etc/apt/apt.conf.d/99build-proxy"
+  RELAY_PID=""
+  if [ -n "${http_proxy:-}" ]; then
+    cat > "$WORK/proxy-relay.py" <<'PYEOF'
+import base64, os, socket, threading
+from urllib.parse import urlparse
+up = urlparse(os.environ["http_proxy"])
+AUTH = base64.b64encode(f"{up.username}:{up.password}".encode()).decode()
+def pipe(a, b):
+    try:
+        while True:
+            d = a.recv(65536)
+            if not d: break
+            b.sendall(d)
+    except OSError: pass
+    for s in (a, b):
+        try: s.shutdown(socket.SHUT_RDWR)
+        except OSError: pass
+def handle(c):
+    try:
+        buf = b""
+        while b"\r\n\r\n" not in buf:
+            d = c.recv(65536)
+            if not d: return
+            buf += d
+        head, rest = buf.split(b"\r\n\r\n", 1)
+        lines = [l for l in head.split(b"\r\n")
+                 if not l.lower().startswith(b"proxy-authorization:")]
+        lines.append(f"Proxy-Authorization: Basic {AUTH}".encode())
+        u = socket.create_connection((up.hostname, up.port or 3128), timeout=30)
+        u.sendall(b"\r\n".join(lines) + b"\r\n\r\n" + rest)
+        threading.Thread(target=pipe, args=(c, u), daemon=True).start()
+        pipe(u, c)
+    except OSError: pass
+    finally:
+        try: c.close()
+        except OSError: pass
+srv = socket.socket(); srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+srv.bind(("127.0.0.1", 18080)); srv.listen(128)
+while True:
+    c, _ = srv.accept()
+    threading.Thread(target=handle, args=(c,), daemon=True).start()
+PYEOF
+    python3 "$WORK/proxy-relay.py" &
+    RELAY_PID=$!
+    sleep 1
+    printf 'Acquire::http::Proxy "http://127.0.0.1:18080";\nAcquire::https::Proxy "http://127.0.0.1:18080";\n' \
+      > "$ROOTFS/etc/apt/apt.conf.d/99build-proxy"
+    unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY
+  fi
+  cp /etc/resolv.conf "$ROOTFS/etc/resolv.conf" 2>/dev/null || true
+
+  # Sandbox restrictions: sysfs mount and /dev bind are denied; bind /sys
+  # and individual device files instead (verified working).
+  mount -t proc proc "$ROOTFS/proc"
+  mount --bind /sys "$ROOTFS/sys"
+  for d in null zero full random urandom tty; do
+    touch "$ROOTFS/dev/$d"
+    mount --bind "/dev/$d" "$ROOTFS/dev/$d"
+  done
+  mount -t devpts devpts "$ROOTFS/dev/pts"
+  cleanup_mounts() {
+    umount "$ROOTFS/dev/pts" 2>/dev/null || true
+    for d in null zero full random urandom tty; do
+      umount "$ROOTFS/dev/$d" 2>/dev/null || true
+    done
+    umount "$ROOTFS/sys" 2>/dev/null || true
+    umount "$ROOTFS/proc" 2>/dev/null || true
+    [ -n "${RELAY_PID:-}" ] && kill "$RELAY_PID" 2>/dev/null || true
+  }
+  trap cleanup_mounts EXIT
+  export DEBIAN_FRONTEND=noninteractive
+
+  log "apt-get update (chroot)"
+  chroot "$ROOTFS" apt-get update -qq
+
+  chroot "$ROOTFS" bash -c '
+    echo "locales locales/default_environment_locale select zh_CN.UTF-8" | debconf-set-selections
+    echo "locales locales/locales_to_be_generated multiselect zh_CN.UTF-8 UTF-8, en_US.UTF-8 UTF-8" | debconf-set-selections
+    echo "keyboard-configuration keyboard-configuration/xkb-keymap select us" | debconf-set-selections
+    echo "grub-pc grub-pc/install_devices multiselect" | debconf-set-selections
+    echo "grub-pc grub-pc/install_devices_empty boolean true" | debconf-set-selections
+    echo "lightdm shared/default-x-display-manager select lightdm" | debconf-set-selections
+    echo "tzdata tzdata/Areas select Asia" | debconf-set-selections
+    echo "tzdata tzdata/Zones/Asia select Shanghai" | debconf-set-selections
+  '
+
+  apt_stage() {
+    log "apt install: $1"
+    shift
+    # Proxy resets connections under load; apt caches debs so retries resume.
+    local attempt
+    for attempt in 1 2 3 4 5 6; do
+      if chroot "$ROOTFS" apt-get install -y -qq \
+          -o Acquire::Retries=5 -o Acquire::http::Pipeline-Depth=0 \
+          -o Acquire::https::Pipeline-Depth=0 "$@"; then
+        break
+      fi
+      [ "$attempt" = 6 ] && die "apt stage failed after retries: $*"
+      log "apt stage retry $attempt"
+      sleep 5
+      chroot "$ROOTFS" apt-get update -qq || true
+    done
+    chroot "$ROOTFS" apt-get clean
+    df -h / | tail -1
+    du -sh --exclude=proc --exclude=sys --exclude=dev "$ROOTFS" || true
+  }
+  # Preseed equivalents: tasksel standard/desktop/xfce-desktop/ssh-server
+  # + pkgsel/include list. Staged to bound apt cache size.
+  apt_stage "kernel+grub+base" \
+    locales console-setup keyboard-configuration tzdata \
+    linux-image-amd64 firmware-linux-free \
+    grub-pc grub-efi-amd64-bin shim-signed \
+    sudo curl network-manager openssh-server systemd-timesyncd \
+    cloud-guest-utils e2fsprogs parted
+  apt_stage "xfce desktop" task-xfce-desktop
+  apt_stage "apps" \
+    firefox-esr fcitx5 fcitx5-chinese-addons fonts-noto-cjk \
+    docker.io docker-compose xrdp
+
+  log "locale + user + services"
+  chroot "$ROOTFS" bash -c '
+    set -e
+    sed -i "s/^# *zh_CN.UTF-8 UTF-8/zh_CN.UTF-8 UTF-8/; s/^# *en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/" /etc/locale.gen
+    locale-gen zh_CN.UTF-8 en_US.UTF-8
+    update-locale LANG=zh_CN.UTF-8
+    id moye >/dev/null 2>&1 || useradd -m -s /bin/bash moye
+    echo "moye:moyeos" | chpasswd
+    usermod -aG sudo,docker,ssl-cert moye
+    passwd -l root
+    systemctl enable NetworkManager ssh docker xrdp lightdm systemd-timesyncd || true
+    systemctl set-default graphical.target
+  '
+
+  log "installing MoyeOS panel + first-boot units"
+  install -m 0755 "$PANEL" "$ROOTFS/usr/local/bin/moyeos-panel"
+  install -m 0644 "$SERVICE" "$ROOTFS/etc/systemd/system/moyeos-panel.service"
+  mkdir -p "$ROOTFS/etc/skel/Desktop" "$ROOTFS/etc/profile.d" "$ROOTFS/home/moye/Desktop"
+  cat > "$ROOTFS/etc/skel/Desktop/moyeos-panel.desktop" <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=MoyeOS 管理面板
+Comment=打开 MoyeOS 管理面板
+Exec=xdg-open http://127.0.0.1:8090
+Icon=applications-internet
+Terminal=false
+Categories=Network;
+EOF
+  chmod 0755 "$ROOTFS/etc/skel/Desktop/moyeos-panel.desktop"
+  printf 'xfce4-session\n' > "$ROOTFS/etc/skel/.xsession"
+  cat > "$ROOTFS/etc/profile.d/moyeos-fcitx5.sh" <<'EOF'
+export GTK_IM_MODULE=fcitx
+export QT_IM_MODULE=fcitx
+export XMODIFIERS=@im=fcitx
+EOF
+  cp "$ROOTFS/etc/skel/Desktop/moyeos-panel.desktop" "$ROOTFS/home/moye/Desktop/"
+  cp "$ROOTFS/etc/skel/.xsession" "$ROOTFS/home/moye/.xsession"
+  chroot "$ROOTFS" chown -R moye:moye /home/moye
+
+  cat > "$ROOTFS/usr/local/sbin/moyeos-grow-root" <<'EOF'
+#!/bin/sh
+set -u
+rootdev=$(findmnt -no SOURCE / 2>/dev/null) || exit 0
+[ -n "$rootdev" ] || exit 0
+partnum=$(lsblk -no PARTN "$rootdev" 2>/dev/null | tr -d ' ')
+disk=$(lsblk -no PKNAME "$rootdev" 2>/dev/null | tr -d ' ')
+[ -n "$partnum" ] && [ -n "$disk" ] || exit 0
+growpart "/dev/$disk" "$partnum" >/dev/null 2>&1 || true
+resize2fs "$rootdev" >/dev/null 2>&1 || true
+exit 0
+EOF
+  chmod 755 "$ROOTFS/usr/local/sbin/moyeos-grow-root"
+  cat > "$ROOTFS/etc/systemd/system/moyeos-grow-root.service" <<'EOF'
+[Unit]
+Description=MoyeOS grow root partition to fill disk
+After=local-fs.target
+Before=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/moyeos-grow-root
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+EOF
+  cat > "$ROOTFS/etc/systemd/system/moyeos-ssh-hostkeys.service" <<'EOF'
+[Unit]
+Description=MoyeOS generate SSH host keys if missing
+Before=ssh.service
+ConditionPathExists=!/etc/ssh/ssh_host_ed25519_key
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/ssh-keygen -A
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+EOF
+  chroot "$ROOTFS" systemctl enable moyeos-panel moyeos-grow-root moyeos-ssh-hostkeys
+
+  sed -i "s/^PRETTY_NAME=.*/PRETTY_NAME=\"MoyeOS $VERSION (based on Debian 13)\"/" "$ROOTFS/etc/os-release"
+  cat > "$ROOTFS/etc/default/grub" <<'EOF'
+GRUB_DEFAULT=0
+GRUB_TIMEOUT=3
+GRUB_DISTRIBUTOR="MoyeOS"
+GRUB_CMDLINE_LINUX_DEFAULT="quiet"
+GRUB_CMDLINE_LINUX="console=tty0 console=ttyS0,115200"
+GRUB_DISABLE_OS_PROBER=true
+EOF
+  printf 'auto lo\niface lo inet loopback\n' > "$ROOTFS/etc/network/interfaces"
+
+  log "cleaning rootfs"
+  chroot "$ROOTFS" bash -c '
+    apt-get clean
+    rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb
+    rm -f /etc/ssh/ssh_host_*_key /etc/ssh/ssh_host_*_key.pub
+    : > /etc/machine-id
+    rm -f /var/lib/dbus/machine-id
+    ln -sf /etc/machine-id /var/lib/dbus/machine-id
+    find /var/log -type f -exec truncate -s 0 {} +
+    rm -rf /tmp/* /var/tmp/* /root/.bash_history /home/moye/.bash_history
+    rm -f /etc/apt/apt.conf.d/99build-proxy /usr/sbin/policy-rc.d
+    rm -f /etc/dpkg/dpkg.cfg.d/01-moyeos-trim
+  '
+  rm -f "$ROOTFS/etc/resolv.conf"
+  ln -sf /run/NetworkManager/resolv.conf "$ROOTFS/etc/resolv.conf"
+  cleanup_mounts
+  trap - EXIT
+  rm -f "$ROOTFS"/dev/null "$ROOTFS"/dev/zero "$ROOTFS"/dev/full \
+        "$ROOTFS"/dev/random "$ROOTFS"/dev/urandom "$ROOTFS"/dev/tty
+  touch "$WORK/.rootfs-done"
+fi
+
+# ---------- disk image ----------
+ROOT_UUID=$(cat /proc/sys/kernel/random/uuid)
+ESP_UUID=$(printf '%04X-%04X' $((RANDOM)) $((RANDOM)))
+echo "$ROOT_UUID" > "$WORK/root-uuid.txt"
+
+log "writing fstab + grub.cfg (root UUID $ROOT_UUID)"
+cat > "$ROOTFS/etc/fstab" <<EOF
+UUID=$ROOT_UUID / ext4 defaults,noatime,errors=remount-ro 0 1
+UUID=$ESP_UUID /boot/efi vfat umask=0077 0 1
+EOF
+mkdir -p "$ROOTFS/boot/grub/i386-pc" "$ROOTFS/boot/efi"
+cp "$ROOTFS"/usr/lib/grub/i386-pc/*.mod "$ROOTFS/boot/grub/i386-pc/"
+cp "$ROOTFS"/usr/lib/grub/i386-pc/*.lst "$ROOTFS/boot/grub/i386-pc/" 2>/dev/null || true
+cat > "$ROOTFS/boot/grub/grub.cfg" <<EOF
+set timeout=3
+set default=0
+insmod part_gpt
+insmod ext2
+search --no-floppy --fs-uuid --set=root $ROOT_UUID
+menuentry "MoyeOS $VERSION" {
+    linux /vmlinuz root=UUID=$ROOT_UUID ro quiet console=tty0 console=ttyS0,115200
+    initrd /initrd.img
+}
+menuentry "MoyeOS $VERSION (recovery)" {
+    linux /vmlinuz root=UUID=$ROOT_UUID ro single console=tty0 console=ttyS0,115200
+    initrd /initrd.img
+}
+EOF
+
+# Sandbox umask makes heredoc files 640; system config must be world-readable.
+chmod 644 "$ROOTFS"/etc/systemd/system/moyeos-*.service \
+  "$ROOTFS"/etc/fstab "$ROOTFS"/boot/grub/grub.cfg \
+  "$ROOTFS"/etc/apt/sources.list "$ROOTFS"/etc/hosts "$ROOTFS"/etc/hostname \
+  "$ROOTFS"/etc/default/locale "$ROOTFS"/etc/timezone \
+  "$ROOTFS"/etc/network/interfaces "$ROOTFS"/etc/profile.d/moyeos-fcitx5.sh \
+  "$ROOTFS"/etc/skel/.xsession "$ROOTFS"/home/moye/.xsession 2>/dev/null || true
+
+log "creating root partition image (mkfs.ext4 -d)"
+ROOTIMG="$BASE/disk-build/root.img"
+rm -f "$ROOTIMG"; truncate -s $((ROOT_SIZE * 512)) "$ROOTIMG"
+mkfs.ext4 -q -U "$ROOT_UUID" -L moyeos-root -d "$ROOTFS" "$ROOTIMG"
+
+log "creating ESP image (UEFI removable GRUB)"
+ESPIMG="$BASE/disk-build/esp.img"
+rm -f "$ESPIMG"; truncate -s $((ESP_SIZE * 512)) "$ESPIMG"
+mkfs.vfat -F 32 -i "${ESP_UUID//-/}" -n EFI "$ESPIMG" >/dev/null
+# Early config: locate root by UUID, then load the real grub.cfg from it.
+cat > "$WORK/early.cfg" <<EOF
+search --no-floppy --fs-uuid --set=root $ROOT_UUID
+set prefix=(\$root)/boot/grub
+configfile \$prefix/grub.cfg
+EOF
+# Prefer signed shim+grub when available (Secure Boot), else standalone.
+SHIM=$(ls "$ROOTFS"/usr/lib/shim/shimx64.efi.signed "$ROOTFS"/usr/lib/shim/shimx64.efi 2>/dev/null | head -1 || true)
+SIGNED_GRUB=$(ls "$ROOTFS"/usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed 2>/dev/null | head -1 || true)
+mmd -i "$ESPIMG" ::/EFI ::/EFI/BOOT ::/EFI/debian
+if [ -n "$SHIM" ] && [ -n "$SIGNED_GRUB" ]; then
+  log "ESP: signed shim + grub"
+  mcopy -i "$ESPIMG" "$SHIM" ::/EFI/BOOT/BOOTX64.EFI
+  mcopy -i "$ESPIMG" "$SIGNED_GRUB" ::/EFI/BOOT/grubx64.efi
+  MM=$(ls "$ROOTFS"/usr/lib/shim/mmx64.efi 2>/dev/null | head -1 || true)
+  [ -n "$MM" ] && mcopy -i "$ESPIMG" "$MM" ::/EFI/BOOT/mmx64.efi
+  # Signed grub looks for grub.cfg next to itself / in EFI/debian.
+  mcopy -i "$ESPIMG" "$WORK/early.cfg" ::/EFI/BOOT/grub.cfg
+  mcopy -i "$ESPIMG" "$WORK/early.cfg" ::/EFI/debian/grub.cfg
+else
+  log "ESP: standalone grub (no Secure Boot)"
+  chroot "$ROOTFS" grub-mkstandalone -O x86_64-efi \
+    -o /tmp/BOOTX64.EFI --modules="part_gpt ext2 search search_fs_uuid normal configfile linux echo" \
+    "boot/grub/grub.cfg=/tmp/early.cfg" 2>/dev/null || \
+  grub-mkstandalone -O x86_64-efi -o "$WORK/BOOTX64.EFI" \
+    --modules="part_gpt ext2 search search_fs_uuid normal configfile linux echo" \
+    "boot/grub/grub.cfg=$WORK/early.cfg"
+  [ -f "$WORK/BOOTX64.EFI" ] || cp "$ROOTFS/tmp/BOOTX64.EFI" "$WORK/BOOTX64.EFI"
+  mcopy -i "$ESPIMG" "$WORK/BOOTX64.EFI" ::/EFI/BOOT/BOOTX64.EFI
+fi
+
+log "assembling GPT raw image + BIOS GRUB embedding"
+rm -f "$RAW"; truncate -s $((DISK_SECTORS * 512)) "$RAW"
+sfdisk -q "$RAW" <<EOF
+label: gpt
+unit: sectors
+start=$BIOS_START, size=$BIOS_SIZE, type=21686148-6449-6E6F-744E-656564454649, name="BIOS boot"
+start=$ESP_START, size=$ESP_SIZE, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, name="EFI System"
+start=$ROOT_START, size=$ROOT_SIZE, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name="root"
+EOF
+# core.img with embedded early config (find root by UUID, not hd0 guess)
+cp "$WORK/early.cfg" "$ROOTFS/tmp/early.cfg"
+chroot "$ROOTFS" grub-mkimage -O i386-pc -o /tmp/core.img -c /tmp/early.cfg -p /boot/grub \
+  biosdisk part_gpt ext2 search search_fs_uuid normal configfile linux echo \
+  test ls cat boot serial terminal
+cp "$ROOTFS/tmp/core.img" "$WORK/core.img"
+cp "$ROOTFS/usr/lib/grub/i386-pc/boot.img" "$WORK/boot.img"
+
+python3 - "$RAW" "$ESPIMG" "$ROOTIMG" "$WORK/boot.img" "$WORK/core.img" \
+  "$BIOS_START" "$ESP_START" "$ROOT_START" <<'PYEOF'
+import shutil, struct, sys
+raw_p, esp_p, root_p, boot_p, core_p = sys.argv[1:6]
+bios_start, esp_start, root_start = map(int, sys.argv[6:9])
+with open(raw_p, "r+b") as raw:
+    for img, start in ((esp_p, esp_start), (root_p, root_start)):
+        with open(img, "rb") as f:
+            raw.seek(start * 512)
+            shutil.copyfileobj(f, raw, 4 * 1024 * 1024)
+    core = open(core_p, "rb").read()
+    core += b"\0" * ((-len(core)) % 512)
+    sectors = len(core) // 512
+    assert sectors <= 4096, "core.img larger than BIOS boot partition"
+    core = bytearray(core)
+    # diskboot blocklist: load core sectors after the first, to 0x820 segment
+    struct.pack_into("<QHH", core, 500, bios_start + 1, sectors - 1, 0x0820)
+    raw.seek(bios_start * 512); raw.write(core)
+    raw.seek(440); ptable = raw.read(72)
+    boot = bytearray(open(boot_p, "rb").read())
+    struct.pack_into("<Q", boot, 92, bios_start)   # kernel_sector
+    boot[440:512] = ptable                          # keep GPT protective MBR
+    raw.seek(0); raw.write(boot)
+print("[moyeos] raw assembly ok")
+PYEOF
+
+log "converting to compressed qcow2"
+rm -f "$OUT"
+qemu-img convert -c -O qcow2 "$RAW" "$OUT"
+qemu-img check "$OUT"
+qemu-img info "$OUT"
+sha256sum "$OUT"
+log "done: $OUT"

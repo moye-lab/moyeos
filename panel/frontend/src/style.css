@@ -1,0 +1,174 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+  background: #f4f6f8;
+  color: #1c2530;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    background: #141a21;
+    color: #e6edf3;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+.page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 16px 40px;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 32px;
+}
+
+.subtitle {
+  margin: 4px 0 0;
+  opacity: 0.72;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 14px;
+}
+
+.status .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status.ok {
+  color: #1a7f37;
+}
+
+.status.bad {
+  color: #cf222e;
+}
+
+.error {
+  padding: 10px 12px;
+  border: 1px solid #cf222e;
+  border-radius: 8px;
+  color: #cf222e;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.card,
+.panel {
+  padding: 16px;
+  border: 1px solid rgba(127, 140, 155, 0.35);
+  border-radius: 12px;
+  background: rgba(127, 140, 155, 0.08);
+}
+
+.card h2,
+.panel h2 {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+
+.big {
+  margin: 0 0 10px;
+  font-size: 34px;
+  font-weight: 700;
+}
+
+.bar {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(127, 140, 155, 0.3);
+}
+
+.fill {
+  height: 100%;
+  border-radius: inherit;
+  background: #2f81f7;
+  transition: width 0.4s ease;
+}
+
+.detail {
+  margin: 10px 0 0;
+  font-size: 14px;
+  opacity: 0.78;
+}
+
+.panel {
+  margin-top: 16px;
+}
+
+.info {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px 24px;
+  margin: 0;
+}
+
+.info dt {
+  font-size: 13px;
+  opacity: 0.7;
+}
+
+.info dd {
+  margin: 2px 0 0;
+  word-break: break-all;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+th,
+td {
+  padding: 8px;
+  border-bottom: 1px solid rgba(127, 140, 155, 0.3);
+  text-align: left;
+  vertical-align: top;
+  word-break: break-all;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.footer {
+  margin-top: 24px;
+  font-size: 13px;
+  opacity: 0.7;
+}
