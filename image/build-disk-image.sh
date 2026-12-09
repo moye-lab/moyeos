@@ -13,13 +13,15 @@
 # uids (the sandbox workspace mount does not), hence /root by default.
 set -euo pipefail
 
-VERSION="0.2.0"
+VERSION="${MOYEOS_VERSION:-0.3.0-phase1}"
 BASE="$(cd "$(dirname "$0")" && pwd)"
-WORK="${MOYEOS_WORK:-/root/moyeos-disk-build}"
+WORK="${MOYEOS_WORK:-/root/moyeos-disk-build-phase1}"
 ROOTFS="$WORK/rootfs"
 RAW="$BASE/disk-build/MoyeOS-$VERSION-amd64.raw"
 OUT="$BASE/dist/MoyeOS-$VERSION-amd64.qcow2"
-PANEL="$BASE/dist/moyeos-panel"
+PANEL="$BASE/dist/moyeos-panel-phase1"
+NETD="$BASE/dist/moyeos-netd"
+NETD_SERVICE="$BASE/deploy/moyeos-netd.service"
 SERVICE="$BASE/deploy/moyeos-panel.service"
 MIRROR="https://mirrors.ustc.edu.cn/debian"
 SECURITY_MIRROR="https://mirrors.ustc.edu.cn/debian-security"
@@ -35,6 +37,8 @@ die() { echo "[moyeos] ERROR: $*" >&2; exit 1; }
 [ "$(id -u)" = "0" ] || die "must run as root"
 [ -f "$PANEL" ] || die "panel binary missing: $PANEL"
 [ -f "$SERVICE" ] || die "panel service missing: $SERVICE"
+[ -f "$NETD" ] || die "netd binary missing: $NETD"
+[ -f "$NETD_SERVICE" ] || die "netd service missing: $NETD_SERVICE"
 for t in debootstrap qemu-img sfdisk mkfs.ext4 mkfs.vfat mcopy python3; do
   command -v "$t" >/dev/null || die "missing host tool: $t"
 done
@@ -213,9 +217,16 @@ PYEOF
     locale-gen zh_CN.UTF-8 en_US.UTF-8
     update-locale LANG=zh_CN.UTF-8
     id moye >/dev/null 2>&1 || useradd -m -s /bin/bash moye
-    echo "moye:moyeos" | chpasswd
-    usermod -aG sudo,docker,ssl-cert moye
+    # Phase 1: no public default password. moye password stays locked
+    # until first-boot setup in MoyeOS Center (via netd complete_setup).
+    # docker group is granted only after setup (docker == root-equivalent,
+    # must not be available to the pre-setup autologin session).
+    usermod -aG sudo,ssl-cert moye
+    passwd -l moye
     passwd -l root
+    getent group moyeos >/dev/null || groupadd --system moyeos
+    id moyeos-panel >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin -g moyeos moyeos-panel
+    usermod -aG moyeos moyeos-panel
     systemctl enable NetworkManager ssh docker xrdp lightdm systemd-timesyncd || true
     systemctl set-default graphical.target
   '
@@ -223,11 +234,35 @@ PYEOF
   log "installing MoyeOS panel + first-boot units"
   install -m 0755 "$PANEL" "$ROOTFS/usr/local/bin/moyeos-panel"
   install -m 0644 "$SERVICE" "$ROOTFS/etc/systemd/system/moyeos-panel.service"
+  install -m 0755 "$NETD" "$ROOTFS/usr/local/sbin/moyeos-netd"
+  install -m 0644 "$NETD_SERVICE" "$ROOTFS/etc/systemd/system/moyeos-netd.service"
+  mkdir -p "$ROOTFS/etc/moyeos" "$ROOTFS/var/lib/moyeos" "$ROOTFS/var/lib/moyeos-netd/backups" "$ROOTFS/etc/lightdm/lightdm.conf.d"
+  cat > "$ROOTFS/etc/moyeos/netd.json" <<'JSONEOF'
+{
+  "version": 1,
+  "interfaces": [],
+  "dhcp": { "enabled": false, "lease_seconds": 86400 },
+  "dns": { "upstreams": [] }
+}
+JSONEOF
+  # First-boot only: desktop autologin so the user can reach MoyeOS Center
+  # setup without any password. netd complete_setup removes this file.
+  cat > "$ROOTFS/etc/lightdm/lightdm.conf.d/50-moyeos-autologin.conf" <<'LDEOF'
+[Seat:*]
+autologin-user=moye
+autologin-user-timeout=0
+LDEOF
+  chroot "$ROOTFS" bash -c '
+    chown moyeos-panel:moyeos /var/lib/moyeos
+    chmod 700 /var/lib/moyeos /var/lib/moyeos-netd
+    chown root:moyeos /etc/moyeos/netd.json
+    chmod 644 /etc/moyeos/netd.json
+  ' 
   mkdir -p "$ROOTFS/etc/skel/Desktop" "$ROOTFS/etc/profile.d" "$ROOTFS/home/moye/Desktop"
   cat > "$ROOTFS/etc/skel/Desktop/moyeos-panel.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application
-Name=MoyeOS 管理面板
+Name=MoyeOS Center
 Comment=打开 MoyeOS 管理面板
 Exec=xdg-open http://127.0.0.1:8090
 Icon=applications-internet
@@ -286,7 +321,7 @@ RemainAfterExit=yes
 [Install]
 WantedBy=multi-user.target
 EOF
-  chroot "$ROOTFS" systemctl enable moyeos-panel moyeos-grow-root moyeos-ssh-hostkeys
+  chroot "$ROOTFS" systemctl enable moyeos-netd moyeos-panel moyeos-grow-root moyeos-ssh-hostkeys
 
   sed -i "s/^PRETTY_NAME=.*/PRETTY_NAME=\"MoyeOS $VERSION (based on Debian 13)\"/" "$ROOTFS/etc/os-release"
   cat > "$ROOTFS/etc/default/grub" <<'EOF'

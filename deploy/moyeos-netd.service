@@ -1,0 +1,25 @@
+[Unit]
+Description=MoyeOS network core daemon (netd, phase 1 skeleton)
+After=local-fs.target
+Before=moyeos-panel.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/moyeos-netd
+# root: 需要设置系统密码、写配置与备份；IPC 仅白名单方法。
+User=root
+Group=moyeos
+RuntimeDirectory=moyeos
+RuntimeDirectoryMode=0755
+StateDirectory=moyeos-netd
+StateDirectoryMode=0700
+ConfigurationDirectory=moyeos
+Restart=on-failure
+RestartSec=3
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=full
+ReadWritePaths=/etc/moyeos /var/lib/moyeos-netd /run/moyeos /etc/lightdm/lightdm.conf.d
+
+[Install]
+WantedBy=multi-user.target

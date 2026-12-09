@@ -46,10 +46,17 @@ MoyeOS 是以**网络路由为核心**、以**本地可视化桌面为主要交�
 - 默认账号 `moye` / `moyeos`（sudo + docker 组），root 锁定；登录后请改密码
 - Legacy BIOS 与 UEFI 双启动；machine-id 与 SSH host key 首次开机自动生成
 
-## 安全边界
+## Phase 1（开发分支 phase-1，未发布）
+
+安全基础 + Center 框架 + netd 骨架：无默认密码（首次开机桌面自动登录，
+在本地 Center 设置管理员/系统密码后自动关闭自动登录）、panel 只监听
+127.0.0.1:8090 且全部 API 鉴权、netd 白名单 IPC（不改真实网络）。
+详见 `docs/phase1-security-report.md`、`docs/phase1-architecture.md`、
+`docs/phase1-test-report.md`。下方 0.2.0 说明为历史版本，默认密码仅适用于它。
+
+## 安全边界（0.2.0 历史版本）
 
 - 面板 v0.1.0 **没有登录鉴权**，只允许在可信局域网使用，禁止暴露公网。
-  加入任何写操作之前必须先加鉴权。
 - xrdp 不要把 3389 直接暴露公网；不在局域网时走已有的远程路线，
   且只在临时测试时开启映射。
 - docker 组权限等同 root，只限自己使用。
@@ -58,13 +65,17 @@ MoyeOS 是以**网络路由为核心**、以**本地可视化桌面为主要交�
 ## 仓库结构
 
 ```text
-panel/    管理面板源码（Go 后端 + Vue 3 前端，单二进制内嵌前端）
+panel/    MoyeOS Center 后端 + frontend/（Vue 3，单二进制内嵌前端）
+netd/     网络核心守护进程（白名单 IPC，Phase 1 不改真实网络）
+internal/ panel 与 netd 共用的 IPC 契约
+deploy/   systemd 单元
 image/    镜像构建脚本（预装 qcow2 构建、0.1.0 ISO 制作、preseed）
-docs/     开发报告
+docs/     开发报告与 Phase 1 报告
 ```
 
 ## 版本历史
 
+- **0.3.0-phase1**（开发中，phase-1 分支）：安全基础、Center 框架、netd 骨架。
 - **0.2.0**（2026-12-09）：预装 qcow2 磁盘镜像，开机即用。
   QEMU 实测 Legacy BIOS 与 UEFI 双启动通过，面板与 SSH 可用。
 - **0.1.0**（2026-12-09）：安装 ISO（Debian netinst 重制 + preseed）。

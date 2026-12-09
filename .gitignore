@@ -1,0 +1,4 @@
+node_modules/
+panel/frontend/dist/
+dist/
+*.qcow2

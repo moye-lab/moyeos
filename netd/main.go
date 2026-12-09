@@ -1,0 +1,284 @@
+// moyeos-netd — MoyeOS 网络核心守护进程（Phase 1 骨架）。
+//
+// 独立于 XFCE/浏览器/panel 生命周期，以 root 运行，通过 Unix socket
+// 提供白名单 IPC。Phase 1 只建立架构、契约与配置存储机制，
+// 不修改任何真实网络配置。禁止任意命令执行接口。
+package main
+
+import (
+	"bufio"
+	"encoding/json"
+	"fmt"
+	"log"
+	"net"
+	"os"
+	"os/exec"
+	"os/signal"
+	"os/user"
+	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
+	"syscall"
+	"time"
+
+	"moyeos/internal/ipc"
+)
+
+const version = "0.1.0-phase1"
+
+type server struct {
+	store        *configStore
+	setupMarker  string
+	autologinCfg string
+	startedAt    time.Time
+	// 以下为可注入钩子（测试用），默认执行真实系统动作。
+	setPassword func(username, password string) error
+	addToGroup  func(username, group string) error
+	removeFile  func(path string) error
+}
+
+func newServer() *server {
+	configPath := envOr("MOYEOS_NETD_CONFIG", "/etc/moyeos/netd.json")
+	backupDir := envOr("MOYEOS_NETD_BACKUP_DIR", "/var/lib/moyeos-netd/backups")
+	stateDir := envOr("MOYEOS_NETD_STATE_DIR", "/var/lib/moyeos-netd")
+	return &server{
+		store:        newConfigStore(configPath, backupDir),
+		setupMarker:  filepath.Join(stateDir, "setup-done"),
+		autologinCfg: envOr("MOYEOS_AUTOLOGIN_CFG", "/etc/lightdm/lightdm.conf.d/50-moyeos-autologin.conf"),
+		startedAt:    time.Now(),
+		setPassword:  realSetPassword,
+		addToGroup:   realAddToGroup,
+		removeFile:   os.Remove,
+	}
+}
+
+func envOr(key, def string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return def
+}
+
+// realSetPassword 用固定 argv 调用 chpasswd，密码经 stdin 传入，无 shell。
+func realSetPassword(username, password string) error {
+	cmd := exec.Command("/usr/sbin/chpasswd")
+	cmd.Stdin = strings.NewReader(username + ":" + password + "\n")
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("chpasswd: %v: %s", err, strings.TrimSpace(string(out)))
+	}
+	return nil
+}
+
+func realAddToGroup(username, group string) error {
+	cmd := exec.Command("/usr/sbin/usermod", "-aG", group, username)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("usermod: %v: %s", err, strings.TrimSpace(string(out)))
+	}
+	return nil
+}
+
+func (s *server) setupDone() bool {
+	_, err := os.Stat(s.setupMarker)
+	return err == nil
+}
+
+func errResp(code, msg string) ipc.Response {
+	return ipc.Response{OK: false, Error: &ipc.Error{Code: code, Message: msg}}
+}
+
+func okResp(result any) ipc.Response {
+	raw, err := json.Marshal(result)
+	if err != nil {
+		return errResp("internal", err.Error())
+	}
+	return ipc.Response{OK: true, Result: raw}
+}
+
+// handle 分发白名单方法；未知方法一律拒绝。
+func (s *server) handle(req ipc.Request) ipc.Response {
+	if !ipc.Allowlist[req.Method] {
+		return errResp("method_not_allowed", fmt.Sprintf("method %q not in allowlist", req.Method))
+	}
+	switch req.Method {
+	case ipc.MethodPing:
+		return okResp(map[string]any{"pong": true, "version": version})
+	case ipc.MethodGetStatus:
+		cfg, err := s.store.load()
+		if err != nil {
+			return errResp("config_load_failed", err.Error())
+		}
+		return okResp(ipc.Status{
+			Version:       version,
+			SetupDone:     s.setupDone(),
+			ConfigVersion: cfg.Version,
+			UptimeSeconds: int64(time.Since(s.startedAt).Seconds()),
+		})
+	case ipc.MethodGetInterfaces:
+		return okResp(map[string]any{"interfaces": s.interfaces()})
+	case ipc.MethodGetConfig:
+		cfg, err := s.store.load()
+		if err != nil {
+			return errResp("config_load_failed", err.Error())
+		}
+		return okResp(cfg)
+	case ipc.MethodValidateConfig:
+		var cfg ipc.Config
+		if err := json.Unmarshal(req.Params, &cfg); err != nil {
+			return errResp("invalid_params", err.Error())
+		}
+		if err := validateConfig(cfg); err != nil {
+			return errResp("validation_failed", err.Error())
+		}
+		return okResp(map[string]any{"valid": true})
+	case ipc.MethodApplyConfig:
+		var cfg ipc.Config
+		if err := json.Unmarshal(req.Params, &cfg); err != nil {
+			return errResp("invalid_params", err.Error())
+		}
+		res, err := s.store.apply(cfg)
+		if err != nil {
+			return errResp("apply_failed", err.Error())
+		}
+		return okResp(res)
+	case ipc.MethodRollbackConfig:
+		res, err := s.store.rollback()
+		if err != nil {
+			return errResp("rollback_failed", err.Error())
+		}
+		return okResp(res)
+	case ipc.MethodCompleteSetup:
+		return s.completeSetup(req.Params)
+	}
+	return errResp("method_not_allowed", "unreachable")
+}
+
+// completeSetup 首次初始化（仅一次）：设置 moye 系统密码、加入 docker 组、
+// 关闭桌面自动登录。重复调用拒绝。
+func (s *server) completeSetup(params json.RawMessage) ipc.Response {
+	if s.setupDone() {
+		return errResp("already_setup", "setup already completed")
+	}
+	var p ipc.CompleteSetupParams
+	if err := json.Unmarshal(params, &p); err != nil {
+		return errResp("invalid_params", err.Error())
+	}
+	if len(p.Password) < 8 || strings.ContainsAny(p.Password, "\n\r:") {
+		return errResp("invalid_password", "password must be >= 8 chars, no newline/colon")
+	}
+	if err := s.setPassword("moye", p.Password); err != nil {
+		return errResp("set_password_failed", err.Error())
+	}
+	_ = s.addToGroup("moye", "docker") // docker 组不存在时不阻断初始化
+	removed := s.removeFile(s.autologinCfg) == nil
+	if err := os.MkdirAll(filepath.Dir(s.setupMarker), 0o700); err != nil {
+		return errResp("internal", err.Error())
+	}
+	if err := os.WriteFile(s.setupMarker, []byte(time.Now().Format(time.RFC3339)+"\n"), 0o600); err != nil {
+		return errResp("internal", err.Error())
+	}
+	return okResp(ipc.CompleteSetupResult{SystemPasswordSet: true, AutologinRemoved: removed})
+}
+
+func (s *server) interfaces() []ipc.InterfaceState {
+	cfg, _ := s.store.load()
+	roles := map[string]ipc.Role{}
+	for _, ic := range cfg.Interfaces {
+		roles[ic.Name] = ic.Role
+	}
+	ifaces, err := net.Interfaces()
+	if err != nil {
+		return []ipc.InterfaceState{}
+	}
+	out := make([]ipc.InterfaceState, 0, len(ifaces))
+	for _, iface := range ifaces {
+		st := ipc.InterfaceState{
+			Name: iface.Name,
+			Up:   iface.Flags&net.FlagUp != 0,
+			MAC:  iface.HardwareAddr.String(),
+			IPs:  []string{},
+			Role: ipc.RoleUnused,
+		}
+		if r, ok := roles[iface.Name]; ok {
+			st.Role = r
+		}
+		if addrs, err := iface.Addrs(); err == nil {
+			for _, a := range addrs {
+				st.IPs = append(st.IPs, a.String())
+			}
+		}
+		sort.Strings(st.IPs)
+		out = append(out, st)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out
+}
+
+func serveConn(s *server, conn net.Conn) {
+	defer conn.Close()
+	_ = conn.SetDeadline(time.Now().Add(30 * time.Second))
+	reader := bufio.NewReader(conn)
+	enc := json.NewEncoder(conn)
+	for {
+		line, err := reader.ReadBytes('\n')
+		if len(line) > 0 {
+			var req ipc.Request
+			var resp ipc.Response
+			if jerr := json.Unmarshal(line, &req); jerr != nil {
+				resp = errResp("invalid_request", jerr.Error())
+			} else {
+				resp = s.handle(req)
+			}
+			if enc.Encode(resp) != nil {
+				return
+			}
+		}
+		if err != nil {
+			return
+		}
+	}
+}
+
+func main() {
+	socketPath := envOr("MOYEOS_NETD_SOCKET", ipc.DefaultSocketPath)
+	if err := os.MkdirAll(filepath.Dir(socketPath), 0o755); err != nil {
+		log.Fatalf("mkdir socket dir: %v", err)
+	}
+	_ = os.Remove(socketPath)
+	ln, err := net.Listen("unix", socketPath)
+	if err != nil {
+		log.Fatalf("listen %s: %v", socketPath, err)
+	}
+	// socket 属组 moyeos、0660：只有 panel（在 moyeos 组）可调用。
+	if grp, err := user.LookupGroup("moyeos"); err == nil {
+		if gid, err := strconv.Atoi(grp.Gid); err == nil {
+			_ = os.Chown(socketPath, 0, gid)
+		}
+	} else {
+		log.Printf("warning: group moyeos not found: %v", err)
+	}
+	_ = os.Chmod(socketPath, 0o660)
+
+	s := newServer()
+	log.Printf("moyeos-netd %s listening on %s (phase1: no network changes)", version, socketPath)
+
+	sig := make(chan os.Signal, 1)
+	signal.Notify(sig, syscall.SIGTERM, syscall.SIGINT)
+	go func() {
+		<-sig
+		_ = ln.Close()
+		_ = os.Remove(socketPath)
+		os.Exit(0)
+	}()
+
+	for {
+		conn, err := ln.Accept()
+		if err != nil {
+			log.Printf("accept: %v", err)
+			return
+		}
+		go serveConn(s, conn)
+	}
+}

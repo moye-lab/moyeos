@@ -1,8 +1,9 @@
-// MoyeOS Panel v0.1 — 个人版只读管理面板。
+// MoyeOS Center / Panel（Phase 1）。
 //
-// 单二进制：同时提供只读 API 并内嵌 Vue 前端静态文件。
-// v0.1 无鉴权，只允许在可信局域网内使用，禁止暴露到公网。
-// 后续加入任何写操作之前，必须先加鉴权。
+// 单二进制：提供鉴权 API 并内嵌 Vue 前端。
+// 默认只监听 127.0.0.1:8090（本地桌面使用）；MOYEOS_ADDR 可覆盖。
+// 除 health/setup/login 外，所有 API 必须登录。
+// 网络特权操作经 netd 白名单 IPC，本进程不执行任何系统命令。
 package main
 
 import (
@@ -16,15 +17,22 @@ import (
 	"path"
 	"strings"
 	"time"
+
+	"moyeos/internal/ipc"
 )
 
 const (
 	appName    = "MoyeOS"
-	appVersion = "0.1.0"
+	appVersion = "0.2.0-phase1"
 )
 
 //go:embed frontend/dist
 var frontendFS embed.FS
+
+type server struct {
+	auth *authStore
+	netd *netdClient
+}
 
 type apiError struct {
 	Error struct {
@@ -50,28 +58,151 @@ func writeError(w http.ResponseWriter, status int, code, message string) {
 	writeJSON(w, status, e)
 }
 
-// onlyGET 限制接口为只读；非 GET 一律返回统一错误结构。
-func onlyGET(next http.HandlerFunc) http.HandlerFunc {
+func methodOnly(method string, next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
-			w.Header().Set("Allow", http.MethodGet)
-			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "该接口只支持 GET")
+		if r.Method != method {
+			w.Header().Set("Allow", method)
+			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "该接口只支持 "+method)
 			return
 		}
 		next(w, r)
 	}
 }
 
-func healthHandler(w http.ResponseWriter, r *http.Request) {
+func onlyGET(next http.HandlerFunc) http.HandlerFunc { return methodOnly(http.MethodGet, next) }
+
+// requireAuth 鉴权中间件：未初始化返回 409 setup_required，未登录 401。
+func (s *server) requireAuth(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if s.auth.setupRequired() {
+			writeError(w, http.StatusConflict, "setup_required", "尚未完成首次初始化")
+			return
+		}
+		cookie, err := r.Cookie(sessionCookie)
+		if err != nil || !s.auth.validSession(cookie.Value) {
+			writeError(w, http.StatusUnauthorized, "unauthorized", "请先登录")
+			return
+		}
+		next(w, r)
+	}
+}
+
+func decodeJSON(w http.ResponseWriter, r *http.Request, v any) bool {
+	r.Body = http.MaxBytesReader(w, r.Body, 64*1024)
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(v); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_json", "请求格式错误")
+		return false
+	}
+	return true
+}
+
+func (s *server) healthHandler(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
-		"status":  "ok",
-		"name":    appName,
-		"version": appVersion,
-		"time":    time.Now().Format(time.RFC3339),
+		"status":         "ok",
+		"name":           appName,
+		"version":        appVersion,
+		"setup_required": s.auth.setupRequired(),
+		"time":           time.Now().Format(time.RFC3339),
 	})
 }
 
-func systemInfoHandler(w http.ResponseWriter, r *http.Request) {
+func (s *server) setupStatusHandler(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{"setup_required": s.auth.setupRequired()})
+}
+
+type passwordRequest struct {
+	Password string `json:"password"`
+	Confirm  string `json:"confirm,omitempty"`
+}
+
+// setupHandler 首次初始化：仅回环、仅未初始化时可用。
+func (s *server) setupHandler(w http.ResponseWriter, r *http.Request) {
+	if !isLoopbackRequest(r) {
+		writeError(w, http.StatusForbidden, "loopback_only", "首次初始化只能在本机完成")
+		return
+	}
+	if !s.auth.setupRequired() {
+		writeError(w, http.StatusConflict, "already_setup", "已完成初始化")
+		return
+	}
+	var req passwordRequest
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	if req.Confirm != "" && req.Confirm != req.Password {
+		writeError(w, http.StatusBadRequest, "password_mismatch", "两次输入的密码不一致")
+		return
+	}
+	if err := validateNewPassword(req.Password); err != nil {
+		writeError(w, http.StatusBadRequest, "weak_password", err.Error())
+		return
+	}
+	if err := s.auth.createAdmin(req.Password); err != nil {
+		if errors.Is(err, errAlreadySetup) {
+			writeError(w, http.StatusConflict, "already_setup", "已完成初始化")
+			return
+		}
+		writeError(w, http.StatusInternalServerError, "setup_failed", err.Error())
+		return
+	}
+	// 经 netd 设置系统账号密码并关闭自动登录；失败不回滚管理员创建，
+	// 但必须如实报告，界面提示用户处理。
+	var result ipc.CompleteSetupResult
+	netdErr := s.netd.call(ipc.MethodCompleteSetup,
+		ipc.CompleteSetupParams{Password: req.Password}, &result)
+	token, err := s.auth.newSession()
+	if err == nil {
+		setSessionCookie(w, token)
+	}
+	resp := map[string]any{
+		"setup_done":          true,
+		"system_password_set": netdErr == nil && result.SystemPasswordSet,
+		"autologin_removed":   netdErr == nil && result.AutologinRemoved,
+	}
+	if netdErr != nil {
+		resp["netd_error"] = netdErr.Error()
+	}
+	writeJSON(w, http.StatusOK, resp)
+}
+
+func (s *server) loginHandler(w http.ResponseWriter, r *http.Request) {
+	if s.auth.setupRequired() {
+		writeError(w, http.StatusConflict, "setup_required", "尚未完成首次初始化")
+		return
+	}
+	var req passwordRequest
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	ok, locked := s.auth.login(clientKey(r), req.Password)
+	if locked {
+		writeError(w, http.StatusTooManyRequests, "login_locked", "登录失败次数过多，请稍后再试")
+		return
+	}
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "invalid_password", "密码错误")
+		return
+	}
+	token, err := s.auth.newSession()
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "session_failed", err.Error())
+		return
+	}
+	setSessionCookie(w, token)
+	writeJSON(w, http.StatusOK, map[string]any{"logged_in": true})
+}
+
+func (s *server) logoutHandler(w http.ResponseWriter, r *http.Request) {
+	if cookie, err := r.Cookie(sessionCookie); err == nil {
+		s.auth.dropSession(cookie.Value)
+	}
+	clearSessionCookie(w)
+	writeJSON(w, http.StatusOK, map[string]any{"logged_in": false})
+}
+
+func (s *server) systemInfoHandler(w http.ResponseWriter, r *http.Request) {
 	info, err := collectSystemInfo()
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "system_info_failed", err.Error())
@@ -80,7 +211,7 @@ func systemInfoHandler(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, info)
 }
 
-func resourcesHandler(w http.ResponseWriter, r *http.Request) {
+func (s *server) resourcesHandler(w http.ResponseWriter, r *http.Request) {
 	res, err := collectResources()
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "resources_failed", err.Error())
@@ -89,7 +220,7 @@ func resourcesHandler(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, res)
 }
 
-func interfacesHandler(w http.ResponseWriter, r *http.Request) {
+func (s *server) interfacesHandler(w http.ResponseWriter, r *http.Request) {
 	ifaces, err := collectInterfaces()
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "interfaces_failed", err.Error())
@@ -98,7 +229,15 @@ func interfacesHandler(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"interfaces": ifaces})
 }
 
-// staticHandler 提供内嵌前端；未知非 API 路径回退到 index.html（单页应用）。
+func (s *server) netdStatusHandler(w http.ResponseWriter, r *http.Request) {
+	var status ipc.Status
+	if err := s.netd.call(ipc.MethodGetStatus, nil, &status); err != nil {
+		writeError(w, http.StatusServiceUnavailable, "netd_unavailable", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, status)
+}
+
 func staticHandler() http.Handler {
 	sub, err := fs.Sub(frontendFS, "frontend/dist")
 	if err != nil {
@@ -119,7 +258,6 @@ func staticHandler() http.Handler {
 				return
 			}
 		}
-		// 首页与 SPA 回退
 		data, err := fs.ReadFile(sub, "index.html")
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, "frontend_missing", "前端文件未内嵌，请先构建前端")
@@ -132,13 +270,17 @@ func staticHandler() http.Handler {
 	})
 }
 
-func newMux() http.Handler {
+func (s *server) newMux() http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("/api/v1/health", onlyGET(healthHandler))
-	mux.HandleFunc("/api/v1/system/info", onlyGET(systemInfoHandler))
-	mux.HandleFunc("/api/v1/system/resources", onlyGET(resourcesHandler))
-	mux.HandleFunc("/api/v1/network/interfaces", onlyGET(interfacesHandler))
-	// 未知 API 路径也返回统一 JSON 错误，而不是前端页面。
+	mux.HandleFunc("/api/v1/health", onlyGET(s.healthHandler))
+	mux.HandleFunc("/api/v1/setup/status", onlyGET(s.setupStatusHandler))
+	mux.HandleFunc("/api/v1/setup", methodOnly(http.MethodPost, s.setupHandler))
+	mux.HandleFunc("/api/v1/login", methodOnly(http.MethodPost, s.loginHandler))
+	mux.HandleFunc("/api/v1/logout", methodOnly(http.MethodPost, s.logoutHandler))
+	mux.HandleFunc("/api/v1/system/info", onlyGET(s.requireAuth(s.systemInfoHandler)))
+	mux.HandleFunc("/api/v1/system/resources", onlyGET(s.requireAuth(s.resourcesHandler)))
+	mux.HandleFunc("/api/v1/network/interfaces", onlyGET(s.requireAuth(s.interfacesHandler)))
+	mux.HandleFunc("/api/v1/netd/status", onlyGET(s.requireAuth(s.netdStatusHandler)))
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "not_found", "接口不存在")
 	})
@@ -149,17 +291,23 @@ func newMux() http.Handler {
 func main() {
 	addr := os.Getenv("MOYEOS_ADDR")
 	if addr == "" {
-		addr = "0.0.0.0:8090"
+		addr = "127.0.0.1:8090"
 	}
+	adminPath := os.Getenv("MOYEOS_ADMIN_FILE")
+	if adminPath == "" {
+		adminPath = "/var/lib/moyeos/admin.json"
+	}
+	s := &server{auth: newAuthStore(adminPath), netd: newNetdClient()}
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           newMux(),
+		Handler:           s.newMux(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      15 * time.Second,
 		IdleTimeout:       60 * time.Second,
 	}
-	log.Printf("%s Panel v%s listening on %s (read-only, no auth, LAN only)", appName, appVersion, addr)
+	log.Printf("%s Center v%s listening on %s (auth required, setup_required=%v)",
+		appName, appVersion, addr, s.auth.setupRequired())
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatalf("listen %s: %v", addr, err)
 	}
