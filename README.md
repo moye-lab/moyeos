@@ -75,7 +75,7 @@ docs/     开发报告与 Phase 1 报告
 
 ## 版本历史
 
-- **0.3.0-phase1**（开发中，phase-1 分支）：安全基础、Center 框架、netd 骨架。
+- **0.3.0**（phase-1-v1 分支）：安全基础、Tauri 独立窗口 Center、netd 骨架。
 - **0.2.0**（2026-12-09）：预装 qcow2 磁盘镜像，开机即用。
   QEMU 实测 Legacy BIOS 与 UEFI 双启动通过，面板与 SSH 可用。
 - **0.1.0**（2026-12-09）：安装 ISO（Debian netinst 重制 + preseed）。

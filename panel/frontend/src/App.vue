@@ -14,20 +14,26 @@ interface InterfaceInfo {
 interface NetdStatus { version: string; setup_done: boolean; config_version: number; uptime_seconds: number }
 
 type PageId =
-  | 'overview' | 'interfaces' | 'wanlan' | 'dhcpdns' | 'firewall' | 'routing'
-  | 'devices' | 'traffic' | 'diagnostics' | 'apps' | 'system'
+  | 'overview' | 'interfaces' | 'wanlan' | 'dhcp' | 'dns' | 'firewall' | 'nat'
+  | 'portforward' | 'routing' | 'vlan' | 'bridge' | 'devices' | 'traffic'
+  | 'diagnostics' | 'apps' | 'system'
 
 const pages: { id: PageId; label: string; planned: string }[] = [
   { id: 'overview', label: '系统概览', planned: '' },
   { id: 'interfaces', label: '网络接口', planned: '' },
-  { id: 'wanlan', label: 'WAN/LAN', planned: '接口角色分配、DHCP/静态/PPPoE 上行、网关与 DNS 配置（经 netd 下发）。' },
-  { id: 'dhcpdns', label: 'DHCP/DNS', planned: '地址池、租约、静态绑定与 DNS 转发上游管理。' },
-  { id: 'firewall', label: '防火墙', planned: '区域策略、NAT 与端口转发（nftables）。' },
-  { id: 'routing', label: '路由管理', planned: '静态路由与策略路由。' },
-  { id: 'devices', label: '设备列表', planned: '在线设备、DHCP 租约与设备流量。' },
-  { id: 'traffic', label: '流量监控', planned: '接口与设备维度的实时/历史流量。' },
-  { id: 'diagnostics', label: '网络诊断', planned: '连通性、DNS 解析与路由追踪工具。' },
-  { id: 'apps', label: '应用管理', planned: '模块化应用的安装、升级与卸载。' },
+  { id: 'wanlan', label: 'WAN/LAN', planned: '接口角色分配、DHCP/静态/PPPoE 上行、网关与 DNS 配置（经 netd 下发，Phase 3）。' },
+  { id: 'dhcp', label: 'DHCP', planned: '地址池、租约与静态绑定（dnsmasq，Phase 3）。' },
+  { id: 'dns', label: 'DNS', planned: 'DNS 转发上游管理（dnsmasq，Phase 3）。' },
+  { id: 'firewall', label: '防火墙', planned: '区域策略与规则管理（nftables，Phase 3/4）。' },
+  { id: 'nat', label: 'NAT', planned: '源地址转换与 masquerade（nftables，Phase 3）。' },
+  { id: 'portforward', label: '端口转发', planned: 'DNAT 端口映射（nftables，Phase 4）。' },
+  { id: 'routing', label: '路由管理', planned: '静态路由与策略路由（Phase 4）。' },
+  { id: 'vlan', label: 'VLAN', planned: '802.1Q VLAN 接口（systemd-networkd，Phase 4）。' },
+  { id: 'bridge', label: '网桥', planned: '网桥与成员口管理（systemd-networkd，Phase 4）。' },
+  { id: 'devices', label: '在线设备', planned: '在线设备、DHCP 租约与设备流量（Phase 4）。' },
+  { id: 'traffic', label: '流量监控', planned: '接口与设备维度的实时/历史流量（Phase 4）。' },
+  { id: 'diagnostics', label: '网络诊断', planned: '连通性、DNS 解析与路由追踪工具（Phase 4）。' },
+  { id: 'apps', label: '应用管理', planned: '模块化独立桌面应用的安装、升级与卸载（Phase 2/5）。' },
   { id: 'system', label: '系统管理', planned: '' },
 ]
 

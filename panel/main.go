@@ -23,7 +23,7 @@ import (
 
 const (
 	appName    = "MoyeOS"
-	appVersion = "0.2.0-phase1"
+	appVersion = "0.3.0"
 )
 
 //go:embed frontend/dist

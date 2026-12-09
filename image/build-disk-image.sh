@@ -13,13 +13,14 @@
 # uids (the sandbox workspace mount does not), hence /root by default.
 set -euo pipefail
 
-VERSION="${MOYEOS_VERSION:-0.3.0-phase1}"
-BASE="$(cd "$(dirname "$0")" && pwd)"
+VERSION="${MOYEOS_VERSION:-0.3.0}"
+BASE="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="${MOYEOS_WORK:-/root/moyeos-disk-build-phase1}"
 ROOTFS="$WORK/rootfs"
 RAW="$BASE/disk-build/MoyeOS-$VERSION-amd64.raw"
-OUT="$BASE/dist/MoyeOS-$VERSION-amd64.qcow2"
-PANEL="$BASE/dist/moyeos-panel-phase1"
+OUT="${MOYEOS_OUT:-$BASE/dist/MoyeOS-$VERSION-amd64.qcow2}"
+PANEL="$BASE/dist/moyeos-panel"
+CENTER="$BASE/center/src-tauri/target/release/moyeos-center"
 NETD="$BASE/dist/moyeos-netd"
 NETD_SERVICE="$BASE/deploy/moyeos-netd.service"
 SERVICE="$BASE/deploy/moyeos-panel.service"
@@ -38,6 +39,7 @@ die() { echo "[moyeos] ERROR: $*" >&2; exit 1; }
 [ -f "$PANEL" ] || die "panel binary missing: $PANEL"
 [ -f "$SERVICE" ] || die "panel service missing: $SERVICE"
 [ -f "$NETD" ] || die "netd binary missing: $NETD"
+[ -f "$CENTER" ] || die "center binary missing: $CENTER"
 [ -f "$NETD_SERVICE" ] || die "netd service missing: $NETD_SERVICE"
 for t in debootstrap qemu-img sfdisk mkfs.ext4 mkfs.vfat mcopy python3; do
   command -v "$t" >/dev/null || die "missing host tool: $t"
@@ -208,7 +210,8 @@ PYEOF
   apt_stage "xfce desktop" task-xfce-desktop
   apt_stage "apps" \
     firefox-esr fcitx5 fcitx5-chinese-addons fonts-noto-cjk \
-    docker.io docker-compose xrdp
+    docker.io docker-compose xrdp \
+    libwebkit2gtk-4.1-0 dnsmasq nftables
 
   log "locale + user + services"
   chroot "$ROOTFS" bash -c '
@@ -235,6 +238,9 @@ PYEOF
   install -m 0755 "$PANEL" "$ROOTFS/usr/local/bin/moyeos-panel"
   install -m 0644 "$SERVICE" "$ROOTFS/etc/systemd/system/moyeos-panel.service"
   install -m 0755 "$NETD" "$ROOTFS/usr/local/sbin/moyeos-netd"
+  install -m 0755 "$CENTER" "$ROOTFS/usr/local/bin/moyeos-center"
+  install -Dm 0644 "$BASE/center/src-tauri/icons/icon.png" "$ROOTFS/usr/share/icons/hicolor/512x512/apps/moyeos-center.png"
+  chroot "$ROOTFS" systemctl disable dnsmasq || true
   install -m 0644 "$NETD_SERVICE" "$ROOTFS/etc/systemd/system/moyeos-netd.service"
   mkdir -p "$ROOTFS/etc/moyeos" "$ROOTFS/var/lib/moyeos" "$ROOTFS/var/lib/moyeos-netd/backups" "$ROOTFS/etc/lightdm/lightdm.conf.d"
   cat > "$ROOTFS/etc/moyeos/netd.json" <<'JSONEOF'
@@ -263,9 +269,9 @@ LDEOF
 [Desktop Entry]
 Type=Application
 Name=MoyeOS Center
-Comment=打开 MoyeOS 管理面板
-Exec=xdg-open http://127.0.0.1:8090
-Icon=applications-internet
+Comment=MoyeOS 本地网络管理中心（独立窗口）
+Exec=/usr/local/bin/moyeos-center
+Icon=moyeos-center
 Terminal=false
 Categories=Network;
 EOF
@@ -277,6 +283,7 @@ export QT_IM_MODULE=fcitx
 export XMODIFIERS=@im=fcitx
 EOF
   cp "$ROOTFS/etc/skel/Desktop/moyeos-panel.desktop" "$ROOTFS/home/moye/Desktop/"
+  install -Dm 0644 "$ROOTFS/etc/skel/Desktop/moyeos-panel.desktop" "$ROOTFS/usr/share/applications/moyeos-center.desktop"
   cp "$ROOTFS/etc/skel/.xsession" "$ROOTFS/home/moye/.xsession"
   chroot "$ROOTFS" chown -R moye:moye /home/moye
 
