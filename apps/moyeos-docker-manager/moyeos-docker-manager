@@ -1,0 +1,263 @@
+#!/usr/bin/env python3
+"""Docker Manager — MoyeOS Phase 5 管理应用。
+
+无参数：独立 GTK3 窗口，经 Unix socket 直连 Docker Engine API
+（http.client 自定义连接，无外部依赖）：容器/镜像列表、启停重启、日志。
+--daemon：空转心跳 + 周期写 status.json（Docker socket 是否可达）。
+Docker Engine 是独立系统服务，关闭本窗口/daemon 不会停止任何容器。
+--selftest：无显示自检，打印 ok 退出 0。
+
+警告：Docker socket 权限等同 root。
+"""
+import http.client
+import json
+import os
+import socket
+import sys
+import time
+
+APP_ID = "moyeos-docker-manager"
+DOCKER_SOCK = os.environ.get("MOYEOS_DOCKER_SOCK", "/var/run/docker.sock")
+
+
+def data_dir():
+    return os.environ.get("MOYEOS_APP_DATA", "/var/lib/moyeos/apps/" + APP_ID)
+
+
+def log_dir():
+    return os.environ.get("MOYEOS_APP_LOG", "/var/log/moyeos/apps/" + APP_ID)
+
+
+class UnixHTTPConnection(http.client.HTTPConnection):
+    def __init__(self, sock_path, timeout=5):
+        super().__init__("localhost", timeout=timeout)
+        self.sock_path = sock_path
+
+    def connect(self):
+        s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        s.settimeout(self.timeout)
+        s.connect(self.sock_path)
+        self.sock = s
+
+
+def docker_api(method, path, timeout=5):
+    """返回 (HTTP 状态码, 响应 bytes)。连接层错误抛 OSError 并带明确说明。"""
+    conn = UnixHTTPConnection(DOCKER_SOCK, timeout=timeout)
+    try:
+        conn.request(method, path)
+        resp = conn.getresponse()
+        return resp.status, resp.read()
+    except PermissionError:
+        raise PermissionError(
+            f"Docker socket 权限不足（{DOCKER_SOCK}，通常需属组 docker；"
+            "该权限等同 root）")
+    except FileNotFoundError:
+        raise FileNotFoundError(
+            f"Docker socket 不存在（{DOCKER_SOCK}），Docker Engine 可能未安装/未运行")
+    finally:
+        conn.close()
+
+
+def docker_json(method, path, timeout=5):
+    code, body = docker_api(method, path, timeout=timeout)
+    if code >= 400:
+        raise RuntimeError(f"Docker API {method} {path} 返回 HTTP {code}："
+                           f"{body[:300].decode('utf-8', 'replace')}")
+    return json.loads(body.decode("utf-8")) if body.strip() else None
+
+
+def strip_docker_frames(data):
+    """去掉多路复用日志的 8 字节帧头（TTY 容器为原始流，原样返回）。"""
+    out = []
+    i = 0
+    while i + 8 <= len(data):
+        stream, size = data[i], int.from_bytes(data[i + 4:i + 8], "big")
+        if stream not in (0, 1, 2) or data[i + 1:i + 4] != b"\x00\x00\x00" \
+                or i + 8 + size > len(data):
+            break
+        out.append(data[i + 8:i + 8 + size])
+        i += 8 + size
+    if i == 0:
+        return data.decode("utf-8", "replace")
+    if i < len(data):
+        out.append(data[i:])
+    return b"".join(out).decode("utf-8", "replace")
+
+
+def daemon():
+    for d in (data_dir(), log_dir()):
+        os.makedirs(d, exist_ok=True)
+    hb = os.path.join(log_dir(), "heartbeat.log")
+    while True:
+        status = {"app": APP_ID, "docker_socket": DOCKER_SOCK,
+                  "time": time.strftime("%Y-%m-%dT%H:%M:%S")}
+        try:
+            ver = docker_json("GET", "/version", timeout=3)
+            status["reachable"] = True
+            status["server_version"] = (ver or {}).get("Version", "")
+        except Exception as e:  # noqa: BLE001 - 状态文件须记录真实错误
+            status["reachable"] = False
+            status["error"] = str(e)
+        with open(os.path.join(data_dir(), "status.json"), "w",
+                  encoding="utf-8") as f:
+            json.dump(status, f, ensure_ascii=False)
+        with open(hb, "a", encoding="utf-8") as f:
+            f.write(time.strftime(
+                f"%Y-%m-%dT%H:%M:%S docker-manager daemon alive "
+                f"socket_reachable={status['reachable']}\n"))
+        time.sleep(10)
+
+
+def selftest():
+    frame = bytes([1, 0, 0, 0, 0, 0, 0, 5]) + b"hello" \
+        + bytes([2, 0, 0, 0, 0, 0, 0, 3]) + b"err"
+    assert strip_docker_frames(frame) == "helloerr"
+    assert strip_docker_frames(b"plain tty output") == "plain tty output"
+    print(f"{APP_ID} selftest ok (socket={DOCKER_SOCK} "
+          f"exists={os.path.exists(DOCKER_SOCK)})")
+    return 0
+
+
+def window():
+    try:
+        import gi
+        gi.require_version("Gtk", "3.0")
+        from gi.repository import Gtk
+    except Exception as e:  # noqa: BLE001
+        print(f"{APP_ID}: Gtk unavailable: {e}", file=sys.stderr)
+        return 2
+
+    win = Gtk.Window(title="Docker Manager")
+    win.set_default_size(820, 580)
+    win.connect("destroy", Gtk.main_quit)
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+    box.set_border_width(8)
+    win.add(box)
+
+    warn = Gtk.Label(label="⚠ 警告：Docker socket 权限等同 root，能控制 Docker "
+                           "即能控制整机。关闭本窗口不会停止容器。")
+    warn.set_xalign(0)
+    box.pack_start(warn, False, False, 0)
+
+    # 名称, 镜像, 状态, 状态详情, 完整ID(隐藏)
+    store = Gtk.ListStore(str, str, str, str, str)
+    tree = Gtk.TreeView(model=store)
+    for i, title in enumerate(("容器名", "镜像", "状态", "状态详情")):
+        col = Gtk.TreeViewColumn(title, Gtk.CellRendererText(), text=i)
+        col.set_resizable(True)
+        tree.append_column(col)
+    scroll = Gtk.ScrolledWindow()
+    scroll.set_min_content_height(220)
+    scroll.add(tree)
+    box.pack_start(scroll, True, True, 0)
+
+    text = Gtk.TextView()
+    text.set_editable(False)
+    text.set_monospace(True)
+    tscroll = Gtk.ScrolledWindow()
+    tscroll.set_min_content_height(180)
+    tscroll.add(text)
+    box.pack_start(tscroll, True, True, 0)
+
+    def show(msg):
+        text.get_buffer().set_text(msg)
+
+    def refresh(_btn=None):
+        store.clear()
+        try:
+            ver = docker_json("GET", "/version")
+            containers = docker_json("GET", "/containers/json?all=1")
+        except Exception as e:  # noqa: BLE001 - GUI 须显式报错
+            show(f"Docker Engine 不可达：{e}")
+            return
+        for c in containers or []:
+            names = ",".join(n.lstrip("/") for n in c.get("Names", []))
+            store.append([names, c.get("Image", ""), c.get("State", ""),
+                          c.get("Status", ""), c.get("Id", "")])
+        show(f"Docker Engine {(ver or {}).get('Version', '?')} "
+             f"(API {(ver or {}).get('ApiVersion', '?')})，"
+             f"共 {len(containers or [])} 个容器。选中容器后可启停/看日志。")
+
+    def selected_id():
+        model, it = tree.get_selection().get_selected()
+        if it is None:
+            show("请先选中一个容器。")
+            return None, None
+        return model[it][4], model[it][0]
+
+    def container_action(action):
+        def handler(_btn):
+            cid, name = selected_id()
+            if not cid:
+                return
+            try:
+                code, body = docker_api("POST", f"/containers/{cid}/{action}",
+                                        timeout=30)
+            except Exception as e:  # noqa: BLE001
+                show(f"{action} {name} 失败：{e}")
+                return
+            if code in (204, 304):
+                show(f"{action} {name} 完成（HTTP {code}"
+                     f"{'，已是目标状态' if code == 304 else ''}）。")
+                refresh()
+            else:
+                show(f"{action} {name} 返回 HTTP {code}："
+                     f"{body[:300].decode('utf-8', 'replace')}")
+        return handler
+
+    def view_logs(_btn):
+        cid, name = selected_id()
+        if not cid:
+            return
+        try:
+            code, body = docker_api(
+                "GET",
+                f"/containers/{cid}/logs?stdout=1&stderr=1&tail=100")
+        except Exception as e:  # noqa: BLE001
+            show(f"读取 {name} 日志失败：{e}")
+            return
+        if code >= 400:
+            show(f"读取 {name} 日志返回 HTTP {code}："
+                 f"{body[:300].decode('utf-8', 'replace')}")
+            return
+        show(f"=== {name} 最近 100 行日志 ===\n" + strip_docker_frames(body))
+
+    def view_images(_btn):
+        try:
+            images = docker_json("GET", "/images/json")
+        except Exception as e:  # noqa: BLE001
+            show(f"读取镜像列表失败：{e}")
+            return
+        lines = [f"共 {len(images or [])} 个镜像："]
+        for img in images or []:
+            tags = ",".join(img.get("RepoTags") or ["<none>"])
+            size_mb = (img.get("Size") or 0) / 1024 / 1024
+            lines.append(f"{tags}  {size_mb:.1f} MB  "
+                         f"{(img.get('Id') or '')[:19]}")
+        show("\n".join(lines))
+
+    buttons = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+    for label, handler in (("刷新", refresh),
+                           ("启动容器", container_action("start")),
+                           ("停止容器", container_action("stop")),
+                           ("重启容器", container_action("restart")),
+                           ("查看日志", view_logs),
+                           ("查看镜像", view_images)):
+        btn = Gtk.Button(label=label)
+        btn.connect("clicked", handler)
+        buttons.pack_start(btn, False, False, 0)
+    box.pack_start(buttons, False, False, 0)
+
+    win.show_all()
+    refresh()
+    Gtk.main()
+    return 0
+
+
+if __name__ == "__main__":
+    if "--daemon" in sys.argv:
+        daemon()
+    elif "--selftest" in sys.argv:
+        sys.exit(selftest())
+    else:
+        sys.exit(window())

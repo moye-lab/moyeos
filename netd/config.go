@@ -9,6 +9,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -55,7 +56,7 @@ func validateConfig(cfg ipc.Config) error {
 		return fmt.Errorf("unsupported config version %d", cfg.Version)
 	}
 	seen := map[string]bool{}
-	wanCount, lanCount := 0, 0
+	wanCount, wan2Count, lanCount := 0, 0, 0
 	for _, iface := range cfg.Interfaces {
 		if iface.Name == "" || strings.ContainsAny(iface.Name, " \t/") {
 			return fmt.Errorf("invalid interface name %q", iface.Name)
@@ -67,6 +68,8 @@ func validateConfig(cfg ipc.Config) error {
 		switch iface.Role {
 		case ipc.RoleWAN:
 			wanCount++
+		case ipc.RoleWAN2:
+			wan2Count++
 		case ipc.RoleLAN:
 			lanCount++
 		case ipc.RoleLocal, ipc.RoleUnused:
@@ -91,8 +94,8 @@ func validateConfig(cfg ipc.Config) error {
 			}
 		}
 	}
-	if wanCount > 1 {
-		return fmt.Errorf("only one WAN interface supported in this phase")
+	if wanCount > 1 || wan2Count > 1 {
+		return fmt.Errorf("at most one WAN and one backup WAN (wan2) supported")
 	}
 	if lanCount > 1 {
 		return fmt.Errorf("only one LAN interface supported in this phase")
@@ -145,6 +148,138 @@ func validateConfig(cfg ipc.Config) error {
 		}
 		if net.ParseIP(host) == nil {
 			return fmt.Errorf("invalid dns upstream %q", u)
+		}
+	}
+	return validatePhase4(cfg, seen)
+}
+
+var ruleNameRe = regexp.MustCompile(`^[A-Za-z0-9 _.\-]{1,64}$`)
+var ifaceNameRe = regexp.MustCompile(`^[A-Za-z0-9_.\-]{1,15}$`)
+
+func validPort(p int) bool { return p >= 1 && p <= 65535 }
+
+// validatePhase4 校验 Phase 4 扩展字段（端口转发/防火墙/静态路由/
+// IPv6/VLAN/网桥/多 WAN）。所有字符串最终进入生成文件，必须严格校验，
+// 禁止注入 nftables/networkd/dnsmasq 配置语法。
+func validatePhase4(cfg ipc.Config, ifaceNames map[string]bool) error {
+	pfSeen := map[string]bool{}
+	for _, pf := range cfg.PortForwards {
+		if !ruleNameRe.MatchString(pf.Name) {
+			return fmt.Errorf("port forward: invalid name %q", pf.Name)
+		}
+		key := fmt.Sprintf("%s/%d", pf.Proto, pf.WANPort)
+		if pfSeen[key] {
+			return fmt.Errorf("port forward: duplicate %s", key)
+		}
+		pfSeen[key] = true
+		switch pf.Proto {
+		case "tcp", "udp", "tcpudp":
+		default:
+			return fmt.Errorf("port forward %s: proto must be tcp/udp/tcpudp", pf.Name)
+		}
+		if !validPort(pf.WANPort) || !validPort(pf.LANPort) {
+			return fmt.Errorf("port forward %s: invalid port", pf.Name)
+		}
+		if ip := net.ParseIP(pf.LANIP); ip == nil || ip.To4() == nil {
+			return fmt.Errorf("port forward %s: lan_ip must be IPv4", pf.Name)
+		}
+	}
+	for _, r := range cfg.FirewallRules {
+		if !ruleNameRe.MatchString(r.Name) {
+			return fmt.Errorf("firewall rule: invalid name %q", r.Name)
+		}
+		if r.Direction != "input" && r.Direction != "forward" {
+			return fmt.Errorf("firewall rule %s: direction must be input/forward", r.Name)
+		}
+		if r.Action != "accept" && r.Action != "drop" {
+			return fmt.Errorf("firewall rule %s: action must be accept/drop", r.Name)
+		}
+		switch r.Proto {
+		case "", "tcp", "udp", "icmp":
+		default:
+			return fmt.Errorf("firewall rule %s: invalid proto %q", r.Name, r.Proto)
+		}
+		if r.SrcIP != "" {
+			if _, _, err := net.ParseCIDR(r.SrcIP); err != nil && net.ParseIP(r.SrcIP) == nil {
+				return fmt.Errorf("firewall rule %s: invalid src_ip %q", r.Name, r.SrcIP)
+			}
+		}
+		if r.DstPort != 0 && !validPort(r.DstPort) {
+			return fmt.Errorf("firewall rule %s: invalid dst_port", r.Name)
+		}
+		if r.DstPort != 0 && r.Proto != "tcp" && r.Proto != "udp" {
+			return fmt.Errorf("firewall rule %s: dst_port requires tcp/udp", r.Name)
+		}
+	}
+	for _, sr := range cfg.StaticRoutes {
+		if _, _, err := net.ParseCIDR(sr.Destination); err != nil {
+			return fmt.Errorf("static route: destination must be CIDR %q", sr.Destination)
+		}
+		if net.ParseIP(sr.Gateway) == nil {
+			return fmt.Errorf("static route %s: invalid gateway %q", sr.Destination, sr.Gateway)
+		}
+		if sr.Interface != "" && !ifaceNameRe.MatchString(sr.Interface) {
+			return fmt.Errorf("static route %s: invalid interface %q", sr.Destination, sr.Interface)
+		}
+	}
+	if cfg.IPv6.Enabled {
+		ip, ipnet, err := net.ParseCIDR(cfg.IPv6.LANPrefix)
+		if err != nil || ip.To4() != nil {
+			return fmt.Errorf("ipv6 lan_prefix must be IPv6 CIDR %q", cfg.IPv6.LANPrefix)
+		}
+		ones, _ := ipnet.Mask.Size()
+		if ones != 64 {
+			return fmt.Errorf("ipv6 lan_prefix must be /64")
+		}
+		if lanIface(cfg) == nil {
+			return fmt.Errorf("ipv6 enabled but no LAN interface")
+		}
+	}
+	vlanSeen := map[string]bool{}
+	for _, v := range cfg.VLANs {
+		if !ifaceNameRe.MatchString(v.Parent) {
+			return fmt.Errorf("vlan: invalid parent %q", v.Parent)
+		}
+		if v.ID < 1 || v.ID > 4094 {
+			return fmt.Errorf("vlan %s: id must be 1-4094", v.Parent)
+		}
+		key := fmt.Sprintf("%s.%d", v.Parent, v.ID)
+		if vlanSeen[key] {
+			return fmt.Errorf("vlan: duplicate %s", key)
+		}
+		vlanSeen[key] = true
+		if v.Address != "" {
+			if _, _, err := net.ParseCIDR(v.Address); err != nil {
+				return fmt.Errorf("vlan %s: address must be CIDR", key)
+			}
+		}
+	}
+	bridgeSeen := map[string]bool{}
+	for _, b := range cfg.Bridges {
+		if !ifaceNameRe.MatchString(b.Name) || ifaceNames[b.Name] || bridgeSeen[b.Name] {
+			return fmt.Errorf("bridge: invalid or duplicate name %q", b.Name)
+		}
+		bridgeSeen[b.Name] = true
+		if len(b.Members) == 0 {
+			return fmt.Errorf("bridge %s: no members", b.Name)
+		}
+		for _, m := range b.Members {
+			if !ifaceNameRe.MatchString(m) {
+				return fmt.Errorf("bridge %s: invalid member %q", b.Name, m)
+			}
+		}
+		if b.Address != "" {
+			if _, _, err := net.ParseCIDR(b.Address); err != nil {
+				return fmt.Errorf("bridge %s: address must be CIDR", b.Name)
+			}
+		}
+	}
+	if cfg.Failover.Enabled {
+		if wan2Iface(cfg) == nil {
+			return fmt.Errorf("failover enabled but no wan2 interface")
+		}
+		if cfg.Failover.CheckTarget != "" && net.ParseIP(cfg.Failover.CheckTarget) == nil {
+			return fmt.Errorf("failover check_target must be IP")
 		}
 	}
 	return nil

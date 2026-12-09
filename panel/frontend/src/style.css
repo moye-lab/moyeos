@@ -218,3 +218,17 @@ button.ghost {
   .sidenav nav { flex-direction: row; flex-wrap: wrap; }
   .content { padding: 18px 16px 32px; }
 }
+/* Phase 4 forms */
+.content label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; margin: 10px 0; max-width: 520px; }
+.content input, .content select {
+  padding: 9px 12px; border-radius: 8px; font-size: 15px;
+  border: 1px solid rgba(127,140,155,.5); background: transparent; color: inherit;
+}
+.content label.inline { flex-direction: row; align-items: center; gap: 8px; }
+.content label.inline input { width: auto; }
+pre.rules {
+  white-space: pre-wrap; word-break: break-all; font-size: 13px;
+  border: 1px solid rgba(127,140,155,.35); border-radius: 8px; padding: 12px;
+  max-height: 420px; overflow: auto;
+}
+.row-actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; }

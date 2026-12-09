@@ -35,13 +35,27 @@ type applier struct {
 
 func (a *applier) path(rel string) string { return filepath.Join(a.prefix, rel) }
 
+// dynamicManaged 返回现有动态生成文件（VLAN/网桥，20-moyeos-*）相对路径。
+func (a *applier) dynamicManaged() []string {
+	matches, _ := filepath.Glob(a.path("etc/systemd/network/20-moyeos-*"))
+	var out []string
+	for _, m := range matches {
+		if rel, err := filepath.Rel(a.prefix, m); err == nil {
+			out = append(out, rel)
+		} else {
+			out = append(out, strings.TrimPrefix(m, "/"))
+		}
+	}
+	return out
+}
+
 // snapshot 保存全部 managed 文件与 resolv.conf 状态，返回快照目录。
 func (a *applier) snapshot() (string, error) {
 	dir := filepath.Join(a.backupDir, "snapshot-"+a.now().Format("20060102-150405.000"))
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", err
 	}
-	for _, rel := range managedFiles {
+	for _, rel := range append(append([]string{}, managedFiles...), a.dynamicManaged()...) {
 		data, err := os.ReadFile(a.path(rel))
 		dst := filepath.Join(dir, rel)
 		if os.IsNotExist(err) {
@@ -74,6 +88,30 @@ func (a *applier) snapshot() (string, error) {
 }
 
 func (a *applier) restoreSnapshot(dir string) error {
+	// 先删当前动态文件，再从快照恢复动态文件集。
+	for _, rel := range a.dynamicManaged() {
+		_ = os.Remove(a.path(rel))
+	}
+	snapDyn, _ := filepath.Glob(filepath.Join(dir, "etc/systemd/network/20-moyeos-*"))
+	for _, src := range snapDyn {
+		if strings.HasSuffix(src, ".absent") {
+			continue
+		}
+		rel, err := filepath.Rel(dir, src)
+		if err != nil {
+			continue
+		}
+		data, err := os.ReadFile(src)
+		if err != nil {
+			return err
+		}
+		if err := os.MkdirAll(filepath.Dir(a.path(rel)), 0o755); err != nil {
+			return err
+		}
+		if err := os.WriteFile(a.path(rel), data, 0o644); err != nil {
+			return err
+		}
+	}
 	for _, rel := range managedFiles {
 		src := filepath.Join(dir, rel)
 		if _, err := os.Stat(src + ".absent"); err == nil {
@@ -104,12 +142,13 @@ func (a *applier) restoreSnapshot(dir string) error {
 
 func (a *applier) writeFiles(cfg ipc.Config) error {
 	files := generateFiles(cfg)
-	for _, rel := range managedFiles {
-		content, ok := files[rel]
-		if !ok {
+	// 删除不再生成的动态文件，避免残留旧 VLAN/网桥。
+	for _, rel := range a.dynamicManaged() {
+		if _, ok := files[rel]; !ok {
 			_ = os.Remove(a.path(rel))
-			continue
 		}
+	}
+	for rel, content := range files {
 		if err := os.MkdirAll(filepath.Dir(a.path(rel)), 0o755); err != nil {
 			return err
 		}
@@ -119,6 +158,11 @@ func (a *applier) writeFiles(cfg ipc.Config) error {
 		}
 		if err := os.Rename(tmp, a.path(rel)); err != nil {
 			return err
+		}
+	}
+	for _, rel := range managedFiles {
+		if _, ok := files[rel]; !ok {
+			_ = os.Remove(a.path(rel))
 		}
 	}
 	// 本机 DNS 指向 dnsmasq（127.0.0.1）；无 DHCP/DNS 时不改 resolv.conf。

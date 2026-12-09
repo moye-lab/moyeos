@@ -24,15 +24,15 @@ const pages: { id: PageId; label: string; planned: string }[] = [
   { id: 'wanlan', label: 'WAN/LAN', planned: '' },
   { id: 'dhcp', label: 'DHCP', planned: '' },
   { id: 'dns', label: 'DNS', planned: '' },
-  { id: 'firewall', label: '防火墙', planned: '基础防火墙已随 WAN/LAN 应用自动启用（nftables inet moyeos）；自定义规则管理 Phase 4。' },
-  { id: 'nat', label: 'NAT', planned: 'NAT masquerade 已随 WAN/LAN 应用自动启用；端口转发见对应页面（Phase 4）。' },
-  { id: 'portforward', label: '端口转发', planned: 'DNAT 端口映射（nftables，Phase 4）。' },
-  { id: 'routing', label: '路由管理', planned: '静态路由与策略路由（Phase 4）。' },
-  { id: 'vlan', label: 'VLAN', planned: '802.1Q VLAN 接口（systemd-networkd，Phase 4）。' },
-  { id: 'bridge', label: '网桥', planned: '网桥与成员口管理（systemd-networkd，Phase 4）。' },
-  { id: 'devices', label: '在线设备', planned: '在线设备、DHCP 租约与设备流量（Phase 4）。' },
-  { id: 'traffic', label: '流量监控', planned: '接口与设备维度的实时/历史流量（Phase 4）。' },
-  { id: 'diagnostics', label: '网络诊断', planned: '连通性、DNS 解析与路由追踪工具（Phase 4）。' },
+  { id: 'firewall', label: '防火墙', planned: '' },
+  { id: 'nat', label: 'NAT', planned: '' },
+  { id: 'portforward', label: '端口转发', planned: '' },
+  { id: 'routing', label: '路由管理', planned: '' },
+  { id: 'vlan', label: 'VLAN', planned: '' },
+  { id: 'bridge', label: '网桥', planned: '' },
+  { id: 'devices', label: '在线设备', planned: '' },
+  { id: 'traffic', label: '流量监控', planned: '' },
+  { id: 'diagnostics', label: '网络诊断', planned: '' },
   { id: 'apps', label: '应用管理', planned: '' },
   { id: 'system', label: '系统管理', planned: '' },
 ]
@@ -79,6 +79,18 @@ async function refresh() {
       fetchJSON<{ interfaces: InterfaceInfo[] }>('/api/v1/network/interfaces'),
     ])
     info.value = i; resources.value = r; interfaces.value = n.interfaces
+    const now = Date.now()
+    trafficRows.value = n.interfaces.map(iface => {
+      const prev = prevCounters.get(iface.name)
+      const dt = prev ? Math.max(0.001, (now - prev.t) / 1000) : 0
+      const row = {
+        name: iface.name, rx: iface.rx_bytes, tx: iface.tx_bytes,
+        rxRate: prev && dt ? Math.max(0, (iface.rx_bytes - prev.rx) / dt) : 0,
+        txRate: prev && dt ? Math.max(0, (iface.tx_bytes - prev.tx) / dt) : 0,
+      }
+      prevCounters.set(iface.name, { rx: iface.rx_bytes, tx: iface.tx_bytes, t: now })
+      return row
+    })
     view.value = 'center'
     lastError.value = ''
     try {
@@ -150,6 +162,11 @@ function formatUptime(seconds: number): string {
 }
 
 
+interface PortForward { name: string; proto: string; wan_port: number; lan_ip: string; lan_port: number; enabled: boolean }
+interface FirewallRule { name: string; direction: string; action: string; proto?: string; src_ip?: string; dst_port?: number; enabled: boolean }
+interface StaticRoute { destination: string; gateway: string; interface?: string }
+interface VlanCfg { parent: string; id: number; address?: string }
+interface BridgeCfg { name: string; members: string[]; address?: string }
 interface NetConfig {
   version: number
   interfaces: { name: string; role: string; ipv4: { mode: string; address?: string; gateway?: string; dns?: string[] } }[]
@@ -157,7 +174,15 @@ interface NetConfig {
   dns: { upstreams?: string[] }
   nat_enabled: boolean
   firewall_enabled: boolean
+  port_forwards?: PortForward[]
+  firewall_rules?: FirewallRule[]
+  static_routes?: StaticRoute[]
+  ipv6: { enabled: boolean; lan_prefix?: string; ra_enabled: boolean }
+  vlans?: VlanCfg[]
+  bridges?: BridgeCfg[]
+  failover: { enabled: boolean; check_target?: string }
 }
+interface Device { ip: string; mac: string; hostname?: string; source: string; expires?: number }
 interface AppEntry {
   manifest: { id: string; name: string; version: string; description?: string; permissions?: string[] }
   program_path: string
@@ -175,14 +200,47 @@ const netMsg = ref('')
 const netBusy = ref(false)
 const apps = ref<AppEntry[]>([])
 const appMsg = ref('')
+const wan2Name = ref('')
+const failoverEnabled = ref(false)
+const ipv6Enabled = ref(false)
+const ipv6Prefix = ref('fd00:50::/64')
+const portForwards = ref<PortForward[]>([])
+const fwRules = ref<FirewallRule[]>([])
+const staticRoutes = ref<StaticRoute[]>([])
+const vlans = ref<VlanCfg[]>([])
+const bridges = ref<BridgeCfg[]>([])
+const devices = ref<Device[]>([])
+const devicesMsg = ref('')
+const firewallText = ref('')
+const diagKind = ref('ping')
+const diagTarget = ref('223.5.5.5')
+const diagOut = ref('')
+const diagBusy = ref(false)
+const newPf = ref<PortForward>({ name: '', proto: 'tcp', wan_port: 8080, lan_ip: '', lan_port: 80, enabled: true })
+const newFw = ref<FirewallRule>({ name: '', direction: 'input', action: 'accept', proto: 'tcp', src_ip: '', dst_port: 0, enabled: true })
+const newRoute = ref<StaticRoute>({ destination: '', gateway: '', interface: '' })
+const newVlan = ref<VlanCfg>({ parent: '', id: 10, address: '' })
+const newBridge = ref({ name: 'br0', members: '', address: '' })
+const trafficRows = ref<{ name: string; rxRate: number; txRate: number; rx: number; tx: number }[]>([])
+let prevCounters = new Map<string, { rx: number; tx: number; t: number }>()
 
 async function loadNetConfig() {
   try {
     const cfg = await fetchJSON<NetConfig>('/api/v1/network/config')
     netConfig.value = cfg
     const wan = cfg.interfaces.find(i => i.role === 'wan')
+    const wan2 = cfg.interfaces.find(i => i.role === 'wan2')
     const lan = cfg.interfaces.find(i => i.role === 'lan')
     if (wan) wanName.value = wan.name
+    wan2Name.value = wan2?.name ?? ''
+    failoverEnabled.value = !!cfg.failover?.enabled
+    ipv6Enabled.value = !!cfg.ipv6?.enabled
+    if (cfg.ipv6?.lan_prefix) ipv6Prefix.value = cfg.ipv6.lan_prefix
+    portForwards.value = cfg.port_forwards ?? []
+    fwRules.value = cfg.firewall_rules ?? []
+    staticRoutes.value = cfg.static_routes ?? []
+    vlans.value = cfg.vlans ?? []
+    bridges.value = cfg.bridges ?? []
     if (lan) { lanName.value = lan.name; if (lan.ipv4.address) lanAddress.value = lan.ipv4.address }
     if (cfg.dhcp.pool_start) poolStart.value = cfg.dhcp.pool_start
     if (cfg.dhcp.pool_end) poolEnd.value = cfg.dhcp.pool_end
@@ -202,17 +260,88 @@ async function loadApps() {
 }
 
 function buildConfig(): NetConfig {
+  const ifaces: NetConfig['interfaces'] = [
+    { name: wanName.value, role: 'wan', ipv4: { mode: 'dhcp' } },
+    { name: lanName.value, role: 'lan', ipv4: { mode: 'static', address: lanAddress.value } },
+  ]
+  if (wan2Name.value) ifaces.push({ name: wan2Name.value, role: 'wan2', ipv4: { mode: 'dhcp' } })
   return {
     version: 1,
-    interfaces: [
-      { name: wanName.value, role: 'wan', ipv4: { mode: 'dhcp' } },
-      { name: lanName.value, role: 'lan', ipv4: { mode: 'static', address: lanAddress.value } },
-    ],
+    interfaces: ifaces,
     dhcp: { enabled: true, pool_start: poolStart.value, pool_end: poolEnd.value, lease_seconds: 86400 },
     dns: { upstreams: upstreamDns.value.split(/[\s,]+/).filter(Boolean) },
     nat_enabled: true,
     firewall_enabled: true,
+    port_forwards: portForwards.value,
+    firewall_rules: fwRules.value,
+    static_routes: staticRoutes.value,
+    ipv6: { enabled: ipv6Enabled.value, lan_prefix: ipv6Prefix.value, ra_enabled: ipv6Enabled.value },
+    vlans: vlans.value,
+    bridges: bridges.value,
+    failover: { enabled: failoverEnabled.value, check_target: '223.5.5.5' },
   }
+}
+
+async function loadDevices() {
+  try {
+    const res = await fetchJSON<{ devices: Device[] }>('/api/v1/network/devices')
+    devices.value = res.devices
+    devicesMsg.value = ''
+  } catch (e) {
+    devicesMsg.value = e instanceof Error ? e.message : String(e)
+  }
+}
+
+async function loadFirewall() {
+  try {
+    const res = await fetchJSON<{ rules: string; error?: string }>('/api/v1/network/firewall')
+    firewallText.value = res.rules || `（无规则：${res.error ?? 'nft 表不存在，尚未应用网络配置'}）`
+  } catch (e) {
+    firewallText.value = e instanceof Error ? e.message : String(e)
+  }
+}
+
+async function runDiagnose() {
+  diagBusy.value = true
+  diagOut.value = '诊断中…'
+  try {
+    const res = await fetchJSON<{ ok: boolean; output: string }>('/api/v1/network/diagnose', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind: diagKind.value, target: diagTarget.value }),
+    })
+    diagOut.value = `${res.ok ? '成功' : '失败'}\n${res.output}`
+  } catch (e) {
+    diagOut.value = e instanceof Error ? e.message : String(e)
+  } finally {
+    diagBusy.value = false
+  }
+}
+
+function addPortForward() {
+  if (!newPf.value.name || !newPf.value.lan_ip) return
+  portForwards.value.push({ ...newPf.value, wan_port: Number(newPf.value.wan_port), lan_port: Number(newPf.value.lan_port) })
+  newPf.value = { name: '', proto: 'tcp', wan_port: 8080, lan_ip: '', lan_port: 80, enabled: true }
+}
+function addFwRule() {
+  if (!newFw.value.name) return
+  fwRules.value.push({ ...newFw.value, dst_port: Number(newFw.value.dst_port) || undefined })
+  newFw.value = { name: '', direction: 'input', action: 'accept', proto: 'tcp', src_ip: '', dst_port: 0, enabled: true }
+}
+function addRoute() {
+  if (!newRoute.value.destination || !newRoute.value.gateway) return
+  staticRoutes.value.push({ ...newRoute.value })
+  newRoute.value = { destination: '', gateway: '', interface: '' }
+}
+function addVlan() {
+  if (!newVlan.value.parent) return
+  vlans.value.push({ ...newVlan.value, id: Number(newVlan.value.id) })
+  newVlan.value = { parent: '', id: 10, address: '' }
+}
+function addBridge() {
+  const members = newBridge.value.members.split(/[\s,]+/).filter(Boolean)
+  if (!newBridge.value.name || !members.length) return
+  bridges.value.push({ name: newBridge.value.name, members, address: newBridge.value.address })
+  newBridge.value = { name: 'br0', members: '', address: '' }
 }
 
 async function applyNetwork() {
@@ -275,7 +404,9 @@ async function uninstallApp(id: string) {
 
 function openPage(id: PageId) {
   page.value = id
-  if (id === 'wanlan' || id === 'dhcp' || id === 'dns') void loadNetConfig()
+  if (['wanlan', 'dhcp', 'dns', 'firewall', 'nat', 'portforward', 'routing', 'vlan', 'bridge'].includes(id)) void loadNetConfig()
+  if (id === 'firewall') void loadFirewall()
+  if (id === 'devices') void loadDevices()
   if (id === 'apps') void loadApps()
 }
 
@@ -426,10 +557,198 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
           <label>DHCP 地址池起始<input v-model="poolStart" /></label>
           <label>DHCP 地址池结束<input v-model="poolEnd" /></label>
           <label>DNS 上游（逗号分隔）<input v-model="upstreamDns" /></label>
+          <label>备用 WAN 接口（多 WAN，可空）
+            <select v-model="wan2Name">
+              <option value="">无</option>
+              <option v-for="i in interfaces.filter(x => x.name !== 'lo')" :key="i.name" :value="i.name">{{ i.name }}</option>
+            </select>
+          </label>
+          <label class="inline"><input type="checkbox" v-model="failoverEnabled" /> 启用故障切换（备用 WAN 高路由优先级）</label>
+          <label class="inline"><input type="checkbox" v-model="ipv6Enabled" /> 启用 LAN IPv6（ULA + RA/DHCPv6）</label>
+          <label>IPv6 LAN 前缀（/64）<input v-model="ipv6Prefix" /></label>
           <p v-if="netMsg" class="detail">{{ netMsg }}</p>
           <button class="primary" :disabled="netBusy || !wanName || !lanName || wanName === lanName" @click="applyNetwork">应用配置</button>
           <button class="ghost" :disabled="netBusy" @click="rollbackNetwork">回滚到上一份配置</button>
           <p class="detail" v-if="netConfig">当前已保存配置：{{ JSON.stringify(netConfig) }}</p>
+        </section>
+      </template>
+
+
+      <template v-else-if="page === 'firewall'">
+        <h2>防火墙</h2>
+        <section class="panel">
+          <p class="detail">基础规则（input/forward 默认 drop、LAN 放行、已建立连接放行）随网络配置自动启用。
+            以下为当前 nftables 实际规则（真实数据）：</p>
+          <pre class="rules">{{ firewallText || '加载中…' }}</pre>
+          <button class="ghost" @click="loadFirewall">刷新规则</button>
+          <h3 style="margin-top:18px">自定义规则</h3>
+          <div class="table-wrap" v-if="fwRules.length">
+            <table><thead><tr><th>名称</th><th>方向</th><th>动作</th><th>协议</th><th>来源</th><th>目的端口</th><th>启用</th><th></th></tr></thead>
+            <tbody><tr v-for="(r, idx) in fwRules" :key="idx">
+              <td>{{ r.name }}</td><td>{{ r.direction }}</td><td>{{ r.action }}</td>
+              <td>{{ r.proto || '任意' }}</td><td>{{ r.src_ip || '任意' }}</td><td>{{ r.dst_port || '-' }}</td>
+              <td><input type="checkbox" v-model="r.enabled" /></td>
+              <td><button class="ghost" @click="fwRules.splice(idx, 1)">删除</button></td>
+            </tr></tbody></table>
+          </div>
+          <p class="detail" v-else>暂无自定义规则。</p>
+          <label>名称<input v-model="newFw.name" /></label>
+          <label>方向<select v-model="newFw.direction"><option value="input">input（入站本机）</option><option value="forward">forward（转发）</option></select></label>
+          <label>动作<select v-model="newFw.action"><option value="accept">accept 放行</option><option value="drop">drop 丢弃</option></select></label>
+          <label>协议<select v-model="newFw.proto"><option value="">任意</option><option value="tcp">tcp</option><option value="udp">udp</option><option value="icmp">icmp</option></select></label>
+          <label>来源 IP/CIDR（可空）<input v-model="newFw.src_ip" /></label>
+          <label>目的端口（0=任意）<input v-model.number="newFw.dst_port" type="number" /></label>
+          <div class="row-actions">
+            <button class="ghost" @click="addFwRule">添加规则</button>
+            <button class="primary" :disabled="netBusy || !wanName || !lanName" @click="applyNetwork">应用配置</button>
+          </div>
+          <p v-if="netMsg" class="detail">{{ netMsg }}</p>
+        </section>
+      </template>
+
+      <template v-else-if="page === 'nat' || page === 'portforward'">
+        <h2>{{ page === 'nat' ? 'NAT' : '端口转发' }}</h2>
+        <section class="panel">
+          <p class="detail">NAT masquerade 随 WAN/LAN 配置自动启用（LAN→WAN）。
+            端口转发为 DNAT：WAN 端口映射到 LAN 主机端口，应用失败自动回滚。</p>
+          <div class="table-wrap" v-if="portForwards.length">
+            <table><thead><tr><th>名称</th><th>协议</th><th>WAN 端口</th><th>LAN 主机</th><th>LAN 端口</th><th>启用</th><th></th></tr></thead>
+            <tbody><tr v-for="(r, idx) in portForwards" :key="idx">
+              <td>{{ r.name }}</td><td>{{ r.proto }}</td><td>{{ r.wan_port }}</td>
+              <td>{{ r.lan_ip }}</td><td>{{ r.lan_port }}</td>
+              <td><input type="checkbox" v-model="r.enabled" /></td>
+              <td><button class="ghost" @click="portForwards.splice(idx, 1)">删除</button></td>
+            </tr></tbody></table>
+          </div>
+          <p class="detail" v-else>暂无端口转发规则。</p>
+          <label>名称<input v-model="newPf.name" /></label>
+          <label>协议<select v-model="newPf.proto"><option value="tcp">tcp</option><option value="udp">udp</option><option value="tcpudp">tcp+udp</option></select></label>
+          <label>WAN 端口<input v-model.number="newPf.wan_port" type="number" /></label>
+          <label>LAN 主机 IP<input v-model="newPf.lan_ip" /></label>
+          <label>LAN 端口<input v-model.number="newPf.lan_port" type="number" /></label>
+          <div class="row-actions">
+            <button class="ghost" @click="addPortForward">添加转发</button>
+            <button class="primary" :disabled="netBusy || !wanName || !lanName" @click="applyNetwork">应用配置</button>
+          </div>
+          <p v-if="netMsg" class="detail">{{ netMsg }}</p>
+        </section>
+      </template>
+
+      <template v-else-if="page === 'routing'">
+        <h2>路由管理</h2>
+        <section class="panel">
+          <p class="detail">静态路由经 systemd-networkd 下发。策略路由开发中。</p>
+          <div class="table-wrap" v-if="staticRoutes.length">
+            <table><thead><tr><th>目标网段</th><th>网关</th><th>接口</th><th></th></tr></thead>
+            <tbody><tr v-for="(r, idx) in staticRoutes" :key="idx">
+              <td>{{ r.destination }}</td><td>{{ r.gateway }}</td><td>{{ r.interface || 'LAN' }}</td>
+              <td><button class="ghost" @click="staticRoutes.splice(idx, 1)">删除</button></td>
+            </tr></tbody></table>
+          </div>
+          <p class="detail" v-else>暂无静态路由。</p>
+          <label>目标网段（CIDR）<input v-model="newRoute.destination" placeholder="10.10.0.0/16" /></label>
+          <label>网关<input v-model="newRoute.gateway" /></label>
+          <label>接口（空=LAN）<input v-model="newRoute.interface" /></label>
+          <div class="row-actions">
+            <button class="ghost" @click="addRoute">添加路由</button>
+            <button class="primary" :disabled="netBusy || !wanName || !lanName" @click="applyNetwork">应用配置</button>
+          </div>
+          <p v-if="netMsg" class="detail">{{ netMsg }}</p>
+        </section>
+      </template>
+
+      <template v-else-if="page === 'vlan'">
+        <h2>VLAN</h2>
+        <section class="panel">
+          <p class="detail">802.1Q VLAN 子接口（systemd-networkd .netdev）。</p>
+          <div class="table-wrap" v-if="vlans.length">
+            <table><thead><tr><th>父接口</th><th>VLAN ID</th><th>地址</th><th></th></tr></thead>
+            <tbody><tr v-for="(v, idx) in vlans" :key="idx">
+              <td>{{ v.parent }}</td><td>{{ v.id }}</td><td>{{ v.address || '-' }}</td>
+              <td><button class="ghost" @click="vlans.splice(idx, 1)">删除</button></td>
+            </tr></tbody></table>
+          </div>
+          <p class="detail" v-else>暂无 VLAN。</p>
+          <label>父接口
+            <select v-model="newVlan.parent"><option value="" disabled>请选择</option>
+              <option v-for="i in interfaces.filter(x => x.name !== 'lo')" :key="i.name" :value="i.name">{{ i.name }}</option>
+            </select></label>
+          <label>VLAN ID（1-4094）<input v-model.number="newVlan.id" type="number" /></label>
+          <label>地址（CIDR，可空）<input v-model="newVlan.address" /></label>
+          <div class="row-actions">
+            <button class="ghost" @click="addVlan">添加 VLAN</button>
+            <button class="primary" :disabled="netBusy || !wanName || !lanName" @click="applyNetwork">应用配置</button>
+          </div>
+          <p v-if="netMsg" class="detail">{{ netMsg }}</p>
+        </section>
+      </template>
+
+      <template v-else-if="page === 'bridge'">
+        <h2>网桥</h2>
+        <section class="panel">
+          <p class="detail">网桥与成员口（systemd-networkd）。成员口加入网桥后不再独立寻址。</p>
+          <div class="table-wrap" v-if="bridges.length">
+            <table><thead><tr><th>名称</th><th>成员口</th><th>地址</th><th></th></tr></thead>
+            <tbody><tr v-for="(b, idx) in bridges" :key="idx">
+              <td>{{ b.name }}</td><td>{{ b.members.join(', ') }}</td><td>{{ b.address || '-' }}</td>
+              <td><button class="ghost" @click="bridges.splice(idx, 1)">删除</button></td>
+            </tr></tbody></table>
+          </div>
+          <p class="detail" v-else>暂无网桥。</p>
+          <label>网桥名<input v-model="newBridge.name" /></label>
+          <label>成员口（逗号分隔）<input v-model="newBridge.members" placeholder="ens5, ens6" /></label>
+          <label>地址（CIDR，可空）<input v-model="newBridge.address" /></label>
+          <div class="row-actions">
+            <button class="ghost" @click="addBridge">添加网桥</button>
+            <button class="primary" :disabled="netBusy || !wanName || !lanName" @click="applyNetwork">应用配置</button>
+          </div>
+          <p v-if="netMsg" class="detail">{{ netMsg }}</p>
+        </section>
+      </template>
+
+      <template v-else-if="page === 'devices'">
+        <h2>在线设备</h2>
+        <section class="panel">
+          <p class="detail">来自 DHCP 租约与 ARP 表的真实数据。</p>
+          <div class="table-wrap" v-if="devices.length">
+            <table><thead><tr><th>IP</th><th>MAC</th><th>主机名</th><th>来源</th></tr></thead>
+            <tbody><tr v-for="d in devices" :key="d.ip">
+              <td>{{ d.ip }}</td><td class="mono">{{ d.mac }}</td>
+              <td>{{ d.hostname || '-' }}</td><td>{{ d.source === 'dhcp-lease' ? 'DHCP 租约' : 'ARP' }}</td>
+            </tr></tbody></table>
+          </div>
+          <p class="detail" v-else>暂无设备记录（尚无租约/ARP 条目）。</p>
+          <p v-if="devicesMsg" class="error">{{ devicesMsg }}</p>
+          <button class="ghost" @click="loadDevices">刷新</button>
+        </section>
+      </template>
+
+      <template v-else-if="page === 'traffic'">
+        <h2>流量监控</h2>
+        <section class="panel">
+          <p class="detail">接口计数器真实数据，每 3 秒刷新并计算速率。历史流量开发中。</p>
+          <div class="table-wrap" v-if="trafficRows.length">
+            <table><thead><tr><th>接口</th><th>接收速率</th><th>发送速率</th><th>累计接收</th><th>累计发送</th></tr></thead>
+            <tbody><tr v-for="t in trafficRows" :key="t.name">
+              <td>{{ t.name }}</td>
+              <td>{{ formatBytes(t.rxRate) }}/s</td><td>{{ formatBytes(t.txRate) }}/s</td>
+              <td>{{ formatBytes(t.rx) }}</td><td>{{ formatBytes(t.tx) }}</td>
+            </tr></tbody></table>
+          </div>
+          <p class="detail" v-else>等待后端数据…</p>
+        </section>
+      </template>
+
+      <template v-else-if="page === 'diagnostics'">
+        <h2>网络诊断</h2>
+        <section class="panel">
+          <p class="detail">经 netd 受控后端执行（固定命令，目标严格校验，无任意 shell）。</p>
+          <label>类型<select v-model="diagKind">
+            <option value="ping">Ping</option><option value="dns">DNS 解析</option>
+            <option value="traceroute">Traceroute</option></select></label>
+          <label>目标（IP 或主机名）<input v-model="diagTarget" /></label>
+          <button class="primary" :disabled="diagBusy" @click="runDiagnose">开始诊断</button>
+          <pre class="rules" v-if="diagOut">{{ diagOut }}</pre>
         </section>
       </template>
 
@@ -454,7 +773,13 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
           </div>
           <p class="detail" v-else>暂无已注册应用。</p>
           <p v-if="appMsg" class="detail">{{ appMsg }}</p>
-          <button class="primary" @click="installApp('moyeos-hello')">安装示例应用 MoyeOS Hello</button>
+          <div class="row-actions">
+            <button class="primary" @click="installApp('moyeos-mihomo-manager')">安装 Mihomo Manager</button>
+            <button class="primary" @click="installApp('moyeos-docker-manager')">安装 Docker Manager</button>
+            <button class="primary" @click="installApp('moyeos-adguard-manager')">安装 AdGuard Manager</button>
+            <button class="primary" @click="installApp('moyeos-wireguard-manager')">安装 WireGuard Manager</button>
+            <button class="ghost" @click="installApp('moyeos-hello')">安装示例应用 Hello</button>
+          </div>
         </section>
       </template>
 
@@ -470,7 +795,7 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
             <div><dt>运行时间</dt><dd>{{ formatUptime(netd.uptime_seconds) }}</dd></div>
           </dl>
           <p class="error" v-else>netd 不可用：{{ netdError }}</p>
-          <p class="detail">系统更新、日志、备份恢复功能开发中。</p>
+          <p class="detail">系统更新、应用仓库/签名、备份恢复功能开发中（Phase 7）。</p>
         </section>
       </template>
 

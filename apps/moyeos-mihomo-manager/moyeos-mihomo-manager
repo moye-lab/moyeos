@@ -1,0 +1,339 @@
+#!/usr/bin/env python3
+"""Mihomo Manager — MoyeOS Phase 5 管理应用。
+
+无参数：独立 GTK3 窗口（查询 mihomo external-controller、切换节点、
+查看/导入配置、经 netd IPC 控制本应用服务）。
+--daemon：确保默认配置存在；核心 /usr/local/bin/mihomo 存在时 exec 之
+（systemd 直接管理核心进程），缺失时空转心跳并明确记录，不崩溃退出。
+--selftest：无显示自检，打印 ok 退出 0。
+
+安全默认：mixed-port 仅绑 127.0.0.1、allow-lan 关闭、dns 关闭、无 TUN，
+不接管系统流量与 DNS。
+"""
+import json
+import os
+import shutil
+import socket
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+APP_ID = "moyeos-mihomo-manager"
+UNIT = "moyeos-app-" + APP_ID
+CORE = os.environ.get("MOYEOS_MIHOMO_BIN", "/usr/local/bin/mihomo")
+API = os.environ.get("MOYEOS_MIHOMO_API", "http://127.0.0.1:9090")
+NETD_SOCK = os.environ.get("MOYEOS_NETD_SOCK", "/run/moyeos/netd.sock")
+
+DEFAULT_CONFIG = """\
+# MoyeOS Mihomo Manager 默认配置
+# 安全默认：仅监听本机、不开 TUN、dns 关闭，不接管系统流量/DNS。
+mixed-port: 7890
+bind-address: 127.0.0.1
+allow-lan: false
+mode: rule
+log-level: info
+external-controller: 127.0.0.1:9090
+dns:
+  enable: false
+proxies: []
+proxy-groups:
+  - name: PROXY
+    type: select
+    proxies:
+      - DIRECT
+rules:
+  - MATCH,DIRECT
+"""
+
+
+def config_dir():
+    return os.environ.get("MOYEOS_APP_CONFIG", "/etc/moyeos/apps/" + APP_ID)
+
+
+def data_dir():
+    return os.environ.get("MOYEOS_APP_DATA", "/var/lib/moyeos/apps/" + APP_ID)
+
+
+def log_dir():
+    return os.environ.get("MOYEOS_APP_LOG", "/var/log/moyeos/apps/" + APP_ID)
+
+
+def config_path():
+    return os.path.join(config_dir(), "config.yaml")
+
+
+def ensure_config():
+    os.makedirs(config_dir(), exist_ok=True)
+    if not os.path.exists(config_path()):
+        with open(config_path(), "w", encoding="utf-8") as f:
+            f.write(DEFAULT_CONFIG)
+        return True
+    return False
+
+
+def core_present():
+    return os.path.isfile(CORE) and os.access(CORE, os.X_OK)
+
+
+# --- netd IPC 客户端（单文件包内复制的共享片段） ---
+def netd_call(method, params=None, timeout=5):
+    """返回 (True, result) 或 (False, 错误说明字符串)。"""
+    req = json.dumps({"method": method, "params": params or {}}) + "\n"
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+            s.settimeout(timeout)
+            s.connect(NETD_SOCK)
+            s.sendall(req.encode("utf-8"))
+            buf = b""
+            while b"\n" not in buf:
+                chunk = s.recv(65536)
+                if not chunk:
+                    break
+                buf += chunk
+    except PermissionError:
+        return False, f"netd socket 权限不足（{NETD_SOCK}，需属组 moyeos）"
+    except FileNotFoundError:
+        return False, f"netd socket 不存在（{NETD_SOCK}），netd 可能未运行"
+    except OSError as e:
+        return False, f"netd IPC 失败：{e}"
+    try:
+        resp = json.loads(buf.decode("utf-8").strip())
+    except (ValueError, UnicodeDecodeError) as e:
+        return False, f"netd 响应无法解析：{e}（原文 {buf[:200]!r}）"
+    if resp.get("ok"):
+        return True, resp.get("result")
+    err = resp.get("error") or {}
+    return False, f"netd 返回错误 {err.get('code', '?')}：{err.get('message', resp)}"
+
+
+def service_control(action):
+    return netd_call("service_control", {"unit": UNIT, "action": action})
+
+
+# --- mihomo external-controller ---
+def api_get(path, timeout=3):
+    with urllib.request.urlopen(API + path, timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def api_put(path, payload, timeout=3):
+    req = urllib.request.Request(
+        API + path,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="PUT",
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.status
+
+
+def daemon():
+    for d in (config_dir(), data_dir(), log_dir()):
+        os.makedirs(d, exist_ok=True)
+    created = ensure_config()
+    hb = os.path.join(log_dir(), "heartbeat.log")
+    while True:
+        if core_present():
+            with open(hb, "a", encoding="utf-8") as f:
+                f.write(time.strftime(
+                    f"%Y-%m-%dT%H:%M:%S exec {CORE} -d {config_dir()}"
+                    f" (default config created={created})\n"))
+                f.flush()
+            try:
+                os.execv(CORE, [CORE, "-d", config_dir()])
+            except OSError as e:
+                with open(hb, "a", encoding="utf-8") as f:
+                    f.write(f"exec mihomo 失败：{e}，空转等待\n")
+        else:
+            with open(hb, "a", encoding="utf-8") as f:
+                f.write(time.strftime(
+                    f"%Y-%m-%dT%H:%M:%S mihomo 核心缺失（{CORE} 不存在或不可执行），"
+                    "daemon 空转，不接管流量/DNS\n"))
+            status = {"app": APP_ID, "core": CORE, "core_present": False,
+                      "config": config_path(),
+                      "time": time.strftime("%Y-%m-%dT%H:%M:%S")}
+            with open(os.path.join(data_dir(), "status.json"), "w",
+                      encoding="utf-8") as f:
+                json.dump(status, f, ensure_ascii=False)
+        time.sleep(5)
+
+
+def selftest():
+    for needle in ("mixed-port: 7890", "bind-address: 127.0.0.1",
+                   "allow-lan: false", "external-controller: 127.0.0.1:9090",
+                   "enable: false", "MATCH,DIRECT"):
+        assert needle in DEFAULT_CONFIG, needle
+    assert "tun:" not in DEFAULT_CONFIG
+    print(f"{APP_ID} selftest ok (core_present={core_present()})")
+    return 0
+
+
+def window():
+    try:
+        import gi
+        gi.require_version("Gtk", "3.0")
+        from gi.repository import Gtk
+    except Exception as e:  # noqa: BLE001
+        print(f"{APP_ID}: Gtk unavailable: {e}", file=sys.stderr)
+        return 2
+
+    win = Gtk.Window(title="Mihomo Manager")
+    win.set_default_size(760, 560)
+    win.connect("destroy", Gtk.main_quit)
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+    box.set_border_width(8)
+    win.add(box)
+
+    warn = Gtk.Label(label="默认配置仅监听 127.0.0.1:7890、不开 TUN、dns 关闭，"
+                           "不接管系统流量与 DNS。")
+    warn.set_xalign(0)
+    box.pack_start(warn, False, False, 0)
+
+    # 分组/节点树：父行=分组，子行=节点
+    store = Gtk.TreeStore(str, str, str)  # 名称, 类型, 当前/说明
+    tree = Gtk.TreeView(model=store)
+    for i, title in enumerate(("分组 / 节点", "类型", "当前选择")):
+        tree.append_column(Gtk.TreeViewColumn(
+            title, Gtk.CellRendererText(), text=i))
+    tree.set_headers_visible(True)
+    scroll = Gtk.ScrolledWindow()
+    scroll.set_min_content_height(200)
+    scroll.add(tree)
+    box.pack_start(scroll, True, True, 0)
+
+    text = Gtk.TextView()
+    text.set_editable(False)
+    text.set_monospace(True)
+    tscroll = Gtk.ScrolledWindow()
+    tscroll.set_min_content_height(160)
+    tscroll.add(text)
+    box.pack_start(tscroll, True, True, 0)
+
+    def show(msg):
+        text.get_buffer().set_text(msg)
+
+    def refresh(_btn=None):
+        lines = []
+        lines.append(f"核心：{CORE}（{'存在' if core_present() else '缺失！daemon 空转'}）")
+        lines.append(f"配置：{config_path()}"
+                     f"（{'存在' if os.path.exists(config_path()) else '不存在，daemon 启动时生成默认配置'}）")
+        ok, res = service_control("status")
+        lines.append(f"服务 {UNIT}：" + (json.dumps(res, ensure_ascii=False)
+                                        if ok else f"查询失败：{res}"))
+        store.clear()
+        try:
+            ver = api_get("/version")
+            lines.append(f"控制器 {API} 版本：{json.dumps(ver, ensure_ascii=False)}")
+            proxies = api_get("/proxies").get("proxies", {})
+        except (urllib.error.URLError, OSError, ValueError) as e:
+            lines.append(f"控制器 {API} 不可达：{e}（核心未运行或 external-controller 未开启）")
+            show("\n".join(lines))
+            return
+        groups = {n: p for n, p in proxies.items() if p.get("all")}
+        for name in sorted(groups):
+            p = groups[name]
+            parent = store.append(None, [name, p.get("type", ""),
+                                         p.get("now", "")])
+            for node in p.get("all", []):
+                np_ = proxies.get(node, {})
+                store.append(parent, [node, np_.get("type", ""),
+                                      "← 当前" if node == p.get("now") else ""])
+        tree.expand_all()
+        if not groups:
+            lines.append("控制器未返回任何代理分组。")
+        else:
+            lines.append(f"共 {len(groups)} 个分组；选中分组下的节点后点"
+                         "「切换到选中节点」（仅 Selector 分组可切换）。")
+        show("\n".join(lines))
+
+    def svc(action):
+        def handler(_btn):
+            ok, res = service_control(action)
+            show(f"服务 {action}：" + (json.dumps(res, ensure_ascii=False)
+                                       if ok else f"失败：{res}"))
+            if ok:
+                refresh()
+        return handler
+
+    def switch_node(_btn):
+        model, it = tree.get_selection().get_selected()
+        if it is None:
+            show("请先在树中选中某个分组下的节点。")
+            return
+        parent = model.iter_parent(it)
+        if parent is None:
+            show("选中的是分组行，请选中分组下的具体节点。")
+            return
+        group = model[parent][0]
+        node = model[it][0]
+        try:
+            code = api_put("/proxies/" + urllib.parse.quote(group, safe=""),
+                           {"name": node})
+            show(f"已请求分组 {group} 切换到 {node}（HTTP {code}）。")
+        except (urllib.error.URLError, OSError) as e:
+            show(f"切换失败（{group} → {node}）：{e}\n"
+                 "注意：只有 Selector 类型分组支持手动切换。")
+            return
+        refresh()
+
+    def view_config(_btn):
+        try:
+            with open(config_path(), encoding="utf-8") as f:
+                show(f"=== {config_path()} ===\n" + f.read())
+        except OSError as e:
+            show(f"读取配置失败：{e}")
+
+    def import_config(_btn):
+        dlg = Gtk.FileChooserDialog(title="选择要导入的 mihomo 配置 (YAML)",
+                                    parent=win,
+                                    action=Gtk.FileChooserAction.OPEN)
+        dlg.add_buttons(Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
+                        Gtk.STOCK_OPEN, Gtk.ResponseType.OK)
+        resp = dlg.run()
+        src = dlg.get_filename() if resp == Gtk.ResponseType.OK else None
+        dlg.destroy()
+        if not src:
+            return
+        try:
+            if os.path.getsize(src) == 0:
+                show(f"导入取消：所选文件为空（{src}）。")
+                return
+            os.makedirs(config_dir(), exist_ok=True)
+            if os.path.exists(config_path()):
+                shutil.copy2(config_path(), config_path() + ".bak")
+            shutil.copy2(src, config_path())
+        except OSError as e:
+            show(f"导入失败：{e}\n（配置目录 {config_dir()} 可能需 root 权限写入）")
+            return
+        show(f"已导入 {src} → {config_path()}（旧配置备份为 config.yaml.bak）。\n"
+             "请点「重启服务」使新配置生效；导入前请确认配置不接管系统 DNS/流量"
+             "（除非你明确需要）。")
+
+    buttons = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+    for label, handler in (("刷新", refresh),
+                           ("启动服务", svc("start")),
+                           ("停止服务", svc("stop")),
+                           ("重启服务", svc("restart")),
+                           ("切换到选中节点", switch_node),
+                           ("查看配置", view_config),
+                           ("导入配置", import_config)):
+        btn = Gtk.Button(label=label)
+        btn.connect("clicked", handler)
+        buttons.pack_start(btn, False, False, 0)
+    box.pack_start(buttons, False, False, 0)
+
+    win.show_all()
+    refresh()
+    Gtk.main()
+    return 0
+
+
+if __name__ == "__main__":
+    if "--daemon" in sys.argv:
+        daemon()
+    elif "--selftest" in sys.argv:
+        sys.exit(selftest())
+    else:
+        sys.exit(window())

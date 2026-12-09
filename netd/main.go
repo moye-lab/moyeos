@@ -27,7 +27,7 @@ import (
 	"moyeos/internal/ipc"
 )
 
-const version = "0.4.0"
+const version = "0.5.0"
 
 type server struct {
 	store        *configStore
@@ -207,6 +207,42 @@ func (s *server) handle(req ipc.Request) ipc.Response {
 			return errResp("uninstall_app_failed", err.Error())
 		}
 		return okResp(map[string]any{"uninstalled": p.ID})
+	case ipc.MethodGetDevices:
+		return okResp(map[string]any{"devices": s.devices()})
+	case ipc.MethodGetFirewall:
+		out, err := s.applier.run("nft", "list", "table", "inet", "moyeos")
+		if err != nil {
+			return okResp(map[string]any{"rules": "", "error": out})
+		}
+		return okResp(map[string]any{"rules": out})
+	case ipc.MethodDiagnose:
+		var p ipc.DiagnoseParams
+		if err := json.Unmarshal(req.Params, &p); err != nil {
+			return errResp("invalid_params", err.Error())
+		}
+		return s.diagnose(p)
+	case ipc.MethodServiceControl:
+		var p ipc.ServiceControlParams
+		if err := json.Unmarshal(req.Params, &p); err != nil {
+			return errResp("invalid_params", err.Error())
+		}
+		return s.serviceControl(p)
+	case ipc.MethodWGList:
+		return s.wgList()
+	case ipc.MethodWGCreate:
+		var p ipc.WGCreateParams
+		if err := json.Unmarshal(req.Params, &p); err != nil {
+			return errResp("invalid_params", err.Error())
+		}
+		return s.wgCreate(p)
+	case ipc.MethodWGControl:
+		var p ipc.WGControlParams
+		if err := json.Unmarshal(req.Params, &p); err != nil {
+			return errResp("invalid_params", err.Error())
+		}
+		return s.wgControl(p)
+	case ipc.MethodWGDelete:
+		return s.wgDelete(req.Params)
 	case ipc.MethodCompleteSetup:
 		return s.completeSetup(req.Params)
 	}
@@ -230,6 +266,7 @@ func (s *server) completeSetup(params json.RawMessage) ipc.Response {
 		return errResp("set_password_failed", err.Error())
 	}
 	_ = s.addToGroup("moye", "docker") // docker 组不存在时不阻断初始化
+	_ = s.addToGroup("moye", "moyeos") // 本地桌面应用经 netd 白名单 IPC 管理服务/隧道
 	removed := s.removeFile(s.autologinCfg) == nil
 	if err := os.MkdirAll(filepath.Dir(s.setupMarker), 0o700); err != nil {
 		return errResp("internal", err.Error())

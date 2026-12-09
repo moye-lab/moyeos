@@ -13,7 +13,7 @@
 # uids (the sandbox workspace mount does not), hence /root by default.
 set -euo pipefail
 
-VERSION="${MOYEOS_VERSION:-0.4.0}"
+VERSION="${MOYEOS_VERSION:-0.5.0}"
 BASE="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="${MOYEOS_WORK:-/root/moyeos-disk-build-phase23}"
 ROOTFS="$WORK/rootfs"
@@ -211,7 +211,7 @@ PYEOF
   apt_stage "apps" \
     firefox-esr fcitx5 fcitx5-chinese-addons fonts-noto-cjk \
     docker.io docker-compose xrdp \
-    libwebkit2gtk-4.1-0 dnsmasq nftables
+    libwebkit2gtk-4.1-0 dnsmasq nftables wireguard-tools traceroute
 
   log "locale + user + services"
   chroot "$ROOTFS" bash -c '
@@ -253,6 +253,16 @@ PYEOF
   install -m 0644 "$BASE/apps/moyeos-hello/icon.png" "$ROOTFS/usr/share/moyeos/bundles/moyeos-hello/"
   install -m 0644 "$BASE/apps/moyeos-center/manifest.json" "$ROOTFS/usr/share/moyeos/bundles/moyeos-center/"
   install -m 0644 "$BASE/apps/moyeos-center/icon.png" "$ROOTFS/usr/share/moyeos/bundles/moyeos-center/"
+  # Phase 5 Manager bundles + cores (cores fetched by builder into ../cores)
+  for a in moyeos-mihomo-manager moyeos-docker-manager moyeos-adguard-manager moyeos-wireguard-manager; do
+    mkdir -p "$ROOTFS/usr/share/moyeos/bundles/$a"
+    install -m 0644 "$BASE/apps/$a/manifest.json" "$ROOTFS/usr/share/moyeos/bundles/$a/"
+    install -m 0755 "$BASE/apps/$a/$a" "$ROOTFS/usr/share/moyeos/bundles/$a/"
+    install -m 0644 "$BASE/apps/$a/icon.png" "$ROOTFS/usr/share/moyeos/bundles/$a/"
+  done
+  mkdir -p "$ROOTFS/etc/wireguard"; chmod 700 "$ROOTFS/etc/wireguard"
+  [ -f "$BASE/../cores/mihomo" ] && install -m 0755 "$BASE/../cores/mihomo" "$ROOTFS/usr/local/bin/mihomo"
+  [ -f "$BASE/../cores/AdGuardHome" ] && install -m 0755 "$BASE/../cores/AdGuardHome" "$ROOTFS/usr/local/bin/AdGuardHome"
   cat > "$ROOTFS/var/lib/moyeos/apps/registry.json" <<'REGEOF'
 {
   "apps": [
@@ -260,7 +270,7 @@ PYEOF
       "manifest": {
         "id": "moyeos-center",
         "name": "MoyeOS Center",
-        "version": "0.4.0",
+        "version": "0.5.0",
         "description": "MoyeOS 本地网络管理中心（独立窗口，预装）",
         "icon": "icon.png",
         "exec": "moyeos-center",

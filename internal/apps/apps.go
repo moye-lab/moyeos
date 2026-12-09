@@ -13,9 +13,11 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"os/user"
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -219,6 +221,20 @@ WantedBy=multi-user.target
 `, man.Name, man.ID, man.ID, man.Service.Exec, args, man.ID, man.ID, man.ID)
 }
 
+// chownDesktopUser 把应用目录属主改为桌面用户 moye（存在时），
+// 使独立窗口 GUI 能写自己的配置/数据；root 服务不受影响。
+func chownDesktopUser(dir string) {
+	u, err := user.Lookup("moye")
+	if err != nil {
+		return
+	}
+	uid, err1 := strconv.Atoi(u.Uid)
+	gid, err2 := strconv.Atoi(u.Gid)
+	if err1 == nil && err2 == nil {
+		_ = os.Chown(dir, uid, gid)
+	}
+}
+
 // Install 从 BundleDir/<bundleID> 安装（或升级）应用。
 func (m *Manager) Install(bundleID string) (Entry, error) {
 	if !ValidID(bundleID) {
@@ -259,6 +275,7 @@ func (m *Manager) Install(bundleID string) (Entry, error) {
 		if err := os.MkdirAll(d, 0o755); err != nil {
 			return Entry{}, err
 		}
+		chownDesktopUser(d) // GUI（桌面用户）需写配置/数据
 	}
 	entry := desktopEntry(man, programPath)
 	for i, p := range m.desktopPaths(man.ID) {
@@ -320,6 +337,7 @@ func (m *Manager) RegisterExisting(man Manifest, programPath string) (Entry, err
 		if err := os.MkdirAll(d, 0o755); err != nil {
 			return Entry{}, err
 		}
+		chownDesktopUser(d) // GUI（桌面用户）需写配置/数据
 	}
 	r, err := m.loadRegistry()
 	if err != nil {

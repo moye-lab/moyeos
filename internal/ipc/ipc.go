@@ -21,6 +21,15 @@ const (
 	MethodListApps       = "list_apps"
 	MethodInstallApp     = "install_app"   // 参数仅 bundle_id（限 /usr/share/moyeos/bundles）
 	MethodUninstallApp   = "uninstall_app" // 参数 id + purge
+	// Phase 4/5
+	MethodGetDevices     = "get_devices"     // DHCP 租约 + ARP/邻居表
+	MethodGetFirewall    = "get_firewall"    // nft list table inet moyeos（固定 argv）
+	MethodDiagnose       = "diagnose"        // ping|dns|traceroute，目标严格校验
+	MethodServiceControl = "service_control" // 仅 moyeos-app-* 与白名单系统单元
+	MethodWGList         = "wg_list"
+	MethodWGCreate       = "wg_create"  // 生成密钥对并写 /etc/wireguard/<name>.conf
+	MethodWGControl      = "wg_control" // up|down（wg-quick 固定 argv）
+	MethodWGDelete       = "wg_delete"
 )
 
 var Allowlist = map[string]bool{
@@ -29,6 +38,9 @@ var Allowlist = map[string]bool{
 	MethodApplyConfig: true, MethodRollbackConfig: true,
 	MethodCompleteSetup: true,
 	MethodListApps:      true, MethodInstallApp: true, MethodUninstallApp: true,
+	MethodGetDevices: true, MethodGetFirewall: true, MethodDiagnose: true,
+	MethodServiceControl: true,
+	MethodWGList:         true, MethodWGCreate: true, MethodWGControl: true, MethodWGDelete: true,
 }
 
 type Request struct {
@@ -53,6 +65,7 @@ type Role string
 
 const (
 	RoleWAN    Role = "wan"
+	RoleWAN2   Role = "wan2" // 备用 WAN（多 WAN/故障切换，Phase 4 配置模型）
 	RoleLAN    Role = "lan"
 	RoleLocal  Role = "local" // 仅本机连接（如 Wi-Fi 上行给桌面用）
 	RoleUnused Role = "unused"
@@ -82,14 +95,76 @@ type DNSConfig struct {
 	Upstreams []string `json:"upstreams,omitempty"`
 }
 
+// PortForward 是 DNAT 端口转发规则（WAN 端口 -> LAN 主机端口）。
+type PortForward struct {
+	Name    string `json:"name"`
+	Proto   string `json:"proto"` // tcp | udp | tcpudp
+	WANPort int    `json:"wan_port"`
+	LANIP   string `json:"lan_ip"`
+	LANPort int    `json:"lan_port"`
+	Enabled bool   `json:"enabled"`
+}
+
+// FirewallRule 是基础自定义防火墙规则（nftables input/forward 链）。
+type FirewallRule struct {
+	Name      string `json:"name"`
+	Direction string `json:"direction"`        // input | forward
+	Action    string `json:"action"`           // accept | drop
+	Proto     string `json:"proto,omitempty"`  // tcp | udp | icmp | ""
+	SrcIP     string `json:"src_ip,omitempty"` // IP 或 CIDR
+	DstPort   int    `json:"dst_port,omitempty"`
+	Enabled   bool   `json:"enabled"`
+}
+
+// StaticRoute 是静态路由（经 LAN/WAN 接口下发到 networkd [Route]）。
+type StaticRoute struct {
+	Destination string `json:"destination"` // CIDR
+	Gateway     string `json:"gateway"`
+	Interface   string `json:"interface,omitempty"` // 归属接口名，空=LAN
+}
+
+// IPv6Config 是 LAN IPv6 基础（ULA 前缀 + dnsmasq RA/DHCPv6）。
+type IPv6Config struct {
+	Enabled   bool   `json:"enabled"`
+	LANPrefix string `json:"lan_prefix,omitempty"` // 如 fd00:50::/64，路由器取 ::1
+	RAEnabled bool   `json:"ra_enabled"`
+}
+
+// VLANConfig 是 802.1Q VLAN 子接口（networkd .netdev + .network）。
+type VLANConfig struct {
+	Parent  string `json:"parent"`
+	ID      int    `json:"id"`
+	Address string `json:"address,omitempty"` // CIDR，可空
+}
+
+// BridgeConfig 是网桥（networkd .netdev + 成员口 .network）。
+type BridgeConfig struct {
+	Name    string   `json:"name"`
+	Members []string `json:"members"`
+	Address string   `json:"address,omitempty"` // CIDR，可空
+}
+
+// FailoverConfig 是多 WAN 故障切换配置模型（备用 WAN 高 RouteMetric）。
+type FailoverConfig struct {
+	Enabled     bool   `json:"enabled"`
+	CheckTarget string `json:"check_target,omitempty"` // 健康探测目标 IP
+}
+
 // Config 是 netd 的统一配置模型。Phase 3 起 apply 真实下发 networkd/dnsmasq/nftables。
 type Config struct {
-	Version    int               `json:"version"`
-	Interfaces []InterfaceConfig `json:"interfaces"`
-	DHCP       DHCPConfig        `json:"dhcp"`
-	DNS        DNSConfig         `json:"dns"`
-	NAT        bool              `json:"nat_enabled"`
-	Firewall   bool              `json:"firewall_enabled"`
+	Version       int               `json:"version"`
+	Interfaces    []InterfaceConfig `json:"interfaces"`
+	DHCP          DHCPConfig        `json:"dhcp"`
+	DNS           DNSConfig         `json:"dns"`
+	NAT           bool              `json:"nat_enabled"`
+	Firewall      bool              `json:"firewall_enabled"`
+	PortForwards  []PortForward     `json:"port_forwards,omitempty"`
+	FirewallRules []FirewallRule    `json:"firewall_rules,omitempty"`
+	StaticRoutes  []StaticRoute     `json:"static_routes,omitempty"`
+	IPv6          IPv6Config        `json:"ipv6"`
+	VLANs         []VLANConfig      `json:"vlans,omitempty"`
+	Bridges       []BridgeConfig    `json:"bridges,omitempty"`
+	Failover      FailoverConfig    `json:"failover"`
 }
 
 func DefaultConfig() Config {
@@ -144,4 +219,57 @@ type CompleteSetupParams struct {
 type CompleteSetupResult struct {
 	SystemPasswordSet bool `json:"system_password_set"`
 	AutologinRemoved  bool `json:"autologin_removed"`
+}
+
+// ---- Phase 4/5 方法参数/结果 ----
+
+type Device struct {
+	IP       string `json:"ip"`
+	MAC      string `json:"mac"`
+	Hostname string `json:"hostname,omitempty"`
+	Source   string `json:"source"`            // dhcp-lease | arp
+	Expires  int64  `json:"expires,omitempty"` // 租约到期 unix 秒
+}
+
+type DiagnoseParams struct {
+	Kind   string `json:"kind"`   // ping | dns | traceroute
+	Target string `json:"target"` // IP 或主机名，严格校验
+}
+
+type DiagnoseResult struct {
+	Kind   string `json:"kind"`
+	Target string `json:"target"`
+	OK     bool   `json:"ok"`
+	Output string `json:"output"`
+}
+
+type ServiceControlParams struct {
+	Unit   string `json:"unit"`
+	Action string `json:"action"` // start | stop | restart | status
+}
+
+type ServiceControlResult struct {
+	Unit   string `json:"unit"`
+	Active bool   `json:"active"`
+	State  string `json:"state"`
+}
+
+type WGTunnel struct {
+	Name       string `json:"name"`
+	Address    string `json:"address,omitempty"`
+	ListenPort int    `json:"listen_port,omitempty"`
+	PublicKey  string `json:"public_key,omitempty"`
+	Active     bool   `json:"active"`
+	Show       string `json:"show,omitempty"`
+}
+
+type WGCreateParams struct {
+	Name       string `json:"name"`
+	Address    string `json:"address"` // CIDR，如 10.8.0.1/24
+	ListenPort int    `json:"listen_port,omitempty"`
+}
+
+type WGControlParams struct {
+	Name   string `json:"name"`
+	Action string `json:"action"` // up | down
 }

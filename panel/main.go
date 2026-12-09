@@ -23,7 +23,7 @@ import (
 
 const (
 	appName    = "MoyeOS"
-	appVersion = "0.4.0"
+	appVersion = "0.5.0"
 )
 
 //go:embed frontend/dist
@@ -310,6 +310,39 @@ func (s *server) appsUninstallHandler(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, res)
 }
 
+// ---- Phase 4: 设备/防火墙/诊断（鉴权后经 netd 白名单 IPC） ----
+
+func (s *server) devicesHandler(w http.ResponseWriter, r *http.Request) {
+	var res json.RawMessage
+	if err := s.netd.call(ipc.MethodGetDevices, nil, &res); err != nil {
+		writeError(w, http.StatusServiceUnavailable, "netd_unavailable", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
+func (s *server) firewallHandler(w http.ResponseWriter, r *http.Request) {
+	var res json.RawMessage
+	if err := s.netd.call(ipc.MethodGetFirewall, nil, &res); err != nil {
+		writeError(w, http.StatusServiceUnavailable, "netd_unavailable", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
+func (s *server) diagnoseHandler(w http.ResponseWriter, r *http.Request) {
+	var req ipc.DiagnoseParams
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	var res ipc.DiagnoseResult
+	if err := s.netd.call(ipc.MethodDiagnose, req, &res); err != nil {
+		writeError(w, http.StatusBadRequest, "diagnose_failed", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
 func (s *server) netdStatusHandler(w http.ResponseWriter, r *http.Request) {
 	var status ipc.Status
 	if err := s.netd.call(ipc.MethodGetStatus, nil, &status); err != nil {
@@ -366,6 +399,9 @@ func (s *server) newMux() http.Handler {
 	mux.HandleFunc("/api/v1/network/validate", methodOnly(http.MethodPost, s.requireAuth(s.networkValidateHandler)))
 	mux.HandleFunc("/api/v1/network/apply", methodOnly(http.MethodPost, s.requireAuth(s.networkApplyHandler)))
 	mux.HandleFunc("/api/v1/network/rollback", methodOnly(http.MethodPost, s.requireAuth(s.networkRollbackHandler)))
+	mux.HandleFunc("/api/v1/network/devices", onlyGET(s.requireAuth(s.devicesHandler)))
+	mux.HandleFunc("/api/v1/network/firewall", onlyGET(s.requireAuth(s.firewallHandler)))
+	mux.HandleFunc("/api/v1/network/diagnose", methodOnly(http.MethodPost, s.requireAuth(s.diagnoseHandler)))
 	mux.HandleFunc("/api/v1/apps", onlyGET(s.requireAuth(s.appsListHandler)))
 	mux.HandleFunc("/api/v1/apps/install", methodOnly(http.MethodPost, s.requireAuth(s.appsInstallHandler)))
 	mux.HandleFunc("/api/v1/apps/uninstall", methodOnly(http.MethodPost, s.requireAuth(s.appsUninstallHandler)))
