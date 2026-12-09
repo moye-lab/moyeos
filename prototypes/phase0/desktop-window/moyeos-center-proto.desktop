@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=MoyeOS Center (Phase 0 prototype)
+Comment=Independent desktop window prototype
+Exec=/usr/bin/python3 /opt/moyeos/prototypes/moyeos-center-proto.py
+Icon=network-workgroup
+Terminal=false
+Categories=Network;System;
+StartupWMClass=MoyeosCenterProto
