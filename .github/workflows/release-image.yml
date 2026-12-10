@@ -11,7 +11,7 @@ jobs:
     steps:
       - name: Download parts from Gitea and merge
         run: |
-          curl -fL -O "https://git.edge97.dpdns.org/sg/moyeos/releases/download/v1.0.0/MoyeOS-1.0.0-amd64.qcow2.part[00-20]"
+          curl -fL -O "https://git.edge97.dpdns.org/sg/moyeos/releases/download/v1.0.0/MoyeOS-1.0.0-amd64.qcow2.part[00-19]"
           cat MoyeOS-1.0.0-amd64.qcow2.part* > MoyeOS-1.0.0-amd64.qcow2
           echo "3b990760b37cda47f1a9bdcb31e458fa8f34c7ee33ba54183fad34a01ad2c5f8  MoyeOS-1.0.0-amd64.qcow2" | sha256sum -c -
       - name: Create release with whole image
