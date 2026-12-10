@@ -304,6 +304,10 @@ PYEOF
   install -m 0644 "$NETD_SERVICE" "$ROOTFS/etc/systemd/system/moyeos-netd.service"
   install -m 0644 "$BASE/deploy/moyeos-dnsmasq.service" "$ROOTFS/etc/systemd/system/moyeos-dnsmasq.service"
   install -m 0644 "$BASE/deploy/moyeos-nftables.service" "$ROOTFS/etc/systemd/system/moyeos-nftables.service"
+  # 桌面启动器预信任：autostart 在 moye 会话内写 gio metadata::trusted，
+  # 增量镜像/预装入口无构建期 metadata 时靠它兜底（幂等）。
+  install -m 0755 "$BASE/deploy/moyeos-trust-launchers" "$ROOTFS/usr/local/bin/moyeos-trust-launchers"
+  install -Dm 0644 "$BASE/deploy/moyeos-trust-launchers.desktop" "$ROOTFS/etc/xdg/autostart/moyeos-trust-launchers.desktop"
   # Phase 2 应用框架：bundle 目录 + Center 预装注册表
   mkdir -p "$ROOTFS/usr/share/moyeos/bundles/moyeos-hello" "$ROOTFS/usr/share/moyeos/bundles/moyeos-center" \
     "$ROOTFS/var/lib/moyeos/apps" "$ROOTFS/etc/moyeos/apps/moyeos-center" \

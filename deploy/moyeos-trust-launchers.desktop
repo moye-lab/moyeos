@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=MoyeOS Trust Launchers
+Comment=预信任 MoyeOS 桌面启动器
+Exec=/usr/local/bin/moyeos-trust-launchers
+Terminal=false
+X-GNOME-Autostart-enabled=true
+OnlyShowIn=XFCE;
