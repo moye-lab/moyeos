@@ -222,7 +222,7 @@ func TestGenerateFiles(t *testing.T) {
 	if !strings.Contains(files["etc/moyeos/dnsmasq.conf"], "server=223.5.5.5") {
 		t.Error("dnsmasq upstream missing")
 	}
-	if !strings.Contains(files["etc/moyeos/nftables.conf"], `iifname "eth1" oifname "eth0" accept`) {
+	if !strings.Contains(files["etc/moyeos/nftables.conf"], `iifname "eth1" oifname "eth0" counter accept`) {
 		t.Error("nft forward rule missing")
 	}
 }

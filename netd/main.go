@@ -28,7 +28,7 @@ import (
 	"moyeos/internal/ipc"
 )
 
-const version = "1.0.0"
+const version = "1.0.1"
 
 type server struct {
 	store        *configStore

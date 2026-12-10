@@ -298,9 +298,9 @@ func generateFiles(cfg ipc.Config) map[string]string {
 			// （PMTU/不可达，丢了会黑洞）+ MLD。RA 本身是路由器
 			// output（无 output 链，默认 accept），不在 input。
 			fmt.Fprintf(&b, "\tchain input {\n\t\ttype filter hook input priority 0; policy drop;\n\t\tiifname \"lo\" accept\n\t\tct state established,related accept\n\t\tiifname \"%s\" accept\n\t\ticmp type echo-request accept\n\t\ticmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem, echo-request, echo-reply, mld-listener-query, mld-listener-report, mld-listener-done, mld2-listener-report, nd-router-solicit, nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert } accept\n%s\t}\n", lan.Name, custom("input"))
-			fmt.Fprintf(&b, "\tchain forward {\n\t\ttype filter hook forward priority 0; policy drop;\n\t\tct state established,related accept\n\t\ticmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem, echo-request, echo-reply } accept\n\t\tiifname \"%s\" oifname \"%s\" accept\n", lan.Name, wan.Name)
+			fmt.Fprintf(&b, "\tchain forward {\n\t\ttype filter hook forward priority 0; policy drop;\n\t\tct state established,related accept\n\t\ticmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem, echo-request, echo-reply } accept\n\t\tiifname \"%s\" oifname \"%s\" counter accept\n", lan.Name, wan.Name)
 			if wan2 != nil {
-				fmt.Fprintf(&b, "\t\tiifname \"%s\" oifname \"%s\" accept\n", lan.Name, wan2.Name)
+				fmt.Fprintf(&b, "\t\tiifname \"%s\" oifname \"%s\" counter accept\n", lan.Name, wan2.Name)
 			}
 			// 端口转发回程/入站转发放行（DNAT 后目的为 LAN 主机）。
 			for _, pf := range cfg.PortForwards {
@@ -344,9 +344,9 @@ func generateFiles(cfg ipc.Config) map[string]string {
 			b.WriteString("\t}\n")
 		}
 		if cfg.NAT {
-			fmt.Fprintf(&b, "\tchain postrouting {\n\t\ttype nat hook postrouting priority 100; policy accept;\n\t\toifname \"%s\" masquerade\n", wan.Name)
+			fmt.Fprintf(&b, "\tchain postrouting {\n\t\ttype nat hook postrouting priority 100; policy accept;\n\t\toifname \"%s\" counter masquerade\n", wan.Name)
 			if wan2 != nil {
-				fmt.Fprintf(&b, "\t\toifname \"%s\" masquerade\n", wan2.Name)
+				fmt.Fprintf(&b, "\t\toifname \"%s\" counter masquerade\n", wan2.Name)
 			}
 			b.WriteString("\t}\n")
 		}

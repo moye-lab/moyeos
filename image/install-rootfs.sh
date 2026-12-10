@@ -182,11 +182,11 @@ set default=0
 insmod part_gpt
 insmod ext2
 search --no-floppy --fs-uuid --set=root $ROOT_UUID
-menuentry "MoyeOS 1.0.0" {
+menuentry "MoyeOS 1.0.1" {
     linux /vmlinuz root=UUID=$ROOT_UUID ro quiet console=tty0 console=ttyS0,115200
     initrd /initrd.img
 }
-menuentry "MoyeOS 1.0.0 (recovery)" {
+menuentry "MoyeOS 1.0.1 (recovery)" {
     linux /vmlinuz root=UUID=$ROOT_UUID ro single console=tty0 console=ttyS0,115200
     initrd /initrd.img
 }
