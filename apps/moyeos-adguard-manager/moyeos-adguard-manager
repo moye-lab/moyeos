@@ -1,0 +1,284 @@
+#!/usr/bin/env python3
+"""AdGuard Manager — MoyeOS Phase 5 管理应用。
+
+无参数：独立 GTK3 窗口（状态、配置查看、启用/停用）。
+--daemon：默认禁用——$MOYEOS_APP_CONFIG/enabled 标志文件不存在时仅空转
+心跳，不启动 AdGuard、不触碰 DNS 53；标志存在且核心
+/usr/local/bin/AdGuardHome 存在时 exec 之（DNS 用 5353、Web 仅本机）。
+--selftest：无显示自检，打印 ok 退出 0。
+
+警告：接管 53 端口会与 moyeos-dnsmasq 的 DHCP/DNS 冲突，本应用默认
+使用 5353 且绝不自动接管 53。
+"""
+import json
+import os
+import socket
+import sys
+import time
+import urllib.error
+import urllib.request
+
+APP_ID = "moyeos-adguard-manager"
+UNIT = "moyeos-app-" + APP_ID
+CORE = os.environ.get("MOYEOS_ADGUARD_BIN", "/usr/local/bin/AdGuardHome")
+NETD_SOCK = os.environ.get("MOYEOS_NETD_SOCK", "/run/moyeos/netd.sock")
+WEB = "http://127.0.0.1:3000"
+
+# 最小配置：DNS 5353（避开 dnsmasq 的 53）、Web 仅本机、上游 223.5.5.5。
+# 注意：未经真实 AdGuardHome 核心验证（核心由镜像注入），首次启用后
+# 应在 Web 界面核对；users 为空时 AdGuardHome 可能要求走初始设置流程。
+DEFAULT_CONFIG = """\
+# MoyeOS AdGuard Manager 最小默认配置（DNS 5353，不接管 53）
+http:
+  address: 127.0.0.1:3000
+  session_ttl: 720h
+users: []
+dns:
+  bind_hosts:
+    - 127.0.0.1
+  port: 5353
+  upstream_dns:
+    - 223.5.5.5
+  bootstrap_dns:
+    - 223.5.5.5
+  protection_enabled: true
+  filtering_enabled: true
+filters: []
+"""
+
+
+def config_dir():
+    return os.environ.get("MOYEOS_APP_CONFIG", "/etc/moyeos/apps/" + APP_ID)
+
+
+def data_dir():
+    return os.environ.get("MOYEOS_APP_DATA", "/var/lib/moyeos/apps/" + APP_ID)
+
+
+def log_dir():
+    return os.environ.get("MOYEOS_APP_LOG", "/var/log/moyeos/apps/" + APP_ID)
+
+
+def config_path():
+    return os.path.join(config_dir(), "AdGuardHome.yaml")
+
+
+def enabled_flag():
+    return os.path.join(config_dir(), "enabled")
+
+
+def is_enabled():
+    return os.path.exists(enabled_flag())
+
+
+def core_present():
+    return os.path.isfile(CORE) and os.access(CORE, os.X_OK)
+
+
+def ensure_config():
+    os.makedirs(config_dir(), exist_ok=True)
+    if not os.path.exists(config_path()):
+        with open(config_path(), "w", encoding="utf-8") as f:
+            f.write(DEFAULT_CONFIG)
+        return True
+    return False
+
+
+# --- netd IPC 客户端（单文件包内复制的共享片段） ---
+def netd_call(method, params=None, timeout=5):
+    """返回 (True, result) 或 (False, 错误说明字符串)。"""
+    req = json.dumps({"method": method, "params": params or {}}) + "\n"
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+            s.settimeout(timeout)
+            s.connect(NETD_SOCK)
+            s.sendall(req.encode("utf-8"))
+            buf = b""
+            while b"\n" not in buf:
+                chunk = s.recv(65536)
+                if not chunk:
+                    break
+                buf += chunk
+    except PermissionError:
+        return False, f"netd socket 权限不足（{NETD_SOCK}，需属组 moyeos）"
+    except FileNotFoundError:
+        return False, f"netd socket 不存在（{NETD_SOCK}），netd 可能未运行"
+    except OSError as e:
+        return False, f"netd IPC 失败：{e}"
+    try:
+        resp = json.loads(buf.decode("utf-8").strip())
+    except (ValueError, UnicodeDecodeError) as e:
+        return False, f"netd 响应无法解析：{e}（原文 {buf[:200]!r}）"
+    if resp.get("ok"):
+        return True, resp.get("result")
+    err = resp.get("error") or {}
+    return False, f"netd 返回错误 {err.get('code', '?')}：{err.get('message', resp)}"
+
+
+def service_control(action):
+    return netd_call("service_control", {"unit": UNIT, "action": action})
+
+
+def daemon():
+    for d in (config_dir(), data_dir(), log_dir()):
+        os.makedirs(d, exist_ok=True)
+    hb = os.path.join(log_dir(), "heartbeat.log")
+    while True:
+        if is_enabled() and core_present():
+            created = ensure_config()
+            with open(hb, "a", encoding="utf-8") as f:
+                f.write(time.strftime(
+                    f"%Y-%m-%dT%H:%M:%S exec {CORE} -c {config_path()} "
+                    f"-w {data_dir()} (default config created={created})\n"))
+                f.flush()
+            try:
+                os.execv(CORE, [CORE, "-c", config_path(), "-w", data_dir(),
+                                "--no-check-update"])
+            except OSError as e:
+                with open(hb, "a", encoding="utf-8") as f:
+                    f.write(f"exec AdGuardHome 失败：{e}，空转等待\n")
+        else:
+            if not is_enabled():
+                reason = "未启用（enabled 标志不存在），不启动 AdGuard、不触碰 DNS 53"
+            else:
+                reason = f"已启用但核心缺失（{CORE} 不存在或不可执行），空转等待"
+            with open(hb, "a", encoding="utf-8") as f:
+                f.write(time.strftime(f"%Y-%m-%dT%H:%M:%S {reason}\n"))
+            status = {"app": APP_ID, "core": CORE,
+                      "core_present": core_present(),
+                      "enabled": is_enabled(),
+                      "time": time.strftime("%Y-%m-%dT%H:%M:%S")}
+            with open(os.path.join(data_dir(), "status.json"), "w",
+                      encoding="utf-8") as f:
+                json.dump(status, f, ensure_ascii=False)
+        time.sleep(5)
+
+
+def selftest():
+    for needle in ("port: 5353", "127.0.0.1:3000", "223.5.5.5"):
+        assert needle in DEFAULT_CONFIG, needle
+    assert "port: 53\n" not in DEFAULT_CONFIG
+    print(f"{APP_ID} selftest ok (core_present={core_present()} "
+          f"enabled={is_enabled()})")
+    return 0
+
+
+def window():
+    try:
+        import gi
+        gi.require_version("Gtk", "3.0")
+        from gi.repository import Gtk
+    except Exception as e:  # noqa: BLE001
+        print(f"{APP_ID}: Gtk unavailable: {e}", file=sys.stderr)
+        return 2
+
+    win = Gtk.Window(title="AdGuard Manager")
+    win.set_default_size(760, 560)
+    win.connect("destroy", Gtk.main_quit)
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+    box.set_border_width(8)
+    win.add(box)
+
+    warn = Gtk.Label(label="⚠ 默认禁用；启用后 DNS 用 5353、Web 仅本机 3000。"
+                           "接管 53 会与 moyeos-dnsmasq 的 DHCP/DNS 冲突，"
+                           "需先停 dnsmasq，本应用不会自动接管 53。")
+    warn.set_xalign(0)
+    warn.set_line_wrap(True)
+    box.pack_start(warn, False, False, 0)
+
+    text = Gtk.TextView()
+    text.set_editable(False)
+    text.set_monospace(True)
+    tscroll = Gtk.ScrolledWindow()
+    box.pack_start(tscroll, True, True, 0)
+    tscroll.add(text)
+
+    def show(msg):
+        text.get_buffer().set_text(msg)
+
+    def refresh(_btn=None):
+        lines = [
+            f"核心：{CORE}（{'存在' if core_present() else '缺失！启用后也无法启动'}）",
+            f"启用标志：{enabled_flag()}"
+            f"（{'已启用' if is_enabled() else '未启用，daemon 空转、不触碰 DNS 53'}）",
+            f"配置：{config_path()}"
+            f"（{'存在' if os.path.exists(config_path()) else '不存在，首次启用时生成最小配置'}）",
+        ]
+        ok, res = service_control("status")
+        lines.append(f"服务 {UNIT}：" + (json.dumps(res, ensure_ascii=False)
+                                        if ok else f"查询失败：{res}"))
+        try:
+            with urllib.request.urlopen(WEB + "/control/status",
+                                        timeout=3) as r:
+                body = r.read(500).decode("utf-8", "replace")
+            lines.append(f"Web {WEB} /control/status HTTP {r.status}：{body}")
+        except urllib.error.HTTPError as e:
+            lines.append(f"Web {WEB} /control/status HTTP {e.code}"
+                         "（可能需登录或走初始设置）")
+        except (urllib.error.URLError, OSError) as e:
+            lines.append(f"Web {WEB} 不可达：{e}（AdGuard 未运行属正常）")
+        show("\n".join(lines))
+
+    def set_enabled(on):
+        def handler(_btn):
+            try:
+                os.makedirs(config_dir(), exist_ok=True)
+                if on:
+                    with open(enabled_flag(), "w", encoding="utf-8") as f:
+                        f.write(time.strftime("enabled %Y-%m-%dT%H:%M:%S\n"))
+                elif os.path.exists(enabled_flag()):
+                    os.remove(enabled_flag())
+            except OSError as e:
+                show(f"{'启用' if on else '停用'}失败：写标志文件出错：{e}\n"
+                     f"（配置目录 {config_dir()} 可能需 root 权限写入）")
+                return
+            ok, res = service_control("restart")
+            if ok:
+                show(f"已{'启用' if on else '停用'}并重启服务："
+                     f"{json.dumps(res, ensure_ascii=False)}\n"
+                     + (f"Web 界面：{WEB}（仅本机）" if on else
+                        "daemon 将回到空转，不触碰 DNS 53。"))
+                refresh()
+            else:
+                show(f"标志已{'写入' if on else '移除'}，但重启服务失败：{res}\n"
+                     "标志将在服务下次启动时生效。")
+        return handler
+
+    def view_config(_btn):
+        try:
+            with open(config_path(), encoding="utf-8") as f:
+                content = f.read()
+        except OSError as e:
+            show(f"读取配置失败：{e}")
+            return
+        # 突出 upstream / filter 相关行，其余原文附后
+        focus = [ln for ln in content.splitlines()
+                 if any(k in ln for k in ("upstream", "bootstrap", "filter",
+                                          "port:", "address:", "223."))]
+        show(f"=== {config_path()}（上游/过滤相关行）===\n"
+             + ("\n".join(focus) if focus else "（未找到相关行）")
+             + f"\n\n=== 全文 ===\n{content}")
+
+    buttons = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+    for label, handler in (("刷新", refresh),
+                           ("启用", set_enabled(True)),
+                           ("停用", set_enabled(False)),
+                           ("查看配置", view_config)):
+        btn = Gtk.Button(label=label)
+        btn.connect("clicked", handler)
+        buttons.pack_start(btn, False, False, 0)
+    box.pack_start(buttons, False, False, 0)
+
+    win.show_all()
+    refresh()
+    Gtk.main()
+    return 0
+
+
+if __name__ == "__main__":
+    if "--daemon" in sys.argv:
+        daemon()
+    elif "--selftest" in sys.argv:
+        sys.exit(selftest())
+    else:
+        sys.exit(window())

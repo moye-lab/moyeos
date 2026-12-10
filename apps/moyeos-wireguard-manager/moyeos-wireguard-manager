@@ -1,0 +1,274 @@
+#!/usr/bin/env python3
+"""WireGuard Manager — MoyeOS Phase 5 管理应用。
+
+无参数：独立 GTK3 窗口，隧道增删启停全部经 netd IPC（root 执行）：
+wg_list / wg_create / wg_control / wg_delete。密钥对由 netd 生成并写
+/etc/wireguard/<name>.conf。
+--daemon：空转心跳（隧道由 netd 管理，daemon 不直接操作 wg）。
+--selftest：无显示自检，打印 ok 退出 0。
+
+默认不改变系统默认路由（AllowedIPs 仅隧道网段，netd 侧保证）。
+"""
+import json
+import os
+import re
+import socket
+import sys
+import time
+
+APP_ID = "moyeos-wireguard-manager"
+NETD_SOCK = os.environ.get("MOYEOS_NETD_SOCK", "/run/moyeos/netd.sock")
+NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,15}$")
+
+
+def data_dir():
+    return os.environ.get("MOYEOS_APP_DATA", "/var/lib/moyeos/apps/" + APP_ID)
+
+
+def log_dir():
+    return os.environ.get("MOYEOS_APP_LOG", "/var/log/moyeos/apps/" + APP_ID)
+
+
+# --- netd IPC 客户端（单文件包内复制的共享片段） ---
+def netd_call(method, params=None, timeout=10):
+    """返回 (True, result) 或 (False, 错误说明字符串)。"""
+    req = json.dumps({"method": method, "params": params or {}}) + "\n"
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+            s.settimeout(timeout)
+            s.connect(NETD_SOCK)
+            s.sendall(req.encode("utf-8"))
+            buf = b""
+            while b"\n" not in buf:
+                chunk = s.recv(65536)
+                if not chunk:
+                    break
+                buf += chunk
+    except PermissionError:
+        return False, f"netd socket 权限不足（{NETD_SOCK}，需属组 moyeos）"
+    except FileNotFoundError:
+        return False, f"netd socket 不存在（{NETD_SOCK}），netd 可能未运行"
+    except OSError as e:
+        return False, f"netd IPC 失败：{e}"
+    try:
+        resp = json.loads(buf.decode("utf-8").strip())
+    except (ValueError, UnicodeDecodeError) as e:
+        return False, f"netd 响应无法解析：{e}（原文 {buf[:200]!r}）"
+    if resp.get("ok"):
+        return True, resp.get("result")
+    err = resp.get("error") or {}
+    return False, f"netd 返回错误 {err.get('code', '?')}：{err.get('message', resp)}"
+
+
+def extract_tunnels(result):
+    """兼容 wg_list 结果为列表或 {tunnels:[...]} 两种形态。"""
+    if isinstance(result, list):
+        return result, None
+    if isinstance(result, dict):
+        for key in ("tunnels", "items", "interfaces"):
+            if isinstance(result.get(key), list):
+                return result[key], result.get("show") or result.get("output")
+    return [], None
+
+
+def daemon():
+    for d in (data_dir(), log_dir()):
+        os.makedirs(d, exist_ok=True)
+    hb = os.path.join(log_dir(), "heartbeat.log")
+    while True:
+        status = {"app": APP_ID, "managed_by": "netd",
+                  "time": time.strftime("%Y-%m-%dT%H:%M:%S")}
+        with open(os.path.join(data_dir(), "status.json"), "w",
+                  encoding="utf-8") as f:
+            json.dump(status, f, ensure_ascii=False)
+        with open(hb, "a", encoding="utf-8") as f:
+            f.write(time.strftime(
+                "%Y-%m-%dT%H:%M:%S wireguard-manager daemon alive "
+                "(tunnels managed via netd IPC)\n"))
+        time.sleep(10)
+
+
+def selftest():
+    assert NAME_RE.match("wg0") and NAME_RE.match("home-vpn_1")
+    assert not NAME_RE.match("bad name!") and not NAME_RE.match("x" * 16)
+    tunnels, _ = extract_tunnels({"tunnels": [{"name": "wg0"}]})
+    assert tunnels[0]["name"] == "wg0"
+    print(f"{APP_ID} selftest ok")
+    return 0
+
+
+def window():
+    try:
+        import gi
+        gi.require_version("Gtk", "3.0")
+        from gi.repository import Gtk
+    except Exception as e:  # noqa: BLE001
+        print(f"{APP_ID}: Gtk unavailable: {e}", file=sys.stderr)
+        return 2
+
+    win = Gtk.Window(title="WireGuard Manager")
+    win.set_default_size(820, 600)
+    win.connect("destroy", Gtk.main_quit)
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+    box.set_border_width(8)
+    win.add(box)
+
+    note = Gtk.Label(label="隧道由 netd（root）管理，密钥对由 netd 生成；"
+                           "默认不改变系统默认路由。")
+    note.set_xalign(0)
+    box.pack_start(note, False, False, 0)
+
+    store = Gtk.ListStore(str, str, str, str)  # 名称, 地址, 状态, 公钥
+    tree = Gtk.TreeView(model=store)
+    for i, title in enumerate(("隧道名", "地址", "状态", "公钥")):
+        col = Gtk.TreeViewColumn(title, Gtk.CellRendererText(), text=i)
+        col.set_resizable(True)
+        tree.append_column(col)
+    scroll = Gtk.ScrolledWindow()
+    scroll.set_min_content_height(200)
+    scroll.add(tree)
+    box.pack_start(scroll, True, True, 0)
+
+    # 创建表单
+    form = Gtk.Grid(column_spacing=6, row_spacing=6)
+    entries = {}
+    for row, (key, label, placeholder) in enumerate((
+            ("name", "隧道名", "如 wg0（字母数字 - _，≤15 字符）"),
+            ("address", "隧道地址", "如 10.8.0.1/24"),
+            ("listen_port", "监听端口", "如 51820（可留空由 netd 决定）"))):
+        form.attach(Gtk.Label(label=label), 0, row, 1, 1)
+        entry = Gtk.Entry()
+        entry.set_placeholder_text(placeholder)
+        entry.set_hexpand(True)
+        entries[key] = entry
+        form.attach(entry, 1, row, 1, 1)
+    box.pack_start(form, False, False, 0)
+
+    text = Gtk.TextView()
+    text.set_editable(False)
+    text.set_monospace(True)
+    tscroll = Gtk.ScrolledWindow()
+    tscroll.set_min_content_height(160)
+    tscroll.add(text)
+    box.pack_start(tscroll, True, True, 0)
+
+    def show(msg):
+        text.get_buffer().set_text(msg)
+
+    def refresh(_btn=None):
+        store.clear()
+        ok, res = netd_call("wg_list", {})
+        if not ok:
+            show(f"查询隧道失败：{res}")
+            return
+        tunnels, show_out = extract_tunnels(res)
+        for t in tunnels:
+            if not isinstance(t, dict):
+                continue
+            active = t.get("active")
+            state = ("运行中" if active else "已停止") \
+                if isinstance(active, bool) else str(t.get("state", "未知"))
+            store.append([str(t.get("name", "")), str(t.get("address", "")),
+                          state, str(t.get("public_key", ""))])
+        lines = [f"共 {len(tunnels)} 条隧道。"]
+        if show_out:
+            lines.append(f"=== wg show ===\n{show_out}")
+        show("\n".join(lines))
+
+    def selected_name():
+        model, it = tree.get_selection().get_selected()
+        if it is None:
+            show("请先选中一条隧道。")
+            return None
+        return model[it][0]
+
+    def create(_btn):
+        name = entries["name"].get_text().strip()
+        address = entries["address"].get_text().strip()
+        port_text = entries["listen_port"].get_text().strip()
+        if not NAME_RE.match(name):
+            show("隧道名不合法：仅字母、数字、-、_，长度 1–15。")
+            return
+        if "/" not in address:
+            show("隧道地址须带前缀长度，如 10.8.0.1/24。")
+            return
+        params = {"name": name, "address": address}
+        if port_text:
+            try:
+                port = int(port_text)
+            except ValueError:
+                show("监听端口须为数字。")
+                return
+            if not 1 <= port <= 65535:
+                show("监听端口须在 1–65535。")
+                return
+            params["listen_port"] = port
+        ok, res = netd_call("wg_create", params)
+        if not ok:
+            show(f"创建隧道 {name} 失败：{res}")
+            return
+        show(f"已创建隧道 {name}：{json.dumps(res, ensure_ascii=False)}\n"
+             "默认不改变系统默认路由；点「启动」拉起隧道。")
+        refresh()
+
+    def control(action):
+        def handler(_btn):
+            name = selected_name()
+            if not name:
+                return
+            ok, res = netd_call("wg_control", {"name": name, "action": action})
+            if not ok:
+                show(f"{action} 隧道 {name} 失败：{res}")
+                return
+            msg = f"隧道 {name} {action} 完成：{json.dumps(res, ensure_ascii=False)}"
+            if isinstance(res, dict) and (res.get("show") or res.get("output")):
+                msg += f"\n=== wg show ===\n{res.get('show') or res.get('output')}"
+            show(msg)
+            refresh()
+        return handler
+
+    def delete(_btn):
+        name = selected_name()
+        if not name:
+            return
+        dlg = Gtk.MessageDialog(parent=win, modal=True,
+                                message_type=Gtk.MessageType.WARNING,
+                                buttons=Gtk.ButtonsType.OK_CANCEL,
+                                text=f"确定删除隧道 {name}？\n"
+                                     "netd 将删除 /etc/wireguard/"
+                                     f"{name}.conf（含私钥），不可恢复。")
+        resp = dlg.run()
+        dlg.destroy()
+        if resp != Gtk.ResponseType.OK:
+            return
+        ok, res = netd_call("wg_delete", {"name": name})
+        if not ok:
+            show(f"删除隧道 {name} 失败：{res}")
+            return
+        show(f"已删除隧道 {name}：{json.dumps(res, ensure_ascii=False)}")
+        refresh()
+
+    buttons = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+    for label, handler in (("刷新", refresh),
+                           ("创建隧道", create),
+                           ("启动", control("up")),
+                           ("停止", control("down")),
+                           ("删除", delete)):
+        btn = Gtk.Button(label=label)
+        btn.connect("clicked", handler)
+        buttons.pack_start(btn, False, False, 0)
+    box.pack_start(buttons, False, False, 0)
+
+    win.show_all()
+    refresh()
+    Gtk.main()
+    return 0
+
+
+if __name__ == "__main__":
+    if "--daemon" in sys.argv:
+        daemon()
+    elif "--selftest" in sys.argv:
+        sys.exit(selftest())
+    else:
+        sys.exit(window())

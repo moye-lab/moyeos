@@ -1,0 +1,24 @@
+[Unit]
+Description=MoyeOS network core daemon (netd)
+After=local-fs.target
+Before=moyeos-panel.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/moyeos-netd
+# root: 网络配置下发（networkd/dnsmasq/nftables）、应用生命周期、
+# 首次初始化设系统密码。IPC 仅白名单方法，无任意命令接口。
+# 因此不能用 ProtectSystem/ProtectHome 锁死其管理路径。
+User=root
+Group=moyeos
+RuntimeDirectory=moyeos
+RuntimeDirectoryMode=0755
+StateDirectory=moyeos-netd
+StateDirectoryMode=0700
+ConfigurationDirectory=moyeos
+Restart=on-failure
+RestartSec=3
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

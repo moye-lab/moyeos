@@ -13,13 +13,16 @@
 # uids (the sandbox workspace mount does not), hence /root by default.
 set -euo pipefail
 
-VERSION="0.2.0"
-BASE="$(cd "$(dirname "$0")" && pwd)"
-WORK="${MOYEOS_WORK:-/root/moyeos-disk-build}"
+VERSION="${MOYEOS_VERSION:-1.0.0}"
+BASE="$(cd "$(dirname "$0")/.." && pwd)"
+WORK="${MOYEOS_WORK:-/root/moyeos-disk-build-phase23}"
 ROOTFS="$WORK/rootfs"
 RAW="$BASE/disk-build/MoyeOS-$VERSION-amd64.raw"
-OUT="$BASE/dist/MoyeOS-$VERSION-amd64.qcow2"
+OUT="${MOYEOS_OUT:-$BASE/dist/MoyeOS-$VERSION-amd64.qcow2}"
 PANEL="$BASE/dist/moyeos-panel"
+CENTER="$BASE/center/src-tauri/target/release/moyeos-center"
+NETD="$BASE/dist/moyeos-netd"
+NETD_SERVICE="$BASE/deploy/moyeos-netd.service"
 SERVICE="$BASE/deploy/moyeos-panel.service"
 MIRROR="https://mirrors.ustc.edu.cn/debian"
 SECURITY_MIRROR="https://mirrors.ustc.edu.cn/debian-security"
@@ -35,6 +38,9 @@ die() { echo "[moyeos] ERROR: $*" >&2; exit 1; }
 [ "$(id -u)" = "0" ] || die "must run as root"
 [ -f "$PANEL" ] || die "panel binary missing: $PANEL"
 [ -f "$SERVICE" ] || die "panel service missing: $SERVICE"
+[ -f "$NETD" ] || die "netd binary missing: $NETD"
+[ -f "$CENTER" ] || die "center binary missing: $CENTER"
+[ -f "$NETD_SERVICE" ] || die "netd service missing: $NETD_SERVICE"
 for t in debootstrap qemu-img sfdisk mkfs.ext4 mkfs.vfat mcopy python3; do
   command -v "$t" >/dev/null || die "missing host tool: $t"
 done
@@ -204,7 +210,8 @@ PYEOF
   apt_stage "xfce desktop" task-xfce-desktop
   apt_stage "apps" \
     firefox-esr fcitx5 fcitx5-chinese-addons fonts-noto-cjk \
-    docker.io docker-compose xrdp
+    docker.io docker-compose xrdp \
+    libwebkit2gtk-4.1-0 dnsmasq nftables wireguard-tools traceroute
 
   log "locale + user + services"
   chroot "$ROOTFS" bash -c '
@@ -213,9 +220,16 @@ PYEOF
     locale-gen zh_CN.UTF-8 en_US.UTF-8
     update-locale LANG=zh_CN.UTF-8
     id moye >/dev/null 2>&1 || useradd -m -s /bin/bash moye
-    echo "moye:moyeos" | chpasswd
-    usermod -aG sudo,docker,ssl-cert moye
+    # Phase 1: no public default password. moye password stays locked
+    # until first-boot setup in MoyeOS Center (via netd complete_setup).
+    # docker group is granted only after setup (docker == root-equivalent,
+    # must not be available to the pre-setup autologin session).
+    usermod -aG sudo,ssl-cert moye
+    passwd -l moye
     passwd -l root
+    getent group moyeos >/dev/null || groupadd --system moyeos
+    id moyeos-panel >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin -g moyeos moyeos-panel
+    usermod -aG moyeos moyeos-panel
     systemctl enable NetworkManager ssh docker xrdp lightdm systemd-timesyncd || true
     systemctl set-default graphical.target
   '
@@ -223,14 +237,86 @@ PYEOF
   log "installing MoyeOS panel + first-boot units"
   install -m 0755 "$PANEL" "$ROOTFS/usr/local/bin/moyeos-panel"
   install -m 0644 "$SERVICE" "$ROOTFS/etc/systemd/system/moyeos-panel.service"
+  install -m 0755 "$NETD" "$ROOTFS/usr/local/sbin/moyeos-netd"
+  install -m 0755 "$CENTER" "$ROOTFS/usr/local/bin/moyeos-center"
+  install -Dm 0644 "$BASE/center/src-tauri/icons/icon.png" "$ROOTFS/usr/share/icons/hicolor/512x512/apps/moyeos-center.png"
+  chroot "$ROOTFS" systemctl disable dnsmasq || true
+  install -m 0644 "$NETD_SERVICE" "$ROOTFS/etc/systemd/system/moyeos-netd.service"
+  install -m 0644 "$BASE/deploy/moyeos-dnsmasq.service" "$ROOTFS/etc/systemd/system/moyeos-dnsmasq.service"
+  install -m 0644 "$BASE/deploy/moyeos-nftables.service" "$ROOTFS/etc/systemd/system/moyeos-nftables.service"
+  # Phase 2 应用框架：bundle 目录 + Center 预装注册表
+  mkdir -p "$ROOTFS/usr/share/moyeos/bundles/moyeos-hello" "$ROOTFS/usr/share/moyeos/bundles/moyeos-center" \
+    "$ROOTFS/var/lib/moyeos/apps" "$ROOTFS/etc/moyeos/apps/moyeos-center" \
+    "$ROOTFS/var/lib/moyeos/apps/moyeos-center" "$ROOTFS/var/log/moyeos/apps/moyeos-center"
+  install -m 0644 "$BASE/apps/moyeos-hello/manifest.json" "$ROOTFS/usr/share/moyeos/bundles/moyeos-hello/"
+  install -m 0755 "$BASE/apps/moyeos-hello/moyeos-hello" "$ROOTFS/usr/share/moyeos/bundles/moyeos-hello/"
+  install -m 0644 "$BASE/apps/moyeos-hello/icon.png" "$ROOTFS/usr/share/moyeos/bundles/moyeos-hello/"
+  install -m 0644 "$BASE/apps/moyeos-center/manifest.json" "$ROOTFS/usr/share/moyeos/bundles/moyeos-center/"
+  install -m 0644 "$BASE/apps/moyeos-center/icon.png" "$ROOTFS/usr/share/moyeos/bundles/moyeos-center/"
+  # Phase 5 Manager bundles + cores (cores fetched by builder into ../cores)
+  for a in moyeos-mihomo-manager moyeos-docker-manager moyeos-adguard-manager moyeos-wireguard-manager; do
+    mkdir -p "$ROOTFS/usr/share/moyeos/bundles/$a"
+    install -m 0644 "$BASE/apps/$a/manifest.json" "$ROOTFS/usr/share/moyeos/bundles/$a/"
+    install -m 0755 "$BASE/apps/$a/$a" "$ROOTFS/usr/share/moyeos/bundles/$a/"
+    install -m 0644 "$BASE/apps/$a/icon.png" "$ROOTFS/usr/share/moyeos/bundles/$a/"
+  done
+  mkdir -p "$ROOTFS/etc/wireguard"; chmod 700 "$ROOTFS/etc/wireguard"
+  [ -f "$BASE/../cores/mihomo" ] && install -m 0755 "$BASE/../cores/mihomo" "$ROOTFS/usr/local/bin/mihomo"
+  [ -f "$BASE/../cores/AdGuardHome" ] && install -m 0755 "$BASE/../cores/AdGuardHome" "$ROOTFS/usr/local/bin/AdGuardHome"
+  cat > "$ROOTFS/var/lib/moyeos/apps/registry.json" <<'REGEOF'
+{
+  "apps": [
+    {
+      "manifest": {
+        "id": "moyeos-center",
+        "name": "MoyeOS Center",
+        "version": "1.0.0",
+        "description": "MoyeOS 本地网络管理中心（独立窗口，预装）",
+        "icon": "icon.png",
+        "exec": "moyeos-center",
+        "permissions": ["desktop", "network-admin"],
+        "dependencies": []
+      },
+      "program_path": "/usr/local/bin/moyeos-center",
+      "installed_at": "image-build",
+      "preinstalled": true
+    }
+  ]
+}
+REGEOF
+  chmod 600 "$ROOTFS/var/lib/moyeos/apps/registry.json"
+  mkdir -p "$ROOTFS/etc/moyeos" "$ROOTFS/var/lib/moyeos" "$ROOTFS/var/lib/moyeos-netd/backups" "$ROOTFS/etc/lightdm/lightdm.conf.d"
+  cat > "$ROOTFS/etc/moyeos/netd.json" <<'JSONEOF'
+{
+  "version": 1,
+  "interfaces": [],
+  "dhcp": { "enabled": false, "lease_seconds": 86400 },
+  "dns": { "upstreams": [] },
+  "nat_enabled": true,
+  "firewall_enabled": true
+}
+JSONEOF
+  # First-boot only: desktop autologin so the user can reach MoyeOS Center
+  # setup without any password. netd complete_setup removes this file.
+  cat > "$ROOTFS/etc/lightdm/lightdm.conf.d/50-moyeos-autologin.conf" <<'LDEOF'
+[Seat:*]
+autologin-user=moye
+autologin-user-timeout=0
+LDEOF
+  chroot "$ROOTFS" bash -c '
+    chown moyeos-panel:moyeos /var/lib/moyeos
+    chmod 700 /var/lib/moyeos /var/lib/moyeos-netd
+    chown root:moyeos /etc/moyeos/netd.json
+    chmod 600 /etc/moyeos/netd.json
+  ' 
   mkdir -p "$ROOTFS/etc/skel/Desktop" "$ROOTFS/etc/profile.d" "$ROOTFS/home/moye/Desktop"
   cat > "$ROOTFS/etc/skel/Desktop/moyeos-panel.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application
-Name=MoyeOS 管理面板
-Comment=打开 MoyeOS 管理面板
-Exec=xdg-open http://127.0.0.1:8090
-Icon=applications-internet
+Name=MoyeOS Center
+Comment=MoyeOS 本地网络管理中心（独立窗口）
+Exec=/usr/local/bin/moyeos-center
+Icon=moyeos-center
 Terminal=false
 Categories=Network;
 EOF
@@ -242,6 +328,7 @@ export QT_IM_MODULE=fcitx
 export XMODIFIERS=@im=fcitx
 EOF
   cp "$ROOTFS/etc/skel/Desktop/moyeos-panel.desktop" "$ROOTFS/home/moye/Desktop/"
+  install -Dm 0644 "$ROOTFS/etc/skel/Desktop/moyeos-panel.desktop" "$ROOTFS/usr/share/applications/moyeos-center.desktop"
   cp "$ROOTFS/etc/skel/.xsession" "$ROOTFS/home/moye/.xsession"
   chroot "$ROOTFS" chown -R moye:moye /home/moye
 
@@ -286,7 +373,7 @@ RemainAfterExit=yes
 [Install]
 WantedBy=multi-user.target
 EOF
-  chroot "$ROOTFS" systemctl enable moyeos-panel moyeos-grow-root moyeos-ssh-hostkeys
+  chroot "$ROOTFS" systemctl enable moyeos-netd moyeos-panel moyeos-grow-root moyeos-ssh-hostkeys systemd-networkd moyeos-dnsmasq moyeos-nftables
 
   sed -i "s/^PRETTY_NAME=.*/PRETTY_NAME=\"MoyeOS $VERSION (based on Debian 13)\"/" "$ROOTFS/etc/os-release"
   cat > "$ROOTFS/etc/default/grub" <<'EOF'

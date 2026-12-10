@@ -1,0 +1,1 @@
+{"dependencies":[],"description":"mihomo 代理核心管理（默认仅本机、不接管流量/DNS）","exec":"moyeos-mihomo-manager","icon":"icon.png","id":"moyeos-mihomo-manager","name":"Mihomo Manager","permissions":["desktop","service","network-admin"],"service":{"args":["--daemon"],"exec":"moyeos-mihomo-manager"},"version":"1.0.0"}

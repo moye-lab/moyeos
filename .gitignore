@@ -1,0 +1,7 @@
+node_modules/
+panel/frontend/dist/
+dist/
+*.qcow2
+center/src-tauri/target/
+center/src-tauri/gen/
+disk-build/

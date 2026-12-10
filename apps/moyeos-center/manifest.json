@@ -1,0 +1,1 @@
+{"dependencies":[],"description":"MoyeOS 本地网络管理中心（独立窗口，预装）","exec":"moyeos-center","icon":"icon.png","id":"moyeos-center","name":"MoyeOS Center","permissions":["desktop","network-admin"],"version":"1.0.0"}

@@ -72,9 +72,11 @@ func TestParseNetDev(t *testing.T) {
 
 func doGet(t *testing.T, path string) (int, map[string]any) {
 	t.Helper()
+	srv, token := testServer(t)
 	req := httptest.NewRequest(http.MethodGet, path, nil)
+	req.AddCookie(&http.Cookie{Name: sessionCookie, Value: token})
 	rec := httptest.NewRecorder()
-	newMux().ServeHTTP(rec, req)
+	srv.newMux().ServeHTTP(rec, req)
 	var body map[string]any
 	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 		t.Fatalf("GET %s 返回非 JSON: %v, body=%s", path, err, rec.Body.String())
@@ -148,9 +150,10 @@ func TestAPIErrorShape(t *testing.T) {
 	}
 
 	// 非 GET -> 405 + 统一错误结构
+	srv, _ := testServer(t)
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/health", strings.NewReader("{}"))
 	rec := httptest.NewRecorder()
-	newMux().ServeHTTP(rec, req)
+	srv.newMux().ServeHTTP(rec, req)
 	if rec.Code != http.StatusMethodNotAllowed {
 		t.Errorf("POST health code = %d", rec.Code)
 	}
