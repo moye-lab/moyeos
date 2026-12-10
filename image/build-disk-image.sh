@@ -286,6 +286,11 @@ PYEOF
     usermod -aG moyeos moyeos-panel
     systemctl enable NetworkManager docker lightdm systemd-timesyncd || true
     systemctl disable ssh xrdp xrdp-sesman || true
+    # ssh.service 的 Alias=sshd.service 符号链接残留会使 is-enabled 仍报
+    # enabled（实测）；删别名与 wants 链接，Center 开启时 systemctl enable 重建。
+    rm -f /etc/systemd/system/sshd.service \
+          /etc/systemd/system/multi-user.target.wants/ssh.service \
+          /etc/systemd/system/sockets.target.wants/ssh.socket
     systemctl set-default graphical.target
   '
 
@@ -389,7 +394,7 @@ export XMODIFIERS=@im=fcitx
 EOF
   cp "$ROOTFS/etc/skel/Desktop/moyeos-panel.desktop" "$ROOTFS/home/moye/Desktop/"
   chmod 0755 "$ROOTFS/home/moye/Desktop/moyeos-panel.desktop"
-  chroot "$ROOTFS" runuser -u moye -- gio set /home/moye/Desktop/moyeos-panel.desktop metadata::trusted true || true
+  chroot "$ROOTFS" runuser -u moye -- dbus-run-session -- gio set /home/moye/Desktop/moyeos-panel.desktop metadata::trusted true || true
   sed 's/^Name=Center$/Name=MoyeOS Center/' "$ROOTFS/etc/skel/Desktop/moyeos-panel.desktop" > "$ROOTFS/usr/share/applications/moyeos-center.desktop"
   chmod 0644 "$ROOTFS/usr/share/applications/moyeos-center.desktop"
   cp "$ROOTFS/etc/skel/.xsession" "$ROOTFS/home/moye/.xsession"; chmod 0755 "$ROOTFS/etc/skel/.xsession" "$ROOTFS/home/moye/.xsession"

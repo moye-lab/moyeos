@@ -332,7 +332,9 @@ func (m *Manager) Install(bundleID string) (Entry, error) {
 			chownDesktopUser(p) // XFCE 桌面入口须属桌面用户才显示图标/可信
 			if m.Prefix == "" {
 				// 预信任启动器，避免 XFCE「未信任的程序启动器」弹窗
-				_ = exec.Command("runuser", "-u", "moye", "--", "gio", "set", p, "metadata::trusted", "true").Run()
+				// gio metadata 需 session bus（gvfs-metadata），无 bus 时静默失败、
+				// XFCE 仍弹「未信任的程序启动器」；经 dbus-run-session 写入。
+				_ = exec.Command("runuser", "-u", "moye", "--", "dbus-run-session", "--", "gio", "set", p, "metadata::trusted", "true").Run()
 			}
 		}
 	}
