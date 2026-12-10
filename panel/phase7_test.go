@@ -42,12 +42,12 @@ func TestPhase7Validation(t *testing.T) {
 
 func TestValidateListenAddr(t *testing.T) {
 	t.Setenv("MOYEOS_ALLOW_REMOTE", "")
-	for _, ok := range []string{"127.0.0.1:8090", "[::1]:8090", "localhost:8090"} {
+	for _, ok := range []string{"127.0.0.1:8090", "[::1]:8090", "localhost:8090", "0.0.0.0:8090", "[::]:8090"} {
 		if err := validateListenAddr(ok); err != nil {
 			t.Errorf("loopback %q rejected: %v", ok, err)
 		}
 	}
-	for _, bad := range []string{"0.0.0.0:8090", ":8090", "192.168.1.1:8090", "[::]:8090"} {
+	for _, bad := range []string{":8090", "192.168.1.1:8090", "203.0.113.5:8090"} {
 		if err := validateListenAddr(bad); err == nil {
 			t.Errorf("non-loopback %q accepted without MOYEOS_ALLOW_REMOTE", bad)
 		}
@@ -61,6 +61,8 @@ func TestValidateListenAddr(t *testing.T) {
 func TestOriginCheck(t *testing.T) {
 	s, _ := testServer(t)
 	req := httptest.NewRequest("POST", "/api/v1/login", strings.NewReader(`{"password":"x"}`))
+	req.Host = "127.0.0.1:8090"
+	req.RemoteAddr = "127.0.0.1:12345"
 	req.RemoteAddr = "127.0.0.1:12345"
 	req.Header.Set("Origin", "http://evil.example")
 	rec := httptest.NewRecorder()
@@ -69,6 +71,8 @@ func TestOriginCheck(t *testing.T) {
 		t.Errorf("cross-origin POST code = %d, want 403", rec.Code)
 	}
 	req = httptest.NewRequest("POST", "/api/v1/login", strings.NewReader(`{"password":"x"}`))
+	req.Host = "127.0.0.1:8090"
+	req.RemoteAddr = "127.0.0.1:12345"
 	req.RemoteAddr = "127.0.0.1:12345"
 	req.Header.Set("Origin", "http://"+req.Host)
 	rec = httptest.NewRecorder()

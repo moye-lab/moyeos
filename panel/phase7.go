@@ -6,6 +6,8 @@ package main
 
 import (
 	"encoding/json"
+	"net"
+	"os"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -101,4 +103,102 @@ func (s *server) backupRestoreHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, res)
+}
+
+// ---- 远程访问开关（SSH/xrdp 默认关闭，用户显式开启） ----
+
+var remoteServices = []string{"ssh", "xrdp"}
+
+func (s *server) remoteStatusHandler(w http.ResponseWriter, r *http.Request) {
+	out := map[string]any{}
+	for _, unit := range remoteServices {
+		var res ipc.ServiceControlResult
+		if err := s.netd.call(ipc.MethodServiceControl,
+			ipc.ServiceControlParams{Unit: unit, Action: "status"}, &res); err != nil {
+			out[unit] = map[string]any{"active": false, "state": "unknown", "error": err.Error()}
+		} else {
+			out[unit] = map[string]any{"active": res.Active, "state": res.State}
+		}
+	}
+	out["lan_web"] = map[string]any{"enabled": lanWebEnabled(), "ips": lanIPs(), "port": 8090}
+	writeJSON(w, http.StatusOK, out)
+}
+
+func (s *server) remoteToggleHandler(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Service string `json:"service"`
+		Enabled bool   `json:"enabled"`
+	}
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	if req.Service == "lan_web" {
+		if req.Enabled {
+			_ = os.Remove(lanWebFile())
+		} else if err := os.WriteFile(lanWebFile(), []byte("disabled\n"), 0o600); err != nil {
+			writeError(w, http.StatusInternalServerError, "lan_web_toggle_failed", err.Error())
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"service": "lan_web", "enabled": req.Enabled})
+		return
+	}
+	if req.Service != "ssh" && req.Service != "xrdp" {
+		writeError(w, http.StatusBadRequest, "invalid_service", "service 必须是 ssh 或 xrdp")
+		return
+	}
+	action := "disable"
+	if req.Enabled {
+		action = "enable"
+	}
+	units := []string{req.Service}
+	if req.Service == "xrdp" {
+		units = []string{"xrdp-sesman", "xrdp"}
+		if !req.Enabled {
+			units = []string{"xrdp", "xrdp-sesman"}
+		}
+	}
+	var last ipc.ServiceControlResult
+	for _, unit := range units {
+		if err := s.netd.call(ipc.MethodServiceControl,
+			ipc.ServiceControlParams{Unit: unit, Action: action}, &last); err != nil {
+			writeError(w, http.StatusBadGateway, "remote_toggle_failed", err.Error())
+			return
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"service": req.Service, "enabled": req.Enabled, "state": last.State})
+}
+
+// ---- LAN Web 访问（默认开，可关；WAN 来源一律拒绝） ----
+
+func isPrivateRequest(r *http.Request) bool {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		host = r.RemoteAddr
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && (ip.IsPrivate() || ip.IsLinkLocalUnicast())
+}
+
+func lanWebFile() string {
+	if v := os.Getenv("MOYEOS_LAN_WEB_FILE"); v != "" {
+		return v
+	}
+	return "/var/lib/moyeos/lan-web-disabled"
+}
+
+func lanWebEnabled() bool {
+	_, err := os.Stat(lanWebFile())
+	return os.IsNotExist(err)
+}
+
+func lanIPs() []string {
+	var out []string
+	addrs, _ := net.InterfaceAddrs()
+	for _, a := range addrs {
+		if ipnet, ok := a.(*net.IPNet); ok && ipnet.IP.To4() != nil &&
+			(ipnet.IP.IsPrivate()) {
+			out = append(out, ipnet.IP.String())
+		}
+	}
+	return out
 }

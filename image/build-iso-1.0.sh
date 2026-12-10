@@ -7,7 +7,15 @@
 # the MoyeOS root filesystem and installs GRUB (BIOS + UEFI).
 set -euo pipefail
 BASE="$(cd "$(dirname "$0")/.." && pwd)"
-NETINST="${MOYEOS_NETINST:-$BASE/../iso-build/debian-13.8.0-amd64-netinst.iso}"
+
+# Pinned Debian installer base. Bump version + SHA256 together (from the
+# official SHA256SUMS next to the ISO) and re-test the install; a
+# different netinst is rejected unless MOYEOS_NETINST_SHA256 is set to
+# that ISO's hash explicitly. See image/BUILD-DEPS.md.
+DEBIAN_NETINST_VERSION="13.8.0"
+DEBIAN_NETINST_SHA256="3770c7a54890f7574a68a8b402e553806a81d6bccfb379554caad3a9a857931e"
+NETINST="${MOYEOS_NETINST:-$BASE/../iso-build/debian-$DEBIAN_NETINST_VERSION-amd64-netinst.iso}"
+NETINST_SHA256="${MOYEOS_NETINST_SHA256:-$DEBIAN_NETINST_SHA256}"
 ROOTIMG="${MOYEOS_ROOTIMG:-$BASE/disk-build/root.img}"
 OUT="${MOYEOS_ISO_OUT:-$BASE/../dist/MoyeOS-1.0.0-amd64.iso}"
 WORK="${MOYEOS_ISO_WORK:-/root/moyeos-iso-build-1.0.0}"
@@ -15,10 +23,39 @@ log() { echo "[moyeos-iso] $*"; }
 die() { echo "[moyeos-iso] ERROR: $*" >&2; exit 1; }
 [ -f "$NETINST" ] || die "netinst ISO missing: $NETINST"
 [ -f "$ROOTIMG" ] || die "root image missing: $ROOTIMG (run build-disk-image.sh first)"
-command -v xorriso >/dev/null || die "xorriso missing"
+[ -f "$BASE/image/preseed-1.0.cfg" ] || die "preseed missing: $BASE/image/preseed-1.0.cfg"
+[ -f "$BASE/image/install-rootfs.sh" ] || die "installer script missing: $BASE/image/install-rootfs.sh"
+for t in xorriso python3 gzip e2fsck resize2fs sha256sum stat dd; do
+  command -v "$t" >/dev/null || die "missing host tool: $t (see image/BUILD-DEPS.md)"
+done
+
+# Clean build: MOYEOS_CLEAN=1 drops the whole work dir (cached
+# root.img.gz + extracted netinst) so nothing stale can leak in.
+if [ "${MOYEOS_CLEAN:-0}" = 1 ]; then
+  if [ -z "$WORK" ] || [ "$WORK" = "/" ]; then
+    die "refusing MOYEOS_CLEAN with unsafe MOYEOS_ISO_WORK=$WORK"
+  fi
+  log "MOYEOS_CLEAN=1: removing $WORK"
+  rm -rf "$WORK"
+fi
 mkdir -p "$WORK" "$(dirname "$OUT")"
 
-if [ ! -f "$WORK/root.img.gz" ]; then
+log "verifying Debian $DEBIAN_NETINST_VERSION netinst SHA256"
+NETINST_ACTUAL_SHA256="$(sha256sum "$NETINST" | awk '{print $1}')"
+[ "$NETINST_ACTUAL_SHA256" = "$NETINST_SHA256" ] \
+  || die "netinst SHA256 mismatch for $NETINST: got $NETINST_ACTUAL_SHA256, pinned $NETINST_SHA256 (wrong/corrupt Debian ISO; see image/BUILD-DEPS.md)"
+
+# Cache invalidation for the compressed root image: reuse root.img.gz
+# only when the fingerprint of the current root.img (size + mtime)
+# matches the one recorded when it was compressed. A rebuilt root.img
+# therefore always produces a fresh root.img.gz; MOYEOS_CLEAN=1 forces
+# it unconditionally.
+ROOTIMG_FINGERPRINT="$(stat -c '%s %y' "$ROOTIMG")"
+if [ -f "$WORK/root.img.gz" ] \
+   && [ -f "$WORK/root.img.fingerprint" ] \
+   && [ "$(cat "$WORK/root.img.fingerprint")" = "$ROOTIMG_FINGERPRINT" ]; then
+  log "reusing cached root.img.gz (root image unchanged)"
+else
   log "shrinking + compressing root image (installer grows it back)"
   cp --sparse=always "$ROOTIMG" "$WORK/root-shrink.img"
   e2fsck -fy "$WORK/root-shrink.img" >/dev/null 2>&1 || true
@@ -26,8 +63,13 @@ if [ ! -f "$WORK/root.img.gz" ]; then
   gzip -1 -c "$WORK/root-shrink.img" > "$WORK/root.img.gz.tmp"
   mv "$WORK/root.img.gz.tmp" "$WORK/root.img.gz"
   rm -f "$WORK/root-shrink.img"
+  printf '%s\n' "$ROOTIMG_FINGERPRINT" > "$WORK/root.img.fingerprint"
 fi
 ls -lh "$WORK/root.img.gz"
+# Manifest the installer verifies before overwriting the target disk.
+gzip -t "$WORK/root.img.gz" || die "root.img.gz failed gzip integrity check"
+(cd "$WORK" && sha256sum root.img.gz > root.img.gz.sha256)
+log "root.img.gz SHA256 manifest: $(cat "$WORK/root.img.gz.sha256")"
 
 rm -rf "$WORK/iso-root"
 mkdir -p "$WORK/iso-root"
@@ -41,6 +83,7 @@ cp "$BASE/image/preseed-1.0.cfg" "$WORK/iso-root/preseed.cfg"
 mkdir -p "$WORK/iso-root/moyeos"
 cp "$BASE/image/install-rootfs.sh" "$WORK/iso-root/moyeos/install-rootfs.sh"
 cp "$WORK/root.img.gz" "$WORK/iso-root/moyeos/root.img.gz"
+cp "$WORK/root.img.gz.sha256" "$WORK/iso-root/moyeos/root.img.gz.sha256"
 
 
 # Embed preseed.cfg into installer initrds (d-i auto-loads /preseed.cfg

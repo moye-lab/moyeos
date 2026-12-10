@@ -9,9 +9,11 @@ wg_list / wg_create / wg_control / wg_delete。密钥对由 netd 生成并写
 
 默认不改变系统默认路由（AllowedIPs 仅隧道网段，netd 侧保证）。
 """
+import grp
 import json
 import os
 import re
+import shlex
 import socket
 import sys
 import time
@@ -88,7 +90,31 @@ def daemon():
         time.sleep(10)
 
 
+def ensure_moyeos_group():
+    """会话组未刷新时经 sg moyeos 重执行（netd socket 需 moyeos 组）。"""
+    if os.environ.get("MOYEOS_SG") or os.geteuid() == 0:
+        return
+    if not os.path.exists(NETD_SOCK) or os.access(NETD_SOCK, os.W_OK):
+        return
+    try:
+        g = grp.getgrnam("moyeos")
+    except KeyError:
+        return
+    import pwd
+    if pwd.getpwuid(os.getuid()).pw_name not in g.gr_mem and os.getgid() != g.gr_gid:
+        return
+    if g.gr_gid in os.getgroups():
+        return
+    os.environ["MOYEOS_SG"] = "1"
+    cmd = shlex.join([sys.executable, os.path.abspath(__file__)] + sys.argv[1:])
+    try:
+        os.execvp("sg", ["sg", "moyeos", "-c", cmd])
+    except OSError:
+        pass
+
+
 def selftest():
+    ensure_moyeos_group()
     assert NAME_RE.match("wg0") and NAME_RE.match("home-vpn_1")
     assert not NAME_RE.match("bad name!") and not NAME_RE.match("x" * 16)
     tunnels, _ = extract_tunnels({"tunnels": [{"name": "wg0"}]})
@@ -98,6 +124,7 @@ def selftest():
 
 
 def window():
+    ensure_moyeos_group()
     try:
         import gi
         gi.require_version("Gtk", "3.0")

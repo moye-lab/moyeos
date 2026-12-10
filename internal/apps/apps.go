@@ -215,9 +215,25 @@ func copyFile(src, dst string, mode os.FileMode) error {
 	return os.Rename(tmp, dst)
 }
 
-func desktopEntry(man Manifest, programPath string) string {
+var shortNames = map[string]string{
+	"moyeos-center":            "Center",
+	"moyeos-mihomo-manager":    "Mihomo",
+	"moyeos-docker-manager":    "Docker",
+	"moyeos-adguard-manager":   "AdGuard",
+	"moyeos-wireguard-manager": "WireGuard",
+	"moyeos-hello":             "Hello",
+}
+
+// desktopEntry: short=true 时桌面图标用短名防截断，菜单保留全名。
+func desktopEntry(man Manifest, programPath string, short bool) string {
+	name := man.Name
+	if short {
+		if n, ok := shortNames[man.ID]; ok {
+			name = n
+		}
+	}
 	return fmt.Sprintf("[Desktop Entry]\nType=Application\nName=%s\nComment=%s\nExec=%s\nIcon=%s\nTerminal=false\nCategories=Network;\nX-MoyeOS-App-ID=%s\nX-MoyeOS-App-Version=%s\n",
-		man.Name, man.Description, programPath, man.ID, man.ID, man.Version)
+		name, man.Description, programPath, "/usr/share/icons/hicolor/512x512/apps/"+man.ID+".png", man.ID, man.Version)
 }
 
 func (m *Manager) unitContent(man Manifest) string {
@@ -299,8 +315,8 @@ func (m *Manager) Install(bundleID string) (Entry, error) {
 		}
 		chownDesktopUser(d) // GUI（桌面用户）需写配置/数据
 	}
-	entry := desktopEntry(man, programPath)
 	for i, p := range m.desktopPaths(man.ID) {
+		entry := desktopEntry(man, programPath, i != 0) // 0=菜单全名，其余桌面短名
 		if i == 2 {
 			if _, err := os.Stat(m.DesktopHome); err != nil {
 				continue // 桌面用户 home 不存在则跳过
@@ -312,6 +328,16 @@ func (m *Manager) Install(bundleID string) (Entry, error) {
 		if err := os.WriteFile(p, []byte(entry), 0o755); err != nil {
 			return Entry{}, err
 		}
+		if i == 2 {
+			chownDesktopUser(p) // XFCE 桌面入口须属桌面用户才显示图标/可信
+			if m.Prefix == "" {
+				// 预信任启动器，避免 XFCE「未信任的程序启动器」弹窗
+				_ = exec.Command("runuser", "-u", "moye", "--", "gio", "set", p, "metadata::trusted", "true").Run()
+			}
+		}
+	}
+	if m.Prefix == "" {
+		_ = exec.Command("gtk-update-icon-cache", "-f", "/usr/share/icons/hicolor").Run()
 	}
 	if man.Service != nil {
 		if err := os.MkdirAll(filepath.Dir(m.unitPath(man.ID)), 0o755); err != nil {

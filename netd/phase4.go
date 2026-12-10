@@ -139,6 +139,7 @@ var appUnitRe = regexp.MustCompile(`^moyeos-app-[a-z][a-z0-9-]{1,63}$`)
 
 var serviceAllowlist = map[string]bool{
 	"docker": true, "moyeos-dnsmasq": true, "moyeos-nftables": true,
+	"ssh": true, "xrdp": true, "xrdp-sesman": true,
 }
 
 func validServiceUnit(u string) bool {
@@ -153,13 +154,18 @@ func (s *server) serviceControl(p ipc.ServiceControlParams) ipc.Response {
 	}
 	run := s.applier.run
 	switch p.Action {
+	case "enable", "disable":
+		args := []string{p.Action, "--now", unit}
+		if out, err := run("systemctl", args...); err != nil {
+			return errResp("service_control_failed", fmt.Sprintf("%s %s: %s", p.Action, unit, out))
+		}
 	case "start", "stop", "restart":
 		if out, err := run("systemctl", p.Action, unit); err != nil {
 			return errResp("service_control_failed", fmt.Sprintf("%s %s: %s", p.Action, unit, out))
 		}
 	case "status":
 	default:
-		return errResp("invalid_action", "action 必须是 start/stop/restart/status")
+		return errResp("invalid_action", "action 必须是 start/stop/restart/status/enable/disable")
 	}
 	out, _ := run("systemctl", "is-active", unit)
 	state := strings.TrimSpace(out)

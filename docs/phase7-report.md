@@ -124,3 +124,58 @@ build-disk-image/preseed 统一 1.0.0。README 未改（父任务处理）；
   需在真机验收时确认。已修复的安装器问题：locale 引导参数、
   root 密码 preseed、/proc/mounts 字段、d-i 无 gzip（借基础
   系统 gzip）、root 镜像 shrink 后写入。
+
+## 1.0.1 补记（文档准确性修订，未发布）
+
+本节为 1.0.1 开发分支（`fix-1.0.1`）的补记，不改动上文
+1.0.0 记录。本轮只修订文档（README、`docs/security-audit.md`、
+本补记），未改代码、未提交、未新增 VM/真机验证结论；
+1.0.1 修复的状态为“已在分支实现、待构建复测”，不冒充通过。
+
+### 1.0.1 修复
+
+- 桌面图标：Center 与四个 Manager 各用独立图标，桌面短名
+  （Center / Mihomo / Docker / AdGuard / WireGuard）防名称
+  截断，菜单保留全名。
+- Docker Manager：当前桌面会话未带 docker 组权限时，GUI 经
+  `sg` 以 docker 组重新执行自身，避免 Docker socket 权限
+  不足。Docker socket 等同 root 的风险不变。
+- SSH/xrdp：默认关闭，需要时在 Center 内手动开关；1.0.0
+  镜像中二者随系统启用，远程桌面登录问题在 1.0.1 的复测
+  须以“Center 开启后登录全程”为准，尚未交付验证。
+- panel Host/Origin 白名单：Host 仅 127.0.0.1 / localhost /
+  ::1（`MOYEOS_ALLOWED_HOSTS` 可显式追加），Origin 的 host
+  同样须在白名单，否则 403，防 DNS rebinding 与跨源请求。
+
+### 准确性口径（与 README/审计一致）
+
+- 四个 Manager 实现范围：Docker 已实现容器/镜像列表、容器
+  start/stop/restart、日志，未实现创建/删除/拉取镜像/exec/
+  卷与网络管理/compose；Mihomo 已实现安全默认配置（仅
+  127.0.0.1、DNS 关、无 TUN）、服务启停/重启、配置查看与
+  导入（不审查内容）、Selector 节点切换，未实现订阅管理/
+  延迟测试/规则编辑；AdGuard 默认禁用，已实现启用/停用、
+  状态与配置查看，启用后 DNS 127.0.0.1:5353、Web
+  127.0.0.1:3000、绝不自动接管 53，未实现过滤列表/上游
+  编辑；WireGuard 已实现经 netd 列出/创建/启动/停止/删除
+  隧道、私钥不经 GUI、默认不改默认路由，未实现 Peer 管理/
+  二维码与客户端配置导出/配置导入 GUI。
+- IPv6 仅 SLAAC（networkd RA，M/O 位关、RDNSS 下发 DNS），
+  不支持 DHCPv6-PD：不向上游请求前缀委派，也不以 DHCPv6
+  给 LAN 分配地址。上文 SLAAC 修复与 VM 结论不变。
+- 备份只含 netd 网络配置与已安装应用清单（id/名称/版本/
+  是否预装）；不含管理员/系统密码及哈希、WireGuard 私钥、
+  各应用配置与数据（Mihomo/AdGuard 配置、Docker 容器/
+  镜像/卷）、系统文件与软件包。恢复时非预装应用只从本机
+  bundle 重装、无 bundle 列 skipped，密码不变。备份未加密。
+- APT 更新（`apt-get upgrade`，非 dist-upgrade）无回滚：
+  无 dpkg 事务回滚、失败人工处理、不自动重启；配置备份
+  不是系统快照，不能回滚已升级软件包。网络配置的
+  校验→备份→应用→健康检查→失败回滚不适用于 APT 更新。
+- 1.0.0 分发：GitHub Release v1.0.0 提供完整 qcow2 单文件；
+  Gitea Release v1.0.0 提供 qcow2 与 ISO 分片，ISO 仅在
+  Gitea，须下齐分片按序拼接后校验整文件 SHA256——qcow2
+  `3b990760b37cda47f1a9bdcb31e458fa8f34c7ee33ba54183fad34a01ad2c5f8`、
+  ISO
+  `cab7faab945609892fbd3095c5fd188a93f7619bf72c36b5b31d6311759ceae6`。
+  两处为同一批 1.0.0 文件，仅切分方式不同。

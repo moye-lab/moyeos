@@ -26,7 +26,7 @@ import (
 
 const (
 	appName    = "MoyeOS"
-	appVersion = "1.0.0"
+	appVersion = "1.0.1"
 )
 
 //go:embed frontend/dist
@@ -126,8 +126,8 @@ type passwordRequest struct {
 
 // setupHandler 首次初始化：仅回环、仅未初始化时可用。
 func (s *server) setupHandler(w http.ResponseWriter, r *http.Request) {
-	if !isLoopbackRequest(r) {
-		writeError(w, http.StatusForbidden, "loopback_only", "首次初始化只能在本机完成")
+	if !isLoopbackRequest(r) && !isPrivateRequest(r) {
+		writeError(w, http.StatusForbidden, "lan_only", "首次初始化只能在本机或局域网完成")
 		return
 	}
 	if !s.auth.setupRequired() {
@@ -415,6 +415,8 @@ func (s *server) newMux() http.Handler {
 	mux.HandleFunc("/api/v1/system/update", onlyGET(s.requireAuth(s.updateStatusHandler)))
 	mux.HandleFunc("/api/v1/system/update/check", methodOnly(http.MethodPost, s.requireAuth(s.updateCheckHandler)))
 	mux.HandleFunc("/api/v1/system/update/apply", methodOnly(http.MethodPost, s.requireAuth(s.updateApplyHandler)))
+	mux.HandleFunc("/api/v1/system/remote", onlyGET(s.requireAuth(s.remoteStatusHandler)))
+	mux.HandleFunc("/api/v1/system/remote/toggle", methodOnly(http.MethodPost, s.requireAuth(s.remoteToggleHandler)))
 	mux.HandleFunc("/api/v1/system/logs", onlyGET(s.requireAuth(s.logsHandler)))
 	mux.HandleFunc("/api/v1/system/backup", onlyGET(s.requireAuth(s.backupExportHandler)))
 	mux.HandleFunc("/api/v1/system/backup/restore", methodOnly(http.MethodPost, s.requireAuth(s.backupRestoreHandler)))
@@ -422,16 +424,52 @@ func (s *server) newMux() http.Handler {
 		writeError(w, http.StatusNotFound, "not_found", "接口不存在")
 	})
 	mux.Handle("/", staticHandler())
-	return originCheck(mux)
+	return hostOriginCheck(mux)
 }
 
-// originCheck 是 CSRF 纵深防御（会话 Cookie 已是 SameSite=Strict）：
-// 带 Origin 头的跨源请求一律拒绝；无 Origin（本机 curl/桌面壳）放行。
-func originCheck(next http.Handler) http.Handler {
+// hostOriginCheck 防 DNS rebinding + CSRF：Host 必须在白名单
+// （127.0.0.1/localhost/::1，MOYEOS_ALLOWED_HOSTS 可追加逗号分隔主机名），
+// Origin 若存在其 host 也必须在白名单。恶意域名解析到 127.0.0.1 时
+// Host 为恶意域名，直接 403（setup 同样受此保护，不只靠 RemoteAddr）。
+func allowedHost(hostport string) bool {
+	host := hostport
+	if h, _, err := net.SplitHostPort(hostport); err == nil {
+		host = h
+	}
+	host = strings.Trim(host, "[]")
+	if host == "localhost" || host == "moyeos.local" || host == "moyeos" {
+		return true
+	}
+	if ip := net.ParseIP(host); ip != nil && (ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast()) {
+		return true
+	}
+	for _, extra := range strings.Split(os.Getenv("MOYEOS_ALLOWED_HOSTS"), ",") {
+		if strings.TrimSpace(extra) != "" && strings.EqualFold(host, strings.TrimSpace(extra)) {
+			return true
+		}
+	}
+	return false
+}
+
+func hostOriginCheck(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !isLoopbackRequest(r) {
+			if !isPrivateRequest(r) {
+				writeError(w, http.StatusForbidden, "wan_blocked", "管理界面仅限局域网访问")
+				return
+			}
+			if !lanWebEnabled() {
+				writeError(w, http.StatusForbidden, "lan_web_disabled", "局域网 Web 访问已关闭")
+				return
+			}
+		}
+		if !allowedHost(r.Host) {
+			writeError(w, http.StatusForbidden, "host_not_allowed", "Host 不在白名单（防 DNS rebinding）")
+			return
+		}
 		if origin := r.Header.Get("Origin"); origin != "" {
 			u, err := url.Parse(origin)
-			if err != nil || u.Host != r.Host {
+			if err != nil || !allowedHost(u.Host) {
 				writeError(w, http.StatusForbidden, "cross_origin", "跨源请求被拒绝")
 				return
 			}
@@ -455,6 +493,9 @@ func validateListenAddr(addr string) error {
 		return nil
 	}
 	ip := net.ParseIP(host)
+	if ip != nil && ip.IsUnspecified() {
+		return nil // LAN Web 默认开；WAN 由来源校验+nftables 拦截
+	}
 	if ip == nil || !ip.IsLoopback() {
 		return fmt.Errorf("MOYEOS_ADDR %q is not loopback; set MOYEOS_ALLOW_REMOTE=1 to expose the panel beyond this machine", addr)
 	}
@@ -464,7 +505,7 @@ func validateListenAddr(addr string) error {
 func main() {
 	addr := os.Getenv("MOYEOS_ADDR")
 	if addr == "" {
-		addr = "127.0.0.1:8090"
+		addr = "0.0.0.0:8090"
 	}
 	adminPath := os.Getenv("MOYEOS_ADMIN_FILE")
 	if adminPath == "" {

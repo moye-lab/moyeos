@@ -483,13 +483,28 @@ async function loadLogs() {
   } finally { logBusy.value = false }
 }
 
+const remote = ref<Record<string, any>>({})
+const remoteMsg = ref('')
+async function loadRemote() {
+  try { remote.value = await fetchJSON('/api/v1/system/remote') }
+  catch (e) { remoteMsg.value = e instanceof Error ? e.message : String(e) }
+}
+async function toggleRemote(service: string, enabled: boolean) {
+  if (enabled && !window.confirm(`开启 ${service} 远程访问？仅建议在局域网内使用，切勿暴露到公网/WAN。`)) return
+  try {
+    await fetchJSON('/api/v1/system/remote/toggle', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ service, enabled }) })
+    remoteMsg.value = `${service} 已${enabled ? '开启' : '关闭'}`
+    await loadRemote()
+  } catch (e) { remoteMsg.value = e instanceof Error ? e.message : String(e) }
+}
+
 function openPage(id: PageId) {
   page.value = id
   if (['wanlan', 'dhcp', 'dns', 'firewall', 'nat', 'portforward', 'routing', 'vlan', 'bridge'].includes(id)) void loadNetConfig()
   if (id === 'firewall') void loadFirewall()
   if (id === 'devices') void loadDevices()
   if (id === 'apps') void loadApps()
-  if (id === 'system') { void loadUpdateStatus(); void loadLogs() }
+  if (id === 'system') { void loadUpdateStatus(); void loadLogs(); void loadRemote() }
 }
 
 onMounted(() => {
@@ -856,11 +871,11 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
           <p class="detail" v-else>暂无已注册应用。</p>
           <p v-if="appMsg" class="detail">{{ appMsg }}</p>
           <div class="row-actions">
-            <button class="primary" @click="installApp('moyeos-mihomo-manager')">安装 Mihomo Manager</button>
-            <button class="primary" @click="installApp('moyeos-docker-manager')">安装 Docker Manager</button>
-            <button class="primary" @click="installApp('moyeos-adguard-manager')">安装 AdGuard Manager</button>
-            <button class="primary" @click="installApp('moyeos-wireguard-manager')">安装 WireGuard Manager</button>
-            <button class="ghost" @click="installApp('moyeos-hello')">安装示例应用 Hello</button>
+            <button v-if="!apps.some(a => a.manifest.id === 'moyeos-mihomo-manager')" class="primary" @click="installApp('moyeos-mihomo-manager')">安装 Mihomo Manager</button>
+            <button v-if="!apps.some(a => a.manifest.id === 'moyeos-docker-manager')" class="primary" @click="installApp('moyeos-docker-manager')">安装 Docker Manager</button>
+            <button v-if="!apps.some(a => a.manifest.id === 'moyeos-adguard-manager')" class="primary" @click="installApp('moyeos-adguard-manager')">安装 AdGuard Manager</button>
+            <button v-if="!apps.some(a => a.manifest.id === 'moyeos-wireguard-manager')" class="primary" @click="installApp('moyeos-wireguard-manager')">安装 WireGuard Manager</button>
+            <button v-if="!apps.some(a => a.manifest.id === 'moyeos-hello')" class="ghost" @click="installApp('moyeos-hello')">安装示例应用 Hello</button>
           </div>
         </section>
       </template>
@@ -877,6 +892,24 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
             <div><dt>运行时间</dt><dd>{{ formatUptime(netd.uptime_seconds) }}</dd></div>
           </dl>
           <p class="error" v-else>netd 不可用：{{ netdError }}</p>
+        </section>
+        <section class="panel">
+          <h3>远程访问（默认关闭）</h3>
+          <p class="detail">SSH 与远程桌面（xrdp）默认关闭。开启后仅建议局域网使用，
+            切勿把 22/3389 端口转发到公网/WAN。</p>
+          <p class="detail">局域网 Web 管理：{{ remote.lan_web?.enabled === false ? '已关闭' : '已开启' }}
+            <span v-for="ip in (remote.lan_web?.ips ?? [])" :key="ip"> http://{{ ip }}:8090</span>
+            （无显示器时用局域网其他设备浏览器打开；WAN 不可达）</p>
+          <dl class="info">
+            <div><dt>SSH</dt><dd>{{ remote.ssh?.active ? '运行中' : '已关闭' }}</dd></div>
+            <div><dt>远程桌面 xrdp</dt><dd>{{ remote.xrdp?.active ? '运行中' : '已关闭' }}</dd></div>
+          </dl>
+          <p v-if="remoteMsg" class="detail">{{ remoteMsg }}</p>
+          <div class="row-actions">
+            <button class="ghost" @click="toggleRemote('lan_web', remote.lan_web?.enabled === false)">{{ remote.lan_web?.enabled === false ? '开启局域网 Web' : '关闭局域网 Web' }}</button>
+            <button class="ghost" @click="toggleRemote('ssh', !remote.ssh?.active)">{{ remote.ssh?.active ? '关闭 SSH' : '开启 SSH' }}</button>
+            <button class="ghost" @click="toggleRemote('xrdp', !remote.xrdp?.active)">{{ remote.xrdp?.active ? '关闭远程桌面' : '开启远程桌面' }}</button>
+          </div>
         </section>
         <section class="panel">
           <h3>系统更新</h3>

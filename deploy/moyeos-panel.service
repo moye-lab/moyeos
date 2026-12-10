@@ -6,7 +6,7 @@ Wants=moyeos-netd.service
 [Service]
 Type=simple
 ExecStart=/usr/local/bin/moyeos-panel
-Environment=MOYEOS_ADDR=127.0.0.1:8090
+Environment=MOYEOS_ADDR=0.0.0.0:8090
 Environment=MOYEOS_ADMIN_FILE=/var/lib/moyeos/admin.json
 User=moyeos-panel
 Group=moyeos
