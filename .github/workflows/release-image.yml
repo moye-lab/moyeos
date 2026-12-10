@@ -11,13 +11,13 @@ jobs:
     steps:
       - name: Download parts from Gitea and merge
         run: |
-          curl -fL -O "https://git.edge97.dpdns.org/sg/moyeos/releases/download/v0.2.0/MoyeOS-0.2.0-amd64.qcow2.part[00-19]"
-          cat MoyeOS-0.2.0-amd64.qcow2.part* > MoyeOS-0.2.0-amd64.qcow2
-          echo "821a47a8d1c1ba0fdfab60fd3be40aea2ba1fdf54fc1ee25bfeddce56c459a3b  MoyeOS-0.2.0-amd64.qcow2" | sha256sum -c -
+          curl -fL -O "https://git.edge97.dpdns.org/sg/moyeos/releases/download/v1.0.0/MoyeOS-1.0.0-amd64.qcow2.part[00-20]"
+          cat MoyeOS-1.0.0-amd64.qcow2.part* > MoyeOS-1.0.0-amd64.qcow2
+          echo "3b990760b37cda47f1a9bdcb31e458fa8f34c7ee33ba54183fad34a01ad2c5f8  MoyeOS-1.0.0-amd64.qcow2" | sha256sum -c -
       - name: Create release with whole image
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view v0.2.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
-          gh release create v0.2.0 --repo "$GITHUB_REPOSITORY" --title "MoyeOS 0.2.0" --notes "MoyeOS 0.2.0 preinstalled boot-ready image (Debian 13 + XFCE). Default account moye / moyeos, change password after first login. SHA256 821a47a8d1c1ba0fdfab60fd3be40aea2ba1fdf54fc1ee25bfeddce56c459a3b"
-          gh release upload v0.2.0 MoyeOS-0.2.0-amd64.qcow2 --repo "$GITHUB_REPOSITORY" --clobber
+          gh release view v1.0.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+          gh release create v1.0.0 --repo "$GITHUB_REPOSITORY" --title "MoyeOS 1.0.0" --notes "MoyeOS 1.0.0 desktop network OS (Debian 13 + XFCE, routing core, Center + 4 Manager apps). No default password: first boot setup required. VM acceptance 39/39. ISO installer on Gitea release (split parts). SHA256 3b990760b37cda47f1a9bdcb31e458fa8f34c7ee33ba54183fad34a01ad2c5f8"
+          gh release upload v1.0.0 MoyeOS-1.0.0-amd64.qcow2 --repo "$GITHUB_REPOSITORY" --clobber
