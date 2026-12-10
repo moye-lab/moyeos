@@ -136,3 +136,55 @@ exec/shell、权限位）+ 路由/IPC 白名单逐项核对 + 新增回归测试
   nftables input 策略 drop、仅 LAN 接口放行。Origin 同白名单。
 - 首次 setup 可经局域网完成（仅未初始化时，完成后 409 关闭）；全部管理 API 需登录。
 - SSH/xrdp 默认关闭，开启需在 Center 系统页显式操作并有风险提示。
+
+## 1.0.1 补记：权限逐目录审计（未发布、未 VM 复测）
+
+起因：systemd 报 `/etc/moyeos` 已存在但 mode 0770 与
+`ConfigurationDirectory` 默认 0755 不符。0770 不是设计权限，
+是构建机 umask 把 `mkdir -p` 建成 0770 的残留。修法不是一刀切
+0755，而是逐目录定权限，unit 声明、镜像构建、安装脚本、
+代码 MkdirAll/Chmod 四处对齐（测试 `TestDeployPermissionModes`）：
+
+| 路径 | 权限 | 属主 | 理由 |
+|---|---|---|---|
+| `/etc/moyeos` | 0750 | root:moyeos | netd `ConfigurationDirectoryMode=0750`；组内可穿越到 apps/，组外不可见拓扑配置 |
+| `/etc/moyeos/netd.json` | 0600 | root:moyeos | 网络拓扑，仅 root（netd）读写 |
+| `/etc/moyeos/dnsmasq.conf`、`nftables.conf` | 0640 | root | 生成文件，只由 root 服务（dnsmasq/nft）读 |
+| `/etc/moyeos/apps` | 0710 | root:moyeos | 仅穿越不列目录 |
+| `/etc/moyeos/apps/<id>` | 0750 | moye | 桌面 GUI 写自己的应用配置 |
+| `/var/lib/moyeos` | 0710 | moyeos-panel:moyeos | panel `StateDirectoryMode=0710`；仅穿越，使 moye 能到达应用数据目录（此前 0700 panel 属主，moye 穿越不进自己的数据目录） |
+| `/var/lib/moyeos/admin.json` | 0600 | moyeos-panel | 管理员密码哈希 |
+| `/var/lib/moyeos/apps` | 0710 | root:moyeos | 仅穿越 |
+| `/var/lib/moyeos/apps/registry.json` | 0600 | root:moyeos | 应用注册表，netd 读写 |
+| `/var/lib/moyeos/apps/<id>` | 0750 | moye | 应用数据 |
+| `/var/lib/moyeos-netd`（含 backups/） | 0700 | root:moyeos | netd `StateDirectoryMode=0700`；配置备份、dnsmasq 租约、setup 标记（0600） |
+| `/var/log/moyeos` / `apps` / `apps/<id>` | 0750 / 0710 / 0750 | root:moyeos / root:moyeos / moye | 应用日志 |
+| `/run/moyeos` | 0750 | root:moyeos | netd `RuntimeDirectoryMode=0750`（此前 0755） |
+| `/run/moyeos/netd.sock` | 0660 | root:moyeos | 白名单 IPC，仅 moyeos 组（panel、桌面用户）；组缺失/chown 失败时收紧 0600 fail closed（此前留 0660 root:root） |
+| `/run/docker.sock` | 0660（Docker 默认，未改） | root:docker | panel 用户不在 docker 组；桌面用户 moye 在 docker 组（等同 root，残余风险 1）；仓库无任何 chmod docker.sock |
+| `/etc/wireguard` / `<name>.conf` | 0700 / 0600 | root | WireGuard 私钥 |
+| networkd/NM/sysctl/resolved 生成文件 | 0644 | root | 需 systemd-network 用户、NM、systemd-sysctl 读取；内容无密钥 |
+| 二进制 / unit / NM unmanaged conf | 0755 / 0644 / 0644 | root | 常规 |
+
+- systemd 用户：netd root:moyeos（下发网络/应用生命周期/设系统
+  密码，IPC 白名单无任意命令）；panel moyeos-panel:moyeos +
+  NoNewPrivileges/ProtectSystem=strict 等沙箱；dnsmasq/nftables
+  root（读 0640 生成配置、绑 53/写规则）；应用后台服务 root
+  （残余风险 7 的签名边界不变）；Center/Manager GUI 为 moye。
+- 无 777：deploy units、install.sh、build-disk-image.sh 经测试
+  扫描无 `777`；代码权限位均为 0600/0640/0644/0660/0700/0710/
+  0750/0755。
+- IPC 白名单不变：netd 方法白名单 + socket 0660 moyeos 组；
+  panel 侧同样校验白名单后才发请求。
+- OpenAPI：`GET /openapi.json` 与 `/api/v1/openapi.json` 返回
+  真实 OpenAPI 3 JSON 规格（无密钥，仍受 loopback/LAN 来源与
+  Host 白名单约束，管理 API 本身仍须登录）；不提供 Swagger
+  UI/Redoc，`/docs`、`/swagger*`、`/redoc*`、`/api/docs`
+  一律显式 404 JSON，绝不回落 SPA HTML（测试
+  `TestOpenAPISpecJSONNotSPA`、`TestDocsPaths404JSONNotSPA`）。
+- 账号与网络初始化分离：`account_setup_done` 与
+  `network_initialized` 独立报告（health/setup/status/netd
+  status）；接口为空、DHCP 关闭或 dnsmasq/nftables 未生成时
+  网络状态为未初始化并列明 reasons，界面不得宣称路由已初始化。
+  NIC 所有权见 `docs/network-ownership.md`。
+- 本补记为代码 + 自动化测试结论，未做 1.0.1 镜像 VM/真机复测。

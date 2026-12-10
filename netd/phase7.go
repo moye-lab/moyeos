@@ -278,9 +278,10 @@ func (s *server) restoreBackup(params json.RawMessage) ipc.Response {
 	if err != nil {
 		return errResp("restore_failed", "应用备份配置失败，已回滚到当前配置: "+err.Error())
 	}
-	backupPath, err := s.store.persist(b.Config)
+	backupPath, verified, err := s.store.persistVerified(b.Config)
 	if err != nil {
-		return errResp("persist_failed", err.Error())
+		return errResp("persist_failed_after_apply",
+			"backup config applied but save/verify failed (will not survive reboot): "+err.Error())
 	}
 	if backupPath != "" {
 		res.BackupPath = backupPath
@@ -298,10 +299,16 @@ func (s *server) restoreBackup(params json.RawMessage) ipc.Response {
 		}
 		installed = append(installed, a.ID)
 	}
+	ns := s.networkState()
 	return okResp(ipc.RestoreBackupResult{
-		AppliedToNetwork: res.AppliedToNetwork,
-		BackupPath:       res.BackupPath,
-		AppsInstalled:    installed, AppsSkipped: skipped,
-		Note: "备份已恢复；恢复前配置已备份，可用回滚恢复。备份不含密码/私钥，管理员与系统密码不变。",
+		AppliedToNetwork:   res.AppliedToNetwork,
+		ConfigPersisted:    true,
+		PersistVerified:    verified,
+		NetworkInitialized: ns.Initialized,
+		Network:            ns,
+		BackupPath:         res.BackupPath,
+		AppsInstalled:      installed, AppsSkipped: skipped,
+		Note: "备份已恢复并回读校验；恢复前配置已备份，可用回滚恢复。备份不含密码/私钥，管理员与系统密码不变。" +
+			applyNote(ns),
 	})
 }

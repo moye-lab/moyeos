@@ -151,7 +151,15 @@ docs/     各阶段报告、安全审计、真机测试清单
 
 - **1.0.1（开发中，未发布）**：桌面图标各应用独立化+桌面短名
   防截断；Docker Manager 经 `sg` 以 docker 组重执行；
-  SSH/xrdp 默认关闭、Center 内开关；panel Host/Origin 白名单。
+  SSH/xrdp 默认关闭、Center 内开关；panel Host/Origin 白名单；
+  账号初始化与网络初始化分离（首次向导分配 WAN/LAN，接口为空/
+  DHCP 关闭时不宣称路由已初始化）；NIC 所有权划分
+  （WAN/LAN 归 systemd-networkd、Wi-Fi/未分配归 NetworkManager、
+  docker0/veth*/br-* 归 Docker，见 `docs/network-ownership.md`）；
+  OpenAPI JSON 规格在 `/openapi.json`（无 Swagger UI，
+  `/docs`、`/swagger` 等返回 404 JSON，不回落 SPA）；
+  目录权限逐个定（`/etc/moyeos` 0750 等，见
+  `docs/security-audit.md` 权限表）。
   下载仍为下方 1.0.0（GitHub 完整 qcow2；Gitea 分片含 ISO）。
 - **1.0.0**：Phase 7 发行版。全量 debootstrap 构建 qcow2 +
   离线安装 ISO；IPv6 SLAAC 修复；系统更新/备份恢复/日志；

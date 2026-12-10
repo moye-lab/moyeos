@@ -147,8 +147,12 @@ func (s *authStore) createAdmin(password string) error {
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(s.path), 0o700); err != nil {
+	// /var/lib/moyeos 为 0710（StateDirectoryMode，见权限表）。
+	if err := os.MkdirAll(filepath.Dir(s.path), 0o710); err != nil {
 		return err
+	}
+	if filepath.Base(filepath.Dir(s.path)) == "moyeos" {
+		_ = os.Chmod(filepath.Dir(s.path), 0o710)
 	}
 	data, err := json.MarshalIndent(rec, "", "  ")
 	if err != nil {

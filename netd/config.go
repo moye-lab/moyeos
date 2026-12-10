@@ -67,6 +67,20 @@ func validateConfig(cfg ipc.Config) error {
 			return fmt.Errorf("duplicate interface %q", iface.Name)
 		}
 		seen[iface.Name] = true
+		// NIC 所有权（docs/network-ownership.md）：lo 归 kernel、
+		// docker0/veth*/br-* 归 Docker、Wi-Fi 归 NetworkManager，
+		// 均不得分配为 WAN/WAN2/LAN 路由口，防多方抢同一接口。
+		if iface.Role == ipc.RoleWAN || iface.Role == ipc.RoleWAN2 || iface.Role == ipc.RoleLAN {
+			if iface.Name == "lo" {
+				return fmt.Errorf("interface lo belongs to kernel and cannot be %s", iface.Role)
+			}
+			if ipc.IsDockerOwned(iface.Name) {
+				return fmt.Errorf("interface %s belongs to Docker and cannot be %s", iface.Name, iface.Role)
+			}
+			if ipc.IsWiFi(iface.Name) {
+				return fmt.Errorf("interface %s is Wi-Fi (NetworkManager) and cannot be %s", iface.Name, iface.Role)
+			}
+		}
 		switch iface.Role {
 		case ipc.RoleWAN:
 			wanCount++
@@ -274,6 +288,9 @@ func validatePhase4(cfg ipc.Config, ifaceNames map[string]bool) error {
 			if !ifaceNameRe.MatchString(m) {
 				return fmt.Errorf("bridge %s: invalid member %q", b.Name, m)
 			}
+			if m == "lo" || ipc.IsDockerOwned(m) || ipc.IsWiFi(m) {
+				return fmt.Errorf("bridge %s: member %s is not networkd-owned (kernel/Docker/NetworkManager)", b.Name, m)
+			}
 		}
 		if b.Address != "" {
 			if _, _, err := net.ParseCIDR(b.Address); err != nil {
@@ -318,7 +335,9 @@ func (s *configStore) persist(cfg ipc.Config) (string, error) {
 		// latest 指针，供 rollback 使用
 		_ = os.WriteFile(filepath.Join(s.backupDir, "latest.json.bak"), old, 0o600)
 	}
-	if err := os.MkdirAll(filepath.Dir(s.configPath), 0o755); err != nil {
+	// /etc/moyeos 为 0750 root:moyeos（见 docs/security-audit.md
+	// 权限表）；MkdirAll 不改已存在目录，镜像/安装脚本负责显式 chmod。
+	if err := os.MkdirAll(filepath.Dir(s.configPath), 0o750); err != nil {
 		return "", err
 	}
 	data, err := json.MarshalIndent(cfg, "", "  ")
@@ -334,6 +353,36 @@ func (s *configStore) persist(cfg ipc.Config) (string, error) {
 		return "", err
 	}
 	return backupPath, nil
+}
+
+// persistVerified 持久化后回读磁盘文件并与目标配置逐项比对
+// （规范化 JSON 相等），返回备份路径与回读校验结果。
+// 校验不一致视为保存失败，调用方必须如实报告，不得宣称已保存。
+func (s *configStore) persistVerified(cfg ipc.Config) (string, bool, error) {
+	backupPath, err := s.persist(cfg)
+	if err != nil {
+		return backupPath, false, err
+	}
+	data, err := os.ReadFile(s.configPath)
+	if err != nil {
+		return backupPath, false, fmt.Errorf("verify persisted config: %w", err)
+	}
+	var onDisk ipc.Config
+	if err := json.Unmarshal(data, &onDisk); err != nil {
+		return backupPath, false, fmt.Errorf("verify persisted config: parse: %w", err)
+	}
+	want, err := json.Marshal(cfg)
+	if err != nil {
+		return backupPath, false, err
+	}
+	got, err := json.Marshal(onDisk)
+	if err != nil {
+		return backupPath, false, err
+	}
+	if string(want) != string(got) {
+		return backupPath, false, fmt.Errorf("verify persisted config: on-disk config differs from applied config")
+	}
+	return backupPath, true, nil
 }
 
 // loadLatestBackup 读取最近一次配置备份（不写文件、不改网络）。

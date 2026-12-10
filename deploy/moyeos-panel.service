@@ -11,8 +11,11 @@ Environment=MOYEOS_ADMIN_FILE=/var/lib/moyeos/admin.json
 User=moyeos-panel
 Group=moyeos
 SupplementaryGroups=moyeos
+# /var/lib/moyeos 0710 moyeos-panel:moyeos：仅穿越不列目录，
+# 使 moyeos 组内桌面用户能到达自己的 /var/lib/moyeos/apps/<id>
+# 数据目录；admin.json 本身仍 0600。见 security-audit 权限表。
 StateDirectory=moyeos
-StateDirectoryMode=0700
+StateDirectoryMode=0710
 Restart=on-failure
 RestartSec=3
 NoNewPrivileges=yes

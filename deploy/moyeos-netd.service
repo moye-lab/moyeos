@@ -11,11 +11,19 @@ ExecStart=/usr/local/sbin/moyeos-netd
 # 因此不能用 ProtectSystem/ProtectHome 锁死其管理路径。
 User=root
 Group=moyeos
+# 目录权限逐个定（docs/security-audit.md 权限表，不一刀切 0755）：
+# /run/moyeos 0750 root:moyeos（netd.sock 0660 在其内）；
+# /var/lib/moyeos-netd 0700（备份/租约/setup 标记）；
+# /etc/moyeos 0750 root:moyeos（netd.json 0600、dnsmasq/nftables
+# 0640、apps/ 0710 穿越）。显式声明 Mode 与镜像/安装脚本 chmod
+# 对齐，消除 "already exists but mode 0770 differs" 警告：
+# 0770 是构建 umask 建目录的残留，不是设计权限。
 RuntimeDirectory=moyeos
-RuntimeDirectoryMode=0755
+RuntimeDirectoryMode=0750
 StateDirectory=moyeos-netd
 StateDirectoryMode=0700
 ConfigurationDirectory=moyeos
+ConfigurationDirectoryMode=0750
 Restart=on-failure
 RestartSec=3
 PrivateTmp=yes

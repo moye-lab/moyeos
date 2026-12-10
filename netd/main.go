@@ -133,11 +133,15 @@ func (s *server) handle(req ipc.Request) ipc.Response {
 		if err != nil {
 			return errResp("config_load_failed", err.Error())
 		}
+		ns := computeNetworkState(cfg, s.applier.prefix)
 		return okResp(ipc.Status{
-			Version:       version,
-			SetupDone:     s.setupDone(),
-			ConfigVersion: cfg.Version,
-			UptimeSeconds: int64(time.Since(s.startedAt).Seconds()),
+			Version:            version,
+			SetupDone:          s.setupDone(),
+			AccountSetupDone:   s.setupDone(),
+			NetworkInitialized: ns.Initialized,
+			Network:            ns,
+			ConfigVersion:      cfg.Version,
+			UptimeSeconds:      int64(time.Since(s.startedAt).Seconds()),
 		})
 	case ipc.MethodGetInterfaces:
 		return okResp(map[string]any{"interfaces": s.interfaces()})
@@ -168,13 +172,22 @@ func (s *server) handle(req ipc.Request) ipc.Response {
 			// 应用失败已自动回滚；新配置不落盘。
 			return errResp("apply_failed", err.Error())
 		}
-		backupPath, err := s.store.persist(cfg)
+		backupPath, verified, err := s.store.persistVerified(cfg)
 		if err != nil {
-			return errResp("persist_failed", err.Error())
+			// 网络已应用但配置未可靠落盘：如实报告，重启后会
+			// 回到旧保存配置，不得宣称保存/初始化完成。
+			return errResp("persist_failed_after_apply",
+				"network applied but config save/verify failed (will not survive reboot): "+err.Error())
 		}
+		res.ConfigPersisted = true
+		res.PersistVerified = verified
 		if backupPath != "" {
 			res.BackupPath = backupPath
 		}
+		// 以落盘配置复核初始化状态（不信任请求参数）。
+		res.Network = s.networkState()
+		res.NetworkInitialized = res.Network.Initialized
+		res.Note = applyNote(res.Network)
 		return okResp(res)
 	case ipc.MethodRollbackConfig:
 		s.applyMu.Lock()
@@ -187,11 +200,18 @@ func (s *server) handle(req ipc.Request) ipc.Response {
 		if err != nil {
 			return errResp("rollback_failed", err.Error())
 		}
-		if _, err := s.store.persist(cfg); err != nil {
-			return errResp("persist_failed", err.Error())
+		_, verified, err := s.store.persistVerified(cfg)
+		if err != nil {
+			return errResp("persist_failed_after_apply",
+				"rollback applied but config save/verify failed (will not survive reboot): "+err.Error())
 		}
+		res.ConfigPersisted = true
+		res.PersistVerified = verified
 		res.BackupPath = backupPath
-		res.Note = "rolled back to backup config and re-applied to network"
+		res.Network = s.networkState()
+		res.NetworkInitialized = res.Network.Initialized
+		res.Note = "rolled back to backup config and re-applied to network; " +
+			applyNote(res.Network)
 		return okResp(res)
 	case ipc.MethodListApps:
 		list, err := s.apps.List()
@@ -328,6 +348,7 @@ func (s *server) interfaces() []ipc.InterfaceState {
 		if r, ok := roles[iface.Name]; ok {
 			st.Role = r
 		}
+		st.Owner = ipc.InterfaceOwner(st.Name, st.Role)
 		if addrs, err := iface.Addrs(); err == nil {
 			for _, a := range addrs {
 				st.IPs = append(st.IPs, a.String())
@@ -366,27 +387,58 @@ func serveConn(s *server, conn net.Conn) {
 	}
 }
 
+// setupSocketPerms 设置 netd.sock 权限：属组 moyeos、0660，
+// 只有 moyeos 组（panel、桌面用户）可调用白名单 IPC。
+// 组不存在或 chown 失败时收紧为 0600（fail closed），绝不
+// 留下 0660 root:root 或更宽权限；返回错误供日志告警。
+func setupSocketPerms(socketPath, group string) error {
+	grp, err := user.LookupGroup(group)
+	if err != nil {
+		_ = os.Chmod(socketPath, 0o600)
+		return fmt.Errorf("lookup group %s: %w (socket tightened to 0600)", group, err)
+	}
+	gid, err := strconv.Atoi(grp.Gid)
+	if err != nil {
+		_ = os.Chmod(socketPath, 0o600)
+		return fmt.Errorf("parse gid of %s: %w (socket tightened to 0600)", group, err)
+	}
+	if err := os.Chown(socketPath, 0, gid); err != nil {
+		_ = os.Chmod(socketPath, 0o600)
+		return fmt.Errorf("chown socket to %s: %w (socket tightened to 0600)", group, err)
+	}
+	return os.Chmod(socketPath, 0o660)
+}
+
 func main() {
 	socketPath := envOr("MOYEOS_NETD_SOCKET", ipc.DefaultSocketPath)
-	if err := os.MkdirAll(filepath.Dir(socketPath), 0o755); err != nil {
+	// /run/moyeos 为 RuntimeDirectoryMode=0750 root:moyeos；
+	// 此处 MkdirAll+Chmod 与 unit 对齐（无 systemd 时同样收紧）。
+	if err := os.MkdirAll(filepath.Dir(socketPath), 0o750); err != nil {
 		log.Fatalf("mkdir socket dir: %v", err)
+	}
+	if filepath.Base(filepath.Dir(socketPath)) == "moyeos" {
+		_ = os.Chmod(filepath.Dir(socketPath), 0o750)
 	}
 	_ = os.Remove(socketPath)
 	ln, err := net.Listen("unix", socketPath)
 	if err != nil {
 		log.Fatalf("listen %s: %v", socketPath, err)
 	}
-	// socket 属组 moyeos、0660：只有 panel（在 moyeos 组）可调用。
-	if grp, err := user.LookupGroup("moyeos"); err == nil {
-		if gid, err := strconv.Atoi(grp.Gid); err == nil {
-			_ = os.Chown(socketPath, 0, gid)
-		}
-	} else {
-		log.Printf("warning: group moyeos not found: %v", err)
+	if err := setupSocketPerms(socketPath, "moyeos"); err != nil {
+		log.Printf("warning: %v", err)
 	}
-	_ = os.Chmod(socketPath, 0o660)
 
 	s := newServer()
+	// 已安装系统目录权限对齐：镜像 umask 残留的 /etc/moyeos 0770
+	// 等在此收紧到权限表（unit ConfigurationDirectoryMode=0750 /
+	// StateDirectoryMode=0700），消除 systemd mode differs 警告。
+	// 仅当目录名确为 moyeos/moyeos-netd 时 chmod，防误改自定义路径。
+	if filepath.Base(filepath.Dir(s.store.configPath)) == "moyeos" {
+		_ = os.Chmod(filepath.Dir(s.store.configPath), 0o750)
+	}
+	if filepath.Base(filepath.Dir(s.setupMarker)) == "moyeos-netd" {
+		_ = os.Chmod(filepath.Dir(s.setupMarker), 0o700)
+	}
 	log.Printf("moyeos-netd %s listening on %s", version, socketPath)
 	// 开机恢复：按已保存配置重新下发网络（桌面/panel 未启动也不影响转发）。
 	go func() {

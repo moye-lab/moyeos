@@ -372,12 +372,41 @@ JSONEOF
 autologin-user=moye
 autologin-user-timeout=0
 LDEOF
+  # Docker 接口所有权（docs/network-ownership.md）：首次 apply 前
+  # NetworkManager 也不得接管 docker0/veth*/br-*；netd apply 时
+  # 重生成同名文件并加入已分配 WAN/LAN。
+  install -Dm 0644 "$BASE/deploy/10-moyeos-unmanaged.conf" \
+    "$ROOTFS/etc/NetworkManager/conf.d/10-moyeos-unmanaged.conf"
+  # 目录权限逐个定（docs/security-audit.md 权限表，不一刀切 0755）。
+  # 构建机 umask 可能把 mkdir -p 建成 0770，必须显式 chmod 对齐
+  # unit 的 ConfigurationDirectoryMode/StateDirectoryMode，
+  # 否则 systemd 报 mode differs 警告。
   chroot "$ROOTFS" bash -c '
-    chown moyeos-panel:moyeos /var/lib/moyeos
-    chmod 700 /var/lib/moyeos /var/lib/moyeos-netd
+    chown root:moyeos /etc/moyeos
+    chmod 750 /etc/moyeos
+    chown root:moyeos /etc/moyeos/apps
+    chmod 710 /etc/moyeos/apps
+    chown moye:moye /etc/moyeos/apps/moyeos-center
+    chmod 750 /etc/moyeos/apps/moyeos-center
     chown root:moyeos /etc/moyeos/netd.json
     chmod 600 /etc/moyeos/netd.json
-  ' 
+    chown moyeos-panel:moyeos /var/lib/moyeos
+    chmod 710 /var/lib/moyeos
+    chown root:moyeos /var/lib/moyeos/apps
+    chmod 710 /var/lib/moyeos/apps
+    chown moye:moye /var/lib/moyeos/apps/moyeos-center
+    chmod 750 /var/lib/moyeos/apps/moyeos-center
+    chown root:moyeos /var/lib/moyeos/apps/registry.json
+    chmod 600 /var/lib/moyeos/apps/registry.json
+    chown root:moyeos /var/lib/moyeos-netd /var/lib/moyeos-netd/backups
+    chmod 700 /var/lib/moyeos-netd /var/lib/moyeos-netd/backups
+    chown root:moyeos /var/log/moyeos
+    chmod 750 /var/log/moyeos
+    chown root:moyeos /var/log/moyeos/apps
+    chmod 710 /var/log/moyeos/apps
+    chown moye:moye /var/log/moyeos/apps/moyeos-center
+    chmod 750 /var/log/moyeos/apps/moyeos-center
+  '
   mkdir -p "$ROOTFS/etc/skel/Desktop" "$ROOTFS/etc/profile.d" "$ROOTFS/home/moye/Desktop"
   cat > "$ROOTFS/etc/skel/Desktop/moyeos-panel.desktop" <<'EOF'
 [Desktop Entry]
