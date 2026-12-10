@@ -98,3 +98,29 @@ build-disk-image/preseed 统一 1.0.0。README 未改（父任务处理）；
    单测）；升级无回滚，见审计残余风险 3。
 3. 镜像/ISO 构建、README、发布不在本轮；ISO 链陈旧问题
    见审计残余风险 8。
+
+## 构建与虚拟机验收（后续轮次补记）
+
+- 全量构建：`image/build-disk-image.sh` 从零 debootstrap 端到端跑通
+  （非增量注入），产出 `MoyeOS-1.0.0-amd64.qcow2`
+  1,837,629,440 字节，SHA256
+  `3b990760b37cda47f1a9bdcb31e458fa8f34c7ee33ba54183fad34a01ad2c5f8`，
+  qemu-img check 无错误。
+- VM 验收：三机拓扑 39 项全 PASS（`image/vm-acceptance-1.0.py`），
+  含 client_ipv6_slaac（SLAAC 修复实测通过）、DHCP/DNS/NAT、
+  端口转发、在线设备、四个 Manager 独立窗口、杀 panel 转发继续、
+  重启恢复、更新/备份/日志 API。
+- 安装 ISO：`image/build-iso-1.0.sh` 基于 Debian 13 netinst 重制，
+  内嵌压缩 root 分区镜像，离线安装；preseed 只问目标磁盘，
+  late_command 写 rootfs 并装 GRUB（BIOS+UEFI）。
+  `MoyeOS-1.0.0-amd64.iso` ISO 见 README，SHA256
+  `cab7faab945609892fbd3095c5fd188a93f7619bf72c36b5b31d6311759ceae6`，
+  BIOS+UEFI 双启动项验证通过。ISO 完整安装 VM 实测见下。
+- ISO 安装实测（如实）：QEMU TCG 文本模式多次跑通 preseed 全流程
+  至分区/基础系统/apt/Finishing，late_command 已开始写 MoyeOS
+  rootfs（目标盘 os-release 为 MoyeOS 1.0.0）；但 TCG 无 KVM
+  速度下 rootfs 写入未在 90 分钟超时内完成，**ISO 完整安装后
+  启动未验证通过**，不冒充。真机/飞牛虚拟机安装速度正常预期，
+  需在真机验收时确认。已修复的安装器问题：locale 引导参数、
+  root 密码 preseed、/proc/mounts 字段、d-i 无 gzip（借基础
+  系统 gzip）、root 镜像 shrink 后写入。
