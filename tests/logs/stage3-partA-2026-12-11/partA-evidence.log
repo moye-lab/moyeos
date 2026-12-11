@@ -1,0 +1,839 @@
+stage3 Part A start 2026-12-11 09:49:50 UTC big sha256 b4f72b994294144edfd64422fb9aabddca5d817d27bbfdfd38b2a4438ed8103b
+               total        used        free      shared  buff/cache   available
+Mem:           7.8Gi       6.4Gi       1.4Gi        33Mi       329Mi       1.4Gi
+Swap:          1.0Gi       449Mi       574Mi
+
+ 09:49:50 up 40 min,  0 user,  load average: 1.15, 1.18, 1.13
+
+L2 hub listening 127.0.0.1:14770
+hub peer joined, peers: 1
+VM started upstream pid 17993 mem 384
+[upstream] $ mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev; mount -t tmpfs tmpfs /run
+mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmppfs dev /dev; mount -t tmpfs tmpfs /run; echo UMN$((40+2))
+UMN42
+root@(none):/# 
+[upstream] UMN OK
+[upstream] $ echo CmltcG9ydCBzb2NrZXQsIHRocmVhZGluZywgdGltZQpmcm9tIGh0dHAuc2VydmVyIGltcG9ydCBCYXNlSFRUUFJlcXVlc3RIYW5kbGVyLCBUaHJlYWRpbmdIVFRQU2VydmVyCkJJRyA9IGJ5dGVzKChpKjcrMTMpICUgMjUxIGZvciBpIGluIHJhbmdlKDY1NTM2KSkgKiA2NApkZWYgbm90ZShzKToKICAgIHdpdGggb3BlbigiL3RtcC9odHRwLmxvZyIsImEiKSBhcyBmOiBmLndyaXRlKHMrIlxuIikKY2xhc3MgSChCYXNlSFRUUFJlcXVlc3RIYW5kbGVyKToKICAgIGRlZiBkb19HRVQoc2VsZik6CiAgICAgICAgc3JjID0gc2V
+echo CmltcG9ydCBzb2NrZXQsIHRocmVhZGluZywgdGltZQpmcm9tIGh0dHAuc2VyddmVyIGltcG9ydCBCYXNlSFRUUFJlcXVlc3RIYW5kbGVyLCBUaHJlYWRpbmdIVFRQU2VydmVyCkJJRyA9IIGJ5dGVzKChpKjcrMTMpICUgMjUxIGZvciBpIGluIHJhbmdlKDY1NTM2KSkgKiA2NApkZWYgbm90ZShzKKToKICAgIHdpdGggb3BlbigiL3RtcC9odHRwLmxvZyIsImEiKSBhcyBmOiBmLndyaXRlKHMrIlxuIikKYY2xhc3MgSChCYXNlSFRUUFJlcXVlc3RIYW5kbGVyKToKICAgIGRlZiBkb19HRVQoc2VsZik6CiAgICAgIICAgc3JjID0gc2VsZi5jbGllbnRfYWRkcmVzc1swXQogICAgICAgIG5vdGUoZiJSRVEgc3JjPXtzcmN9IIHBhdGg9e3NlbGYucGF0aH0iKQogICAgICAgIGlmIHNlbGYucGF0aCA9PSAiL2JpZyI6CiAgICAgICAgIICAgIHNlbGYuc2VuZF9yZXNwb25zZSgyMDApOyBzZWxmLnNlbmRfaGVhZGVyKCJDb250ZW50LUxlbmd0aaCIsc3RyKGxlbihCSUcpKSk7IHNlbGYuZW5kX2hlYWRlcnMoKQogICAgICAgICAgICBzZWxmLndmaWxlLLndyaXRlKEJJRyk7IHJldHVybgogICAgICAgIGlmIHNlbGYucGF0aCA9PSAiL3Nsb3ciOgogICAgICAgIICAgICBzZWxmLnNlbmRfcmVzcG9uc2UoMjAwKTsgc2VsZi5lbmRfaGVhZGVycygpCiAgICAgICAgICAgIIGZvciBpIGluIHJhbmdlKDQ1KToKICAgICAgICAgICAgICAgIHNlbGYud2ZpbGUud3JpdGUoZiJjaHVuaa3tpfSAiLmVuY29kZSgpKTsgc2VsZi53ZmlsZS5mbHVzaCgpOyB0aW1lLnNsZWVwKDEpCiAgICAgICAgIICAgIHNlbGYud2ZpbGUud3JpdGUoYiJTTE9XLURPTkVcbiIpOyBub3RlKGYiU0xPVy1ET05FIHNyYz17cc3JjfSIpOyByZXR1cm4KICAgICAgICBib2R5ID0gZiJNT1lFT1MtSU5FVC1PSyBzcmM9e3NyY31cbiIuZZW5jb2RlKCkKICAgICAgICBzZWxmLnNlbmRfcmVzcG9uc2UoMjAwKTsgc2VsZi5zZW5kX2hlYWRlcigiQQ29udGVudC1MZW5ndGgiLHN0cihsZW4oYm9keSkpKTsgc2VsZi5lbmRfaGVhZGVycygpCiAgICAgICAgcc2VsZi53ZmlsZS53cml0ZShib2R5KQogICAgZGVmIGxvZ19tZXNzYWdlKHNlbGYsKmEpOiBwYXNzCmNsYYXNzIFM2KFRocmVhZGluZ0hUVFBTZXJ2ZXIpOiBhZGRyZXNzX2ZhbWlseSA9IHNvY2tldC5BRl9JTkVUNNgp0aHJlYWRpbmcuVGhyZWFkKHRhcmdldD1sYW1iZGE6IFM2KCgiMjAwMTpkYjg6OjEwIiwxODA4MSksSSCkuc2VydmVfZm9yZXZlcigpLGRhZW1vbj1UcnVlKS5zdGFydCgpClRocmVhZGluZ0hUVFBTZXJ2ZXIoKKCIxOTguNTEuMTAwLjEwIiwxODA4MSksSCkuc2VydmVfZm9yZXZlcigpCg== | base64 -d > /tmp/uup.py; echo UPUT$((40+2))
+UPUT42
+root@(none):/# 
+[upstream] UPUT OK
+[upstream] $ ip link set lo up; ip link set ens3 up; ip addr add 192.168.31.1/24 dev ens3; ip addr add 198.51.100.10/32 dev lo; ip -6 addr add fd00:31::1/64 dev ens3; ip -6 addr add 2001:db8::10/128 dev lo; sysctl -w net.ipv4.ip_forward=1 net.ipv6.conf.all.forwarding=1; nohup python3 /tmp/up.py >/tmp/up.log 2>&1 & sleep 4; cat /tmp/up.log; dnsmasq -i ens3 --bind-interfaces --listen-address=192.168.31.1 --no-re
+ip link set lo up; ip link set ens3 up; ip addr add 192.168.31.1/224 dev ens3; ip addr add 198.51.100.10/32 dev lo; ip -6 addr add fd00:31::1/64 deev ens3; ip -6 addr add 2001:db8::10/128 dev lo; sysctl -w net.ipv4.ip_forward=1  net.ipv6.conf.all.forwarding=1; nohup python3 /tmp/up.py >/tmp/up.log 2>&1 & sleeep 4; cat /tmp/up.log; dnsmasq -i ens3 --bind-interfaces --listen-address=192.1668.31.1 --no-resolv --no-hosts --address=/moyeos.test/198.51.100.10 --address=/mooyeos.test/2001:db8::10 --dhcp-range=192.168.31.100,192.168.31.200,12h --dhcp-opttion=3,192.168.31.1 --dhcp-option=6,192.168.31.1 --dhcp-leasefile=/tmp/up.leases  --log-dhcp --log-facility=/tmp/dnsmasq.log; for i in $(seq 1 30); do curl -s -m  5 http://198.51.100.10:18081/ && break; sleep 3; done; cat /tmp/up.log; busybox  nslookup moyeos.test 192.168.31.1; ss -lunp | grep -E ':53 |:67 '; command -v tccpdump || echo NO-TCPDUMP; ip -br addr; echo USET$((40+2))
+net.ipv4.ip_forward = 1
+net.ipv6.conf.all.forwarding = 1
+[1] 230
+[   22.846789] random: crng init done
+MOYEOS-INET-OK src=198.51.100.10
+Server:		192.168.31.1
+Address:	192.168.31.1:53
+
+Name:	moyeos.test
+Address: 198.51.100.10
+
+Name:	moyeos.test
+Address: 2001:db8::10
+
+UNCONN 0      0                           127.0.0.1:53        0.0.0.0:*    users:(("dnsmasq",pid=236,fd=10))
+UNCONN 0      0                       198.51.100.10:53        0.0.0.0:*    users:(("dnsmasq",pid=236,fd=8)) 
+UNCONN 0      0                        192.168.31.1:53        0.0.0.0:*    users:(("dnsmasq",pid=236,fd=6)) 
+UNCONN 0      0                        0.0.0.0%ens3:67        0.0.0.0:*    users:(("dnsmasq",pid=236,fd=4)) 
+UNCONN 0      0                      [2001:db8::10]:53           [::]:*    users:(("dnsmasq",pid=236,fd=18))
+UNCONN 0      0                               [::1]:53           [::]:*    users:(("dnsmasq",pid=236,fd=16))
+UNCONN 0      0                        [fd00:31::1]:53           [::]:*    users:(("dnsmasq",pid=236,fd=14))
+UNCONN 0      0      [fe80::5054:ff:fe00:3101]%ens3:53           [::]:*    users:(("dnsmasq",pid=236,fd=12))
+NO-TCPDUMP
+lo               UNKNOWN        127.0.0.1/8 198.51.100.10/32 2001:db8::10/128 ::1/128 
+ens3             UP             192.168.31.1/24 fd00:31::1/64 fe80::5054:ff:fe00:3101/64 
+USET42
+root@(none):/# 
+[upstream] USET OK
+RESULT upstream_ready_real_dnsmasq: PASS 
+hub peer joined, peers: 2
+VM started client pid 18047 mem 384
+[client] $ mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev; mount -t tmpfs tmpfs /run
+mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmppfs dev /dev; mount -t tmpfs tmpfs /run; echo CMN$((40+2))
+CMN42
+root@(none):/# 
+[client] CMN OK
+[client] $ ip link set lo up; ip link set ens3 up; dhcpcd -4 -w -t 60 ens3; ip -br addr; ip route
+ip link set lo up; ip link set ens3 up; dhcpcd -4 -w -t 60 ens3; iip -br addr; ip route; echo CDHCP$((40+2))
+dhcpcd-10.1.0 starting
+[   21.205300] 8021q: 802.1Q VLAN Support v1.8
+[   21.209547] 8021q: adding VLAN 0 to HW filter on device ens3
+[   21.995030] cfg80211: Loading compiled-in X.509 certificates for regulatory database
+[   22.050532] Loaded X.509 cert 'benh@debian.org: 577e021cb980e0e820821ba7b54b4961b8b4fadf'
+[   22.052118] Loaded X.509 cert 'romain.perier@gmail.com: 3abbc6ec146e09d1b6016ab9d6cf71dd233f0328'
+[   22.053476] Loaded X.509 cert 'sforshee: 00b28ddf47aef9cea7'
+[   22.054498] Loaded X.509 cert 'wens: 61c038651aabdcf94bd0ac7ff06c7248db18c600'
+DUID 00:01:00:01:32:ae:83:f4:52:54:00:00:31:13
+ens3: IAID 00:00:31:13
+[   23.349611] random: crng init done
+ens3: soliciting a DHCP lease
+ens3: offered 192.168.31.200 from 192.168.31.1
+ens3: probing address 192.168.31.200/24
+ens3: leased 192.168.31.200 for 43200 seconds
+ens3: adding route to 192.168.31.0/24
+ens3: adding default route via 192.168.31.1
+/usr/lib/dhcpcd/dhcpcd-run-hooks: 132: /usr/lib/dhcpcd/dhcpcd-hooks/20-resolv.conf: cannot create /etc/resolv.conf: Directory nonexistent
+chmod: cannot operate on dangling symlink '/etc/resolv.conf'
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens3             UP             192.168.31.200/24 fe80::5054:ff:fe00:3113/64 
+default via 192.168.31.1 dev ens3 proto dhcp src 192.168.31.200 metric 1002 
+192.168.31.0/24 dev ens3 proto dhcp scope link src 192.168.31.200 metric 1002 
+CDHCP42
+root@(none):/# 
+[client] CDHCP OK
+client ip: 192.168.31.200
+RESULT client_initial_dhcp_from_main: PASS 192.168.31.200
+hub peer joined, peers: 3
+VM started moyeos pid 18126 mem 1536
+[moyeos] $ for i in $(seq 1 90); do curl -s -m 5 http://127.0.0.1:8090/api/v1/health | grep -q version && break; sleep 5; done; for i in $(seq 1 60); do ip -4 -br addr show ens3 | grep -q 192.168.31. && break; sleep 5; done; systemctl is-active moyeos-panel moyeos-netd NetworkManager; curl -s -m 5 http://127.0.0.1:8090/api/v1/health; echo
+for i in $(seq 1 90); do curl -s -m 5 http://127.0.0.1:8090/api/v1/health | grep -q version && break; sleep 5; done; for i in $(seq 1 60); do ip -4 -br addr show ens3 | grep -q 192.168.31. && break; sleep 5; done; systemctl is-active moyeos-panel moyeos-netd NetworkManager; curl -s -m 5 http://127.0.0.1:8090/api/v1/health; echo; echo WAITBOOT$((40+2))
+active
+active
+active
+{"account_setup_done":false,"name":"MoyeOS","network":{"initialized":false,"interfaces_configured":false,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":false,"nftables_generated":false,"generated_files_verified":true,"reasons":["mode_unselected","interfaces_empty","wan_unassigned","lan_unassigned","dhcp_disabled","networkd_wan_not_generated","networkd_lan_not_generated","dnsmasq_not_generated","nftables_not_generated"],"mode":"","dns_service":"networkmanager","nat_configured":false,"forwarding_configured":false},"network_initialized":false,"setup_required":true,"status":"ok","time":"2026-12-11T17:53:37+08:00","version":"1.0.1"}
+
+WAITBOOT42
+root@moyeos:~# 
+[moyeos] WAITBOOT OK
+[moyeos] $ cat /etc/moyeos-stage3-test-image; ip -br addr; ip route; nmcli -t -f DEVICE,STATE,CONNECTION device; curl -s -m 10 http://127.0.0.1:8090/api/v1/health; echo
+cat /etc/moyeos-stage3-test-image; ip -br addr; ip route; nmcli -t -f DEVICE,STATE,CONNECTION device; curl -s -m 10 http://127.0.0.1:8090/api/v1/health; echo; echo BOOT$((40+2))
+MoyeOS 1.0.2 stage3 TEST image (incremental, not a release)
+base=MoyeOS-1.0.1-amd64.qcow2 sha256=6cb7d1959141be630487934e38e5985db86115a6b042c3309a0a591518ed3785
+branch=v1.0.2 head=34c0a15
+panel sha256=e981d537d73f92b29ec18c64d00bbe3c37985d06dba91fcb546644bd5edaa5ab
+netd sha256=909e57c4457db2153c183f77dddabeacf4d123572ae6893d58f058c44dd94bf8
+serial root autologin: TEST ONLY
+core_only=True
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens3             UP             192.168.31.183/24 fe80::3514:6dcc:c953:8f7e/64 
+default via 192.168.31.1 dev ens3 proto dhcp src 192.168.31.183 metric 100 
+192.168.31.0/24 dev ens3 proto kernel scope link src 192.168.31.183 metric 100 
+ens3:connected:有线连接 1
+lo:connected (externally):lo
+{"account_setup_done":false,"name":"MoyeOS","network":{"initialized":false,"interfaces_configured":false,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":false,"nftables_generated":false,"generated_files_verified":true,"reasons":["mode_unselected","interfaces_empty","wan_unassigned","lan_unassigned","dhcp_disabled","networkd_wan_not_generated","networkd_lan_not_generated","dnsmasq_not_generated","nftables_not_generated"],"mode":"","dns_service":"networkmanager","nat_configured":false,"forwarding_configured":false},"network_initialized":false,"setup_required":true,"status":"ok","time":"2026-12-11T17:53:39+08:00","version":"1.0.1"}
+
+BOOT42
+root@moyeos:~# 
+[moyeos] BOOT OK
+RESULT moyeos_boot_single_nic_nm_dhcp: PASS NM DHCP lease on same L2 proves socket hub multi-peer
+[moyeos] $ curl -s -X POST -H 'Content-Type: application/json' -d '{"password":"testpass123","confirm":"testpass123"}' http://127.0.0.1:8090/api/v1/setup; echo; curl -s -c /tmp/c.txt -X POST -H 'Content-Type: application/json' -d '{"password":"testpass123"}' http://127.0.0.1:8090/api/v1/login; echo; curl -s -b /tmp/c.txt http://127.0.0.1:8090/api/v1/network/detected; echo
+curl -s -X POST -H 'Content-Type: application/json' -d '{"password":"testpass123","confirm":"testpass123"}' http://127.0.0.1:8090/api/v1/setup; echo; curl -s -c /tmp/c.txt -X POST -H 'Content-Type: application/json' -d '{"password":"testpass123"}' http://127.0.0.1:8090/api/v1/login; echo; curl -s -b /tmp/c.txt http://127.0.0.1:8090/api/v1/network/detected; echo; echo SETUP$((40+2))
+{"account_setup_done":true,"autologin_removed":true,"network":{"initialized":false,"interfaces_configured":false,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":false,"nftables_generated":false,"generated_files_verified":true,"reasons":["mode_unselected","interfaces_empty","wan_unassigned","lan_unassigned","dhcp_disabled","networkd_wan_not_generated","networkd_lan_not_generated","dnsmasq_not_generated","nftables_not_generated"],"mode":"","dns_service":"networkmanager","nat_configured":false,"forwarding_configured":false},"network_initialized":false,"setup_done":true,"system_password_set":true}
+
+{"logged_in":true}
+
+{"interfaces":[{"name":"ens3","kind":"wired","up":true,"mac":"52:54:00:00:31:02","ipv4":["192.168.31.183/24"],"gateway":"192.168.31.1"}],"wired_count":1,"wifi_count":0,"default_gateway":"192.168.31.1","default_interface":"ens3","dns_servers":["192.168.31.1"],"recommended_mode":"bypass","remote":false,"note":"检测值来自当前接口地址、默认路由与 /etc/resolv.conf（回环 DNS 已滤掉）；当前 IP 可能来自主路由 DHCP，旁路由会把它固定成静态地址，建议改成主路由 DHCP 地址池之外的地址，应用前预检会做 ARP 冲突探测。"}
+
+SETUP42
+root@moyeos:~# 
+[moyeos] SETUP OK
+RESULT setup_login_detected: PASS 
+[moyeos] $ echo eyJjb25maWciOiB7InZlcnNpb24iOiAxLCAibW9kZSI6ICJieXBhc3MiLCAiYnlwYXNzIjogeyJpbnRlcmZhY2UiOiAiZW5zMyIsICJhZGRyZXNzIjogIjE5Mi4xNjguMzEuMjAwLzI0IiwgImdhdGV3YXkiOiAiMTkyLjE2OC4zMS4xIiwgImRuc19tb2RlIjogIm1veWVvcyJ9LCAiaW50ZXJmYWNlcyI6IFtdLCAiZGhjcCI6IHsiZW5hYmxlZCI6IGZhbHNlLCAibGVhc2Vfc2Vjb25kcyI6IDg2NDAwfSwgImRucyI6IHsidXBzdHJlYW1zIjogWyIxOTIuMTY4LjMxLjEiXX0sICJuYXRfZW5hYmxlZCI6IHRydWUsICJmaXJld2F
+echo eyJjb25maWciOiB7InZlcnNpb24iOiAxLCAibW9kZSI6ICJieXBhc3MiLCAiYnlwYXNzIjogeyJpbnRlcmZhY2UiOiAiZW5zMyIsICJhZGRyZXNzIjogIjE5Mi4xNjguMzEuMjAwLzI0IiwgImdhdGV3YXkiOiAiMTkyLjE2OC4zMS4xIiwgImRuc19tb2RlIjogIm1veWVvcyJ9LCAiaW50ZXJmYWNlcyI6IFtdLCAiZGhjcCI6IHsiZW5hYmxlZCI6IGZhbHNlLCAibGVhc2Vfc2Vjb25kcyI6IDg2NDAwfSwgImRucyI6IHsidXBzdHJlYW1zIjogWyIxOTIuMTY4LjMxLjEiXX0sICJuYXRfZW5hYmxlZCI6IHRydWUsICJmaXJld2FsbF9lbmFibGVkIjogdHJ1ZSwgImlwdjYiOiB7ImVuYWJsZWQiOiBmYWxzZSwgInJhX2VuYWJsZWQiOiBmYWxzZX0sICJmYWlsb3ZlciI6IHsiZW5hYmxlZCI6IGZhbHNlfX19 | base64 -d > /tmp/PFCONFLICT.json; echo PFCONFLICTPUT$((40+2))
+PFCONFLICTPUT42
+root@moyeos:~# 
+[moyeos] PFCONFLICTPUT OK
+[moyeos] $ curl -s -b /tmp/c.txt -m 270 -X POST -H 'Content-Type: application/json' -d @/tmp/PFCONFLICT.json http://127.0.0.1:8090/api/v1/network/preflight; echo
+curl -s -b /tmp/c.txt -m 270 -X POST -H 'Content-Type: application/json' -d @/tmp/PFCONFLICT.json http://127.0.0.1:8090/api/v1/network/preflight; echo; echo PFCONFLICT$((40+2))
+{"current_mode":"","guarded_required":false,"preflight":{"mode":"bypass","checks":[{"name":"validation","status":"ok","detail":"config valid for mode bypass"},{"name":"interface","status":"ok","detail":"interface ens3 exists"},{"name":"address_conflict","status":"error","detail":"192.168.31.200 is already in use by 52:54:00:00:31:13"},{"name":"gateway","status":"ok","detail":"gateway 192.168.31.1 reachable: ARP reply from 52:54:00:00:31:01"},{"name":"management_ip","status":"warning","detail":"management IP changes \"\" -\u003e \"192.168.31.200\"; remote apply must use the 180s confirmation window"}],"blocking":true,"new_management_ip":"192.168.31.200","management_ip_changes":true},"remote":false}
+
+PFCONFLICT42
+root@moyeos:~# 
+[moyeos] PFCONFLICT OK
+RESULT ip_conflict_preflight_blocking: PASS vs client 192.168.31.200
+[moyeos] $ echo eyJjb25maWciOiB7InZlcnNpb24iOiAxLCAibW9kZSI6ICJieXBhc3MiLCAiYnlwYXNzIjogeyJpbnRlcmZhY2UiOiAiZW5zMyIsICJhZGRyZXNzIjogIjE5Mi4xNjguMzEuMi8yNCIsICJnYXRld2F5IjogIjE5Mi4xNjguMzEuMSIsICJkbnNfbW9kZSI6ICJtb3llb3MifSwgImludGVyZmFjZXMiOiBbXSwgImRoY3AiOiB7ImVuYWJsZWQiOiBmYWxzZSwgImxlYXNlX3NlY29uZHMiOiA4NjQwMH0sICJkbnMiOiB7InVwc3RyZWFtcyI6IFsiMTkyLjE2OC4zMS4xIl19LCAibmF0X2VuYWJsZWQiOiB0cnVlLCAiZmlyZXdhbGx
+echo eyJjb25maWciOiB7InZlcnNpb24iOiAxLCAibW9kZSI6ICJieXBhc3MiLCAiYnlwYXNzIjogeyJpbnRlcmZhY2UiOiAiZW5zMyIsICJhZGRyZXNzIjogIjE5Mi4xNjguMzEuMi8yNCIsICJnYXRld2F5IjogIjE5Mi4xNjguMzEuMSIsICJkbnNfbW9kZSI6ICJtb3llb3MifSwgImludGVyZmFjZXMiOiBbXSwgImRoY3AiOiB7ImVuYWJsZWQiOiBmYWxzZSwgImxlYXNlX3NlY29uZHMiOiA4NjQwMH0sICJkbnMiOiB7InVwc3RyZWFtcyI6IFsiMTkyLjE2OC4zMS4xIl19LCAibmF0X2VuYWJsZWQiOiB0cnVlLCAiZmlyZXdhbGxfZW5hYmxlZCI6IHRydWUsICJpcHY2IjogeyJlbmFibGVkIjogZmFsc2UsICJyYV9lbmFibGVkIjogZmFsc2V9LCAiZmFpbG92ZXIiOiB7ImVuYWJsZWQiOiBmYWxzZX19fQ== | base64 -d > /tmp/PFGOOD.json; echo PFGOODPUT$((40+2))
+PFGOODPUT42
+root@moyeos:~# 
+[moyeos] PFGOODPUT OK
+[moyeos] $ curl -s -b /tmp/c.txt -m 270 -X POST -H 'Content-Type: application/json' -d @/tmp/PFGOOD.json http://127.0.0.1:8090/api/v1/network/preflight; echo
+curl -s -b /tmp/c.txt -m 270 -X POST -H 'Content-Type: application/json' -d @/tmp/PFGOOD.json http://127.0.0.1:8090/api/v1/network/preflight; echo; echo PFGOOD$((40+2))
+{"current_mode":"","guarded_required":false,"preflight":{"mode":"bypass","checks":[{"name":"validation","status":"ok","detail":"config valid for mode bypass"},{"name":"interface","status":"ok","detail":"interface ens3 exists"},{"name":"address_conflict","status":"warning","detail":"no ARP reply for 192.168.31.2 (no_reply: likely free, but a powered-off or filtering host would also stay silent)"},{"name":"gateway","status":"ok","detail":"gateway 192.168.31.1 reachable: ARP reply from 52:54:00:00:31:01"},{"name":"management_ip","status":"warning","detail":"management IP changes \"\" -\u003e \"192.168.31.2\"; remote apply must use the 180s confirmation window"}],"blocking":false,"new_management_ip":"192.168.31.2","management_ip_changes":true},"remote":false}
+
+PFGOOD42
+root@moyeos:~# 
+[moyeos] PFGOOD OK
+RESULT preflight_good_not_blocking: PASS 
+[moyeos] $ echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAiYnlwYXNzIiwgImJ5cGFzcyI6IHsiaW50ZXJmYWNlIjogImVuczMiLCAiYWRkcmVzcyI6ICIxOTIuMTY4LjMxLjIvMjQiLCAiZ2F0ZXdheSI6ICIxOTIuMTY4LjMxLjEiLCAiZG5zX21vZGUiOiAibW95ZW9zIn0sICJpbnRlcmZhY2VzIjogW10sICJkaGNwIjogeyJlbmFibGVkIjogZmFsc2UsICJsZWFzZV9zZWNvbmRzIjogODY0MDB9LCAiZG5zIjogeyJ1cHN0cmVhbXMiOiBbIjE5Mi4xNjguMzEuMSJdfSwgIm5hdF9lbmFibGVkIjogdHJ1ZSwgImZpcmV3YWxsX2VuYWJsZWQiOiB
+echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAiYnlwYXNzIiwgImJ5cGFzcyI6IHsiaW50ZXJmYWNlIjogImVuczMiLCAiYWRkcmVzcyI6ICIxOTIuMTY4LjMxLjIvMjQiLCAiZ2F0ZXdheSI6ICIxOTIuMTY4LjMxLjEiLCAiZG5zX21vZGUiOiAibW95ZW9zIn0sICJpbnRlcmZhY2VzIjogW10sICJkaGNwIjogeyJlbmFibGVkIjogZmFsc2UsICJsZWFzZV9zZWNvbmRzIjogODY0MDB9LCAiZG5zIjogeyJ1cHN0cmVhbXMiOiBbIjE5Mi4xNjguMzEuMSJdfSwgIm5hdF9lbmFibGVkIjogdHJ1ZSwgImZpcmV3YWxsX2VuYWJsZWQiOiB0cnVlLCAiaXB2NiI6IHsiZW5hYmxlZCI6IGZhbHNlLCAicmFfZW5hYmxlZCI6IGZhbHNlfSwgImZhaWxvdmVyIjogeyJlbmFibGVkIjogZmFsc2V9fQ== | base64 -d > /tmp/APPLY1.json; echo APPLY1PUT$((40+2))
+APPLY1PUT42
+root@moyeos:~# 
+[moyeos] APPLY1PUT OK
+[moyeos] $ curl -s -b /tmp/c.txt -m 390 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLY1.json http://127.0.0.1:8090/api/v1/network/apply; echo
+curl -s -b /tmp/c.txt -m 390 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLY1.json http://127.0.0.1:8090/api/v1/network/apply; echo; echo APPLY1$((40+2))
+[  179.009589] systemd-ssh-generator[847]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[  189.601997] systemd-ssh-generator[899]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[  196.585952] systemd-ssh-generator[938]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+{"backup_path":"/var/lib/moyeos-netd/backups/netd-20261211-175431.json.bak","applied_to_network":true,"config_persisted":true,"persist_verified":true,"network_initialized":true,"network":{"initialized":true,"interfaces_configured":true,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":true,"nftables_generated":true,"generated_files_verified":true,"reasons":[],"mode":"bypass","management_ip":"192.168.31.2","gateway":"192.168.31.1","bypass_interface":"ens3","dns_mode":"moyeos","dns_service":"moyeos-dnsmasq","nat_configured":true,"forwarding_configured":true},"health":"ok","note":"bypass config applied and verified on disk: systemd-networkd + nftables NAT (DNS: moyeos-dnsmasq, DHCP stays on the main router); network_initialized=true"}
+
+APPLY142
+root@moyeos:~# 
+[moyeos] APPLY1 OK
+RESULT bypass_apply_api: PASS 
+[moyeos] $ ip -br addr; ip route; ip -6 -br addr show ens3; networkctl status ens3 --no-pager | head -25; nmcli -t -f DEVICE,STATE,CONNECTION device; systemctl is-active systemd-networkd NetworkManager moyeos-netd moyeos-dnsmasq moyeos-nftables; cat /etc/systemd/network/10-moyeos-bypass.network; cat /etc/NetworkManager/conf.d/10-moyeos-unmanaged.conf; sysctl net.ipv4.ip_forward net.ipv4.conf.all.send_redirec
+ip -br addr; ip route; ip -6 -br addr show ens3; networkctl status ens3 --no-pager | head -25; nmcli -t -f DEVICE,STATE,CONNECTION device; systemctl is-active systemd-networkd NetworkManager moyeos-netd moyeos-dnsmasq moyeos-nftables; cat /etc/systemd/network/10-moyeos-bypass.network; cat /etc/NetworkManager/conf.d/10-moyeos-unmanaged.conf; sysctl net.ipv4.ip_forward net.ipv4.conf.all.send_redirects net.ipv4.conf.ens3.send_redirects net.ipv4.conf.ens3.rp_filter net.ipv6.conf.all.forwarding; ls /etc/systemd/network/ /etc/moyeos/; echo STATE1$((40+2))
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens3             UP             192.168.31.2/24 fe80::5054:ff:fe00:3102/64 fe80::3514:6dcc:c953:8f7e/64 
+default via 192.168.31.1 dev ens3 proto static 
+192.168.31.0/24 dev ens3 proto kernel scope link src 192.168.31.2 
+ens3             UP             fe80::5054:ff:fe00:3102/64 fe80::3514:6dcc:c953:8f7e/64 
+● 2: ens3
+                   Link File: /usr/lib/systemd/network/99-default.link
+                Network File: /etc/systemd/network/10-moyeos-bypass.network
+                       State: routable (configured)
+                Online state: online
+                        Type: ether
+                        Path: pci-0000:00:03.0
+                      Driver: virtio_net
+                      Vendor: Red Hat, Inc.
+                       Model: Virtio network device
+           Alternative Names: enp0s3
+                              enx525400003102
+            Hardware Address: 52:54:00:00:31:02
+                         MTU: 1500 (min: 68, max: 65535)
+                       QDisc: fq_codel
+IPv6 Address Generation Mode: eui64
+    Number of Queues (Tx/Rx): 1/1
+            Auto negotiation: no
+                     Address: 192.168.31.2
+                              fe80::3514:6dcc:c953:8f7e
+                              fe80::5054:ff:fe00:3102
+                     Gateway: 192.168.31.1
+                         DNS: 127.0.0.1
+           Activation Policy: up
+         Required For Online: yes
+lo:connected (externally):lo
+ens3:unmanaged:
+active
+active
+active
+active
+active
+# Generated by moyeos-netd. Do not edit. Bypass (single interface).
+[Match]
+Name=ens3
+
+[Network]
+DHCP=no
+Address=192.168.31.2/24
+Gateway=192.168.31.1
+DNS=127.0.0.1
+ConfigureWithoutCarrier=yes
+LinkLocalAddressing=ipv6
+IPv6AcceptRA=yes
+# Generated by moyeos-netd. Routing interfaces belong to systemd-networkd; docker0/veth*/br-* belong to Docker.
+[keyfile]
+unmanaged-devices=interface-name:br-*;interface-name:docker0;interface-name:ens3;interface-name:veth*
+net.ipv4.ip_forward = 1
+net.ipv4.conf.all.send_redirects = 0
+net.ipv4.conf.ens3.send_redirects = 0
+net.ipv4.conf.ens3.rp_filter = 2
+net.ipv6.conf.all.forwarding = 0
+/etc/moyeos/:
+apps  dnsmasq.conf  netd.json  nftables.conf
+
+/etc/systemd/network/:
+10-moyeos-bypass.network
+STATE142
+root@moyeos:~# 
+[moyeos] STATE1 OK
+RESULT static_ip_and_default: PASS 
+RESULT networkd_nm_ownership: PASS 
+RESULT sysctl_bypass: PASS 
+[moyeos] $ nft list table inet moyeos; echo ---; ss -lunp | grep -E ':53 |:67 '; cat /etc/moyeos/dnsmasq.conf; cat /etc/resolv.conf; ls -l /etc/resolv.conf; systemctl is-active systemd-resolved; curl -s -b /tmp/c.txt http://127.0.0.1:8090/api/v1/network/status; echo
+nft list table inet moyeos; echo ---; ss -lunp | grep -E ':53 |:67 '; cat /etc/moyeos/dnsmasq.conf; cat /etc/resolv.conf; ls -l /etc/resolv.conf; systemctl is-active systemd-resolved; curl -s -b /tmp/c.txt http://127.0.0.1:8090/api/v1/network/status; echo; echo NFT1$((40+2))
+table inet moyeos {
+	chain input {
+		type filter hook input priority filter; policy drop;
+		iifname "lo" accept
+		ct state established,related accept
+		iifname "ens3" ip saddr 192.168.31.0/24 icmp type echo-request accept
+		icmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem, echo-request, echo-reply, mld-listener-query, mld-listener-report, mld-listener-done, nd-router-solicit, nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert, mld2-listener-report } accept
+		iifname "ens3" ip saddr 192.168.31.0/24 tcp dport { 22, 3389, 8090 } accept
+		iifname "ens3" ip saddr 192.168.31.0/24 udp dport 53 accept
+		iifname "ens3" ip saddr 192.168.31.0/24 tcp dport 53 accept
+	}
+
+	chain forward {
+		type filter hook forward priority filter; policy drop;
+		ct state established,related accept
+		iifname "docker0" counter packets 0 bytes 0 accept comment "moyeos-docker-bridge"
+		iifname "br-*" counter packets 0 bytes 0 accept comment "moyeos-docker-bridge"
+		oifname "docker0" counter packets 0 bytes 0 accept comment "moyeos-docker-bridge"
+		oifname "br-*" counter packets 0 bytes 0 accept comment "moyeos-docker-bridge"
+		iifname "ens3" oifname "ens3" ip saddr 192.168.31.0/24 ip daddr != 192.168.31.0/24 counter packets 0 bytes 0 accept comment "moyeos-bypass-forward"
+	}
+
+	chain postrouting {
+		type nat hook postrouting priority srcnat; policy accept;
+		oifname "ens3" ip saddr 192.168.31.0/24 ip daddr != 192.168.31.0/24 counter packets 0 bytes 0 masquerade comment "moyeos-bypass-nat"
+	}
+}
+---
+UNCONN 0      0          127.0.0.1:53        0.0.0.0:*    users:(("dnsmasq",pid=907,fd=6))
+UNCONN 0      0       192.168.31.2:53        0.0.0.0:*    users:(("dnsmasq",pid=907,fd=4))
+# Generated by moyeos-netd. Do not edit. Bypass DNS only, no DHCP.
+listen-address=127.0.0.1,192.168.31.2
+bind-interfaces
+no-resolv
+domain-needed
+bogus-priv
+server=192.168.31.1
+# Generated by moyeos-netd.
+nameserver 127.0.0.1
+-rw-r--r-- 1 root moyeos 49 12月11日 17:53 /etc/resolv.conf
+inactive
+{"version":"1.0.1","setup_done":true,"account_setup_done":true,"network_initialized":true,"network":{"initialized":true,"interfaces_configured":true,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":true,"nftables_generated":true,"generated_files_verified":true,"reasons":[],"mode":"bypass","management_ip":"192.168.31.2","gateway":"192.168.31.1","bypass_interface":"ens3","dns_mode":"moyeos","dns_service":"moyeos-dnsmasq","nat_configured":true,"forwarding_configured":true},"config_version":1,"uptime_seconds":104}
+
+NFT142
+root@moyeos:~# 
+[moyeos] NFT1 OK
+RESULT nft_real_load_masquerade: PASS 
+RESULT dhcp_default_off_no67: PASS 
+RESULT status_mode_bypass: PASS 
+[client] $ echo CmltcG9ydCBzb2NrZXQsIHN0cnVjdCwgc3lzCiMgQUZfUEFDS0VUIGNhcHR1cmUgb24gZW5zMzogbG9nIElDTVAgKHR5cGUpICsgQVJQIHJlcGxpZXM7IHJhdyBldmlkZW5jZQpzID0gc29ja2V0LnNvY2tldChzb2NrZXQuQUZfUEFDS0VULCBzb2NrZXQuU09DS19SQVcsIHNvY2tldC5odG9ucygzKSkKcy5iaW5kKCgiZW5zMyIsIDApKQpvdXQgPSBvcGVuKCIvdG1wL2NhcC5sb2ciLCJhIixidWZmZXJpbmc9MSkKb3V0LndyaXRlKCJDQVBUVVJFLVNUQVJUXG4iKQp3aGlsZSBUcnVlOgogICAgZiA9IHMucmVjdig2NTUzNik
+echo CmltcG9ydCBzb2NrZXQsIHN0cnVjdCwgc3lzCiMgQUZfUEFDS0VUIGNhcHR1ccmUgb24gZW5zMzogbG9nIElDTVAgKHR5cGUpICsgQVJQIHJlcGxpZXM7IHJhdyBldmlkZW5jZQpzID0gcc29ja2V0LnNvY2tldChzb2NrZXQuQUZfUEFDS0VULCBzb2NrZXQuU09DS19SQVcsIHNvY2tldC5odG9uccygzKSkKcy5iaW5kKCgiZW5zMyIsIDApKQpvdXQgPSBvcGVuKCIvdG1wL2NhcC5sb2ciLCJhIixidWZmZZXJpbmc9MSkKb3V0LndyaXRlKCJDQVBUVVJFLVNUQVJUXG4iKQp3aGlsZSBUcnVlOgogICAgZiA9IHMuccmVjdig2NTUzNikKICAgIGlmIGxlbihmKSA8IDE0OiBjb250aW51ZQogICAgZXQgPSBzdHJ1Y3QudW5wYYWNrKCI+SCIsIGZbMTI6MTRdKVswXQogICAgaWYgZXQgPT0gMHgwODAwIGFuZCBsZW4oZikgPiAzNDoKIICAgICAgICBpaGwgPSAoZlsxNF0gJiAxNSkgKiA0CiAgICAgICAgaWYgZlsyM10gPT0gMTogICMgSUNNUUAogICAgICAgICAgICBzcmMgPSBzb2NrZXQuaW5ldF9udG9hKGZbMjY6MzBdKTsgZHN0ID0gc29ja2V0LLmluZXRfbnRvYShmWzMwOjM0XSkKICAgICAgICAgICAgdCA9IGZbMTQraWhsXQogICAgICAgICAgICBvddXQud3JpdGUoZiJJQ01QIHR5cGU9e3R9IHNyYz17c3JjfSBkc3Q9e2RzdH1cbiIpCiAgICBlbGlmIGV0IID09IDB4MDgwNiBhbmQgbGVuKGYpID49IDQyOgogICAgICAgIG9wID0gc3RydWN0LnVucGFjaygiPkgiLLCBmWzIwOjIyXSlbMF0KICAgICAgICBpZiBvcCA9PSAyOgogICAgICAgICAgICBvdXQud3JpdGUoZiJBUUlAtUkVQTFkgaXA9e3NvY2tldC5pbmV0X250b2EoZlsyODozMl0pfSBtYWM9e2ZbMjI6MjhdLmhleCgnOOicpfVxuIikK | base64 -d > /tmp/cap.py; echo CPUT$((40+2))
+CPUT42
+root@(none):/# 
+[client] CPUT OK
+[client] $ pkill dhcpcd; sleep 1; ip route replace default via 192.168.31.2 dev ens3; nohup python3 /tmp/cap.py >/tmp/cap.err 2>&1 & sleep 2; cat /tmp/cap.err; ip route; ip route get 198.51.100.10
+pkill dhcpcd; sleep 1; ip route replace default via 192.168.31.2 ddev ens3; nohup python3 /tmp/cap.py >/tmp/cap.err 2>&1 & sleep 2; cat /tmp/cap.errr; ip route; ip route get 198.51.100.10; echo CGW$((40+2))
+[1] 262
+default via 192.168.31.2 dev ens3 
+default via 192.168.31.1 dev ens3 proto dhcp src 192.168.31.200 metric 1002 
+192.168.31.0/24 dev ens3 proto dhcp scope link src 192.168.31.200 metric 1002 
+198.51.100.10 via 192.168.31.2 dev ens3 src 192.168.31.200 uid 0 
+    cache 
+CGW42
+root@(none):/# 
+[client] CGW OK
+RESULT client_manual_gateway_moyeos: PASS 
+[client] $ ping -c2 -W3 198.51.100.10; curl -s -m 20 http://198.51.100.10:18081/; busybox nslookup moyeos.test 192.168.31.2; ip neigh show ens3
+ping -c2 -W3 198.51.100.10; curl -s -m 20 http://198.51.100.10:180081/; busybox nslookup moyeos.test 192.168.31.2; ip neigh show ens3; echo CINET$(((40+2))
+PING 198.51.100.10 (198.51.100.10) 56(84) bytes of data.
+64 bytes from 198.51.100.10: icmp_seq=1 ttl=63 time=40.0 ms
+64 bytes from 198.51.100.10: icmp_seq=2 ttl=63 time=4.18 ms
+
+--- 198.51.100.10 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1003ms
+rtt min/avg/max/mdev = 4.175/22.090/40.006/17.915 ms
+MOYEOS-INET-OK src=192.168.31.2
+Server:		192.168.31.2
+Address:	192.168.31.2:53
+
+Name:	moyeos.test
+Address: 198.51.100.10
+
+Name:	moyeos.test
+Address: 2001:db8::10
+
+Error: any valid prefix is expected rather than "ens3".
+CINET42
+root@(none):/# 
+[client] CINET OK
+RESULT client_internet_via_bypass: PASS 
+RESULT masquerade_src_is_management_ip: PASS upstream HTTP body echoes TCP source
+RESULT dns_moyeos_client: PASS 
+[client] $ time curl -s -m 300 -o /tmp/big http://198.51.100.10:18081/big; ls -l /tmp/big; sha256sum /tmp/big
+time curl -s -m 300 -o /tmp/big http://198.51.100.10:18081/big; lss -l /tmp/big; sha256sum /tmp/big; echo CBIG$((40+2))
+
+real	0m0.784s
+user	0m0.203s
+sys	0m0.228s
+-rw-r--r-- 1 root root 4194304 Dec 11 17:54 /tmp/big
+b4f72b994294144edfd64422fb9aabddca5d817d27bbfdfd38b2a4438ed8103b  /tmp/big
+CBIG42
+root@(none):/# 
+[client] CBIG OK
+RESULT tcp_big_file_checksum: PASS 4MiB NAT return path
+[client] $ time curl -s -m 180 http://198.51.100.10:18081/slow | tail -c 200; echo
+time curl -s -m 180 http://198.51.100.10:18081/slow | tail -c 200;; echo; echo CSLOW$((40+2))
+unk21 chunk22 chunk23 chunk24 chunk25 chunk26 chunk27 chunk28 chunk29 chunk30 chunk31 chunk32 chunk33 chunk34 chunk35 chunk36 chunk37 chunk38 chunk39 chunk40 chunk41 chunk42 chunk43 chunk44 SLOW-DONE
+
+real	0m45.359s
+user	0m0.239s
+sys	0m0.070s
+
+CSLOW42
+root@(none):/# 
+[client] CSLOW OK
+RESULT tcp_long_connection_45s: PASS 
+[moyeos] $ nft list table inet moyeos | grep -E 'counter|masquerade'; conntrack -L 2>/dev/null | head -5; cat /proc/net/nf_conntrack 2>/dev/null | head -5; getent ahostsv4 moyeos.test; curl -s -m 15 http://moyeos.test:18081/
+nft list table inet moyeos | grep -E 'counter|masquerade'; conntrack -L 2>/dev/null | head -5; cat /proc/net/nf_conntrack 2>/dev/null | head -5; getent ahostsv4 moyeos.test; curl -s -m 15 http://moyeos.test:18081/; echo CNT1$((40+2))
+		iifname "docker0" counter packets 0 bytes 0 accept comment "moyeos-docker-bridge"
+		iifname "br-*" counter packets 0 bytes 0 accept comment "moyeos-docker-bridge"
+		oifname "docker0" counter packets 0 bytes 0 accept comment "moyeos-docker-bridge"
+		oifname "br-*" counter packets 0 bytes 0 accept comment "moyeos-docker-bridge"
+		iifname "ens3" oifname "ens3" ip saddr 192.168.31.0/24 ip daddr != 192.168.31.0/24 counter packets 4 bytes 264 accept comment "moyeos-bypass-forward"
+		oifname "ens3" ip saddr 192.168.31.0/24 ip daddr != 192.168.31.0/24 counter packets 4 bytes 264 masquerade comment "moyeos-bypass-nat"
+ipv4     2 udp      17 14 src=192.168.31.2 dst=192.168.31.1 sport=42241 dport=53 src=192.168.31.1 dst=192.168.31.2 sport=53 dport=42241 mark=0 zone=0 use=2
+ipv4     2 udp      17 14 src=192.168.31.2 dst=192.168.31.1 sport=39224 dport=53 src=192.168.31.1 dst=192.168.31.2 sport=53 dport=39224 mark=0 zone=0 use=2
+ipv4     2 udp      17 14 src=192.168.31.2 dst=192.168.31.1 sport=39563 dport=53 src=192.168.31.1 dst=192.168.31.2 sport=53 dport=39563 mark=0 zone=0 use=2
+ipv4     2 udp      17 14 src=192.168.31.2 dst=192.168.31.1 sport=34456 dport=53 src=192.168.31.1 dst=192.168.31.2 sport=53 dport=34456 mark=0 zone=0 use=2
+ipv4     2 udp      17 14 src=192.168.31.2 dst=192.168.31.1 sport=47358 dport=53 src=192.168.31.1 dst=192.168.31.2 sport=53 dport=47358 mark=0 zone=0 use=2
+198.51.100.10   STREAM moyeos.test
+198.51.100.10   DGRAM  
+198.51.100.10   RAW    
+MOYEOS-INET-OK src=192.168.31.2
+CNT142
+root@moyeos:~# 
+[moyeos] CNT1 OK
+RESULT nft_same_nic_forward_counter: PASS moyeos-bypass-forward"
+		oifname "ens3" ip saddr 192.168.31.0/24 ip daddr != 192.168.31.0/24 counter packets 4
+RESULT dns_moyeos_host_own: PASS 
+[upstream] $ cat /tmp/http.log; echo ---; cat /tmp/up.leases
+cat /tmp/http.log; echo ---; cat /tmp/up.leases; echo ULOG$((40+2)))
+REQ src=198.51.100.10 path=/
+REQ src=192.168.31.2 path=/
+REQ src=192.168.31.2 path=/big
+REQ src=192.168.31.2 path=/slow
+SLOW-DONE src=192.168.31.2
+REQ src=192.168.31.2 path=/
+---
+1797026001 52:54:00:00:31:02 192.168.31.183 moyeos 01:52:54:00:00:31:02
+1797025851 52:54:00:00:31:13 192.168.31.200 * ff:00:00:31:13:00:01:00:01:32:ae:83:f4:52:54:00:00:31:13
+ULOG42
+root@(none):/# 
+[upstream] ULOG OK
+RESULT upstream_log_src_moyeos_not_client: PASS 
+[client] $ curl -s -m 6 -o /dev/null -w 'mgmt:%{http_code}\n' http://192.168.31.2:8090/api/v1/health; curl -s -m 6 http://192.168.31.2:18099/; echo unsolicited_rc:$?; ip addr add 192.168.99.100/24 dev ens3; curl -s -m 6 --interface 192.168.99.100 http://192.168.31.2:8090/api/v1/health; echo othersubnet_rc:$?; ip addr del 192.168.99.100/24 dev ens3
+curl -s -m 6 -o /dev/null -w 'mgmt:%{http_code}\n' http://192.168..31.2:8090/api/v1/health; curl -s -m 6 http://192.168.31.2:18099/; echo unsolicitted_rc:$?; ip addr add 192.168.99.100/24 dev ens3; curl -s -m 6 --interface 192.1168.99.100 http://192.168.31.2:8090/api/v1/health; echo othersubnet_rc:$?; ip adddr del 192.168.99.100/24 dev ens3; echo CFW$((40+2))
+mgmt:200
+unsolicited_rc:28
+othersubnet_rc:28
+CFW42
+root@(none):/# 
+[client] CFW OK
+RESULT firewall_mgmt_same_subnet_ok: PASS 
+RESULT firewall_unsolicited_drop: PASS 28=timeout(drop) not 7(refused)
+RESULT firewall_other_subnet_drop: PASS 
+[client] $ dhcpcd -4 -w -t 60 ens3; ip route; ip -br addr show ens3
+dhcpcd -4 -w -t 60 ens3; ip route; ip -br addr show ens3; echo CREENEW$((40+2))
+dhcpcd-10.1.0 starting
+DUID 00:01:00:01:32:ae:83:f4:52:54:00:00:31:13
+ens3: IAID 00:00:31:13
+ens3: rebinding lease of 192.168.31.200
+ens3: leased 192.168.31.200 for 43200 seconds
+ens3: adding route to 192.168.31.0/24
+ens3: adding default route via 192.168.31.1
+/usr/lib/dhcpcd/dhcpcd-run-hooks: 132: /usr/lib/dhcpcd/dhcpcd-hooks/20-resolv.conf: cannot create /etc/resolv.conf: Directory nonexistent
+chmod: cannot operate on dangling symlink '/etc/resolv.conf'
+default via 192.168.31.1 dev ens3 proto dhcp src 192.168.31.200 metric 1002 
+192.168.31.0/24 dev ens3 proto dhcp scope link src 192.168.31.200 metric 1002 
+ens3             UP             192.168.31.200/24 fe80::5054:ff:fe00:3113/64 
+CRENEW42
+root@(none):/# 
+[client] CRENEW OK
+RESULT dhcp_renew_gets_main_router: PASS 
+[client] $ pkill dhcpcd; sleep 1; ip route replace default via 192.168.31.2 dev ens3; ip route
+pkill dhcpcd; sleep 1; ip route replace default via 192.168.31.2 ddev ens3; ip route; echo CGW2$((40+2))
+default via 192.168.31.2 dev ens3 
+default via 192.168.31.1 dev ens3 proto dhcp src 192.168.31.200 metric 1002 
+192.168.31.0/24 dev ens3 proto dhcp scope link src 192.168.31.200 metric 1002 
+CGW242
+root@(none):/# 
+[client] CGW2 OK
+[upstream] $ tail -30 /tmp/dnsmasq.log; cat /tmp/up.leases
+tail -30 /tmp/dnsmasq.log; cat /tmp/up.leases; echo UDHCP$((40+2)))
+Dec 11 17:53:21 dnsmasq-dhcp[236]: 3759555439 next server: 192.168.31.1
+Dec 11 17:53:21 dnsmasq-dhcp[236]: 3759555439 sent size:  1 option: 53 message-type  5
+Dec 11 17:53:21 dnsmasq-dhcp[236]: 3759555439 sent size:  4 option: 54 server-identifier  192.168.31.1
+Dec 11 17:53:21 dnsmasq-dhcp[236]: 3759555439 sent size:  4 option: 51 lease-time  12h
+Dec 11 17:53:21 dnsmasq-dhcp[236]: 3759555439 sent size:  4 option: 58 T1  6h
+Dec 11 17:53:21 dnsmasq-dhcp[236]: 3759555439 sent size:  4 option: 59 T2  10h30m
+Dec 11 17:53:21 dnsmasq-dhcp[236]: 3759555439 sent size:  4 option:  1 netmask  255.255.255.0
+Dec 11 17:53:21 dnsmasq-dhcp[236]: 3759555439 sent size:  4 option: 28 broadcast  192.168.31.255
+Dec 11 17:53:21 dnsmasq-dhcp[236]: 3759555439 sent size:  6 option: 12 hostname  moyeos
+Dec 11 17:53:21 dnsmasq-dhcp[236]: 3759555439 sent size:  4 option:  6 dns-server  192.168.31.1
+Dec 11 17:53:21 dnsmasq-dhcp[236]: 3759555439 sent size:  4 option:  3 router  192.168.31.1
+Dec 11 17:55:50 dnsmasq-dhcp[236]: 2187837010 available DHCP range: 192.168.31.100 -- 192.168.31.200
+Dec 11 17:55:50 dnsmasq-dhcp[236]: 2187837010 DHCPREQUEST(ens3) 192.168.31.200 52:54:00:00:31:13 
+Dec 11 17:55:50 dnsmasq-dhcp[236]: 2187837010 tags: ens3
+Dec 11 17:55:50 dnsmasq-dhcp[236]: 2187837010 DHCPACK(ens3) 192.168.31.200 52:54:00:00:31:13 
+Dec 11 17:55:50 dnsmasq-dhcp[236]: 2187837010 requested options: 1:netmask, 121:classless-static-route, 3:router, 
+Dec 11 17:55:50 dnsmasq-dhcp[236]: 2187837010 requested options: 6:dns-server, 12:hostname, 15:domain-name, 
+Dec 11 17:55:50 dnsmasq-dhcp[236]: 2187837010 requested options: 26:mtu, 28:broadcast, 33:static-route, 42:ntp-server, 
+Dec 11 17:55:50 dnsmasq-dhcp[236]: 2187837010 requested options: 51:lease-time, 54:server-identifier, 58:T1, 
+Dec 11 17:55:50 dnsmasq-dhcp[236]: 2187837010 requested options: 59:T2, 119:domain-search
+Dec 11 17:55:50 dnsmasq-dhcp[236]: 2187837010 next server: 192.168.31.1
+Dec 11 17:55:50 dnsmasq-dhcp[236]: 2187837010 sent size:  1 option: 53 message-type  5
+Dec 11 17:55:50 dnsmasq-dhcp[236]: 2187837010 sent size:  4 option: 54 server-identifier  192.168.31.1
+Dec 11 17:55:50 dnsmasq-dhcp[236]: 2187837010 sent size:  4 option: 51 lease-time  12h
+Dec 11 17:55:50 dnsmasq-dhcp[236]: 2187837010 sent size:  4 option: 58 T1  6h
+Dec 11 17:55:50 dnsmasq-dhcp[236]: 2187837010 sent size:  4 option: 59 T2  10h30m
+Dec 11 17:55:50 dnsmasq-dhcp[236]: 2187837010 sent size:  4 option:  1 netmask  255.255.255.0
+Dec 11 17:55:50 dnsmasq-dhcp[236]: 2187837010 sent size:  4 option: 28 broadcast  192.168.31.255
+Dec 11 17:55:50 dnsmasq-dhcp[236]: 2187837010 sent size:  4 option:  6 dns-server  192.168.31.1
+Dec 11 17:55:50 dnsmasq-dhcp[236]: 2187837010 sent size:  4 option:  3 router  192.168.31.1
+1797026001 52:54:00:00:31:02 192.168.31.183 moyeos 01:52:54:00:00:31:02
+1797026150 52:54:00:00:31:13 192.168.31.200 * ff:00:00:31:13:00:01:00:01:32:ae:83:f4:52:54:00:00:31:13
+UDHCP42
+root@(none):/# 
+[upstream] UDHCP OK
+[client] $ ip -6 addr add fd00:31::100/64 dev ens3; sleep 3; ip -6 route replace default via fd00:31::1 dev ens3; ip -6 route get 2001:db8::10; curl -g -s -m 20 'http://[2001:db8::10]:18081/v6'
+ip -6 addr add fd00:31::100/64 dev ens3; sleep 3; ip -6 route repllace default via fd00:31::1 dev ens3; ip -6 route get 2001:db8::10; curl -g -s -mm 20 'http://[2001:db8::10]:18081/v6'; echo CV6$((40+2))
+2001:db8::10 from :: via fd00:31::1 dev ens3 src fd00:31::100 metric 1024 pref medium
+MOYEOS-INET-OK src=fd00:31::100
+CV642
+root@(none):/# 
+[client] CV6 OK
+RESULT ipv6_direct_main_router: PASS manual v6 addr/route; src=client itself, no MoyeOS NAT/forward
+[moyeos] $ sysctl net.ipv6.conf.all.forwarding; ip -6 -br addr show ens3; ip -6 route
+sysctl net.ipv6.conf.all.forwarding; ip -6 -br addr show ens3; ip -6 route; echo MV6$((40+2))
+net.ipv6.conf.all.forwarding = 0
+ens3             UP             fe80::5054:ff:fe00:3102/64 fe80::3514:6dcc:c953:8f7e/64 
+fe80::/64 dev ens3 proto kernel metric 256 pref medium
+fe80::/64 dev ens3 proto kernel metric 1024 pref medium
+MV642
+root@moyeos:~# 
+[moyeos] MV6 OK
+[moyeos] $ echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAiYnlwYXNzIiwgImJ5cGFzcyI6IHsiaW50ZXJmYWNlIjogImVuczMiLCAiYWRkcmVzcyI6ICIxOTIuMTY4LjMxLjIvMjQiLCAiZ2F0ZXdheSI6ICIxOTIuMTY4LjMxLjEiLCAiZG5zX21vZGUiOiAidXBzdHJlYW0ifSwgImludGVyZmFjZXMiOiBbXSwgImRoY3AiOiB7ImVuYWJsZWQiOiBmYWxzZSwgImxlYXNlX3NlY29uZHMiOiA4NjQwMH0sICJkbnMiOiB7InVwc3RyZWFtcyI6IFsiMTkyLjE2OC4zMS4xIl19LCAibmF0X2VuYWJsZWQiOiB0cnVlLCAiZmlyZXdhbGxfZW5hYmxlZCI
+echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAiYnlwYXNzIiwgImJ5cGFzcyI6IHsiaW50ZXJmYWNlIjogImVuczMiLCAiYWRkcmVzcyI6ICIxOTIuMTY4LjMxLjIvMjQiLCAiZ2F0ZXdheSI6ICIxOTIuMTY4LjMxLjEiLCAiZG5zX21vZGUiOiAidXBzdHJlYW0ifSwgImludGVyZmFjZXMiOiBbXSwgImRoY3AiOiB7ImVuYWJsZWQiOiBmYWxzZSwgImxlYXNlX3NlY29uZHMiOiA4NjQwMH0sICJkbnMiOiB7InVwc3RyZWFtcyI6IFsiMTkyLjE2OC4zMS4xIl19LCAibmF0X2VuYWJsZWQiOiB0cnVlLCAiZmlyZXdhbGxfZW5hYmxlZCI6IHRydWUsICJpcHY2IjogeyJlbmFibGVkIjogZmFsc2UsICJyYV9lbmFibGVkIjogZmFsc2V9LCAiZmFpbG92ZXIiOiB7ImVuYWJsZWQiOiBmYWxzZX19 | base64 -d > /tmp/APPLYUP.json; echo APPLYUPPUT$((40+2))
+APPLYUPPUT42
+root@moyeos:~# 
+[moyeos] APPLYUPPUT OK
+[moyeos] $ curl -s -b /tmp/c.txt -m 390 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLYUP.json http://127.0.0.1:8090/api/v1/network/apply; echo
+curl -s -b /tmp/c.txt -m 390 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLYUP.json http://127.0.0.1:8090/api/v1/network/apply; echo; echo APPLYUP$((40+2))
+[  297.459342] systemd-ssh-generator[1034]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[  316.768532] systemd-ssh-generator[1083]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[  330.773757] systemd-ssh-generator[1120]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+{"backup_path":"/var/lib/moyeos-netd/backups/netd-20261211-175648.json.bak","applied_to_network":true,"config_persisted":true,"persist_verified":true,"network_initialized":true,"network":{"initialized":true,"interfaces_configured":true,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":false,"nftables_generated":true,"generated_files_verified":true,"reasons":[],"mode":"bypass","management_ip":"192.168.31.2","gateway":"192.168.31.1","bypass_interface":"ens3","dns_mode":"upstream","dns_service":"upstream-gateway","nat_configured":true,"forwarding_configured":true},"health":"ok","note":"bypass config applied and verified on disk: systemd-networkd + nftables NAT (DNS: upstream-gateway, DHCP stays on the main router); network_initialized=true"}
+
+APPLYUP42
+root@moyeos:~# 
+[moyeos] APPLYUP OK
+RESULT dns_upstream_apply: PASS 
+[moyeos] $ cat /etc/resolv.conf; ls -l /etc/resolv.conf /etc/moyeos/; systemctl is-active moyeos-dnsmasq systemd-resolved; ss -lunp | grep ':53 '; getent ahostsv4 moyeos.test; curl -s -m 15 http://moyeos.test:18081/host-upstream; ip -br addr show ens3; ip route
+cat /etc/resolv.conf; ls -l /etc/resolv.conf /etc/moyeos/; systemctl is-active moyeos-dnsmasq systemd-resolved; ss -lunp | grep ':53 '; getent ahostsv4 moyeos.test; curl -s -m 15 http://moyeos.test:18081/host-upstream; ip -br addr show ens3; ip route; echo MUP$((40+2))
+# Generated by moyeos-netd.
+nameserver 192.168.31.1
+-rw-r--r-- 1 root moyeos   52 12月11日 17:55 /etc/resolv.conf
+
+/etc/moyeos/:
+总计 12
+drwxrwx--- 3 root root   4096 12月10日 00:35 apps
+-rw------- 1 root moyeos  479 12月11日 17:56 netd.json
+-rw-r----- 1 root moyeos 1379 12月11日 17:55 nftables.conf
+inactive
+inactive
+198.51.100.10   STREAM moyeos.test
+198.51.100.10   DGRAM  
+198.51.100.10   RAW    
+MOYEOS-INET-OK src=192.168.31.2
+ens3             UP             192.168.31.2/24 fe80::5054:ff:fe00:3102/64 fe80::3514:6dcc:c953:8f7e/64 
+default via 192.168.31.1 dev ens3 proto static 
+192.168.31.0/24 dev ens3 proto kernel scope link src 192.168.31.2 
+MUP42
+root@moyeos:~# 
+[moyeos] MUP OK
+RESULT dns_upstream_host_resolution: PASS 
+RESULT dns_upstream_no_dnsmasq: PASS 
+[client] $ busybox nslookup moyeos.test 192.168.31.1; timeout 8 busybox nslookup moyeos.test 192.168.31.2; echo moyeos53_rc:$?; curl -s -m 20 http://198.51.100.10:18081/after-upstream
+busybox nslookup moyeos.test 192.168.31.1; timeout 8 busybox nsloookup moyeos.test 192.168.31.2; echo moyeos53_rc:$?; curl -s -m 20 http://198.51.1100.10:18081/after-upstream; echo CUP$((40+2))
+Server:		192.168.31.1
+Address:	192.168.31.1:53
+
+Name:	moyeos.test
+Address: 198.51.100.10
+
+Name:	moyeos.test
+Address: 2001:db8::10
+
+;; connection timed out; no servers could be reached
+
+moyeos53_rc:1
+MOYEOS-INET-OK src=192.168.31.2
+CUP42
+root@(none):/# 
+[client] CUP OK
+RESULT dns_upstream_client_via_main: PASS 
+RESULT dns_upstream_moyeos53_silent: PASS 
+[moyeos] $ echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAiYnlwYXNzIiwgImJ5cGFzcyI6IHsiaW50ZXJmYWNlIjogImVuczMiLCAiYWRkcmVzcyI6ICIxOTIuMTY4LjMxLjIvMjQiLCAiZ2F0ZXdheSI6ICIxOTIuMTY4LjMxLjEiLCAiZG5zX21vZGUiOiAibW95ZW9zIn0sICJpbnRlcmZhY2VzIjogW10sICJkaGNwIjogeyJlbmFibGVkIjogZmFsc2UsICJsZWFzZV9zZWNvbmRzIjogODY0MDB9LCAiZG5zIjogeyJ1cHN0cmVhbXMiOiBbIjE5Mi4xNjguMzEuMSJdfSwgIm5hdF9lbmFibGVkIjogdHJ1ZSwgImZpcmV3YWxsX2VuYWJsZWQiOiB
+echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAiYnlwYXNzIiwgImJ5cGFzcyI6IHsiaW50ZXJmYWNlIjogImVuczMiLCAiYWRkcmVzcyI6ICIxOTIuMTY4LjMxLjIvMjQiLCAiZ2F0ZXdheSI6ICIxOTIuMTY4LjMxLjEiLCAiZG5zX21vZGUiOiAibW95ZW9zIn0sICJpbnRlcmZhY2VzIjogW10sICJkaGNwIjogeyJlbmFibGVkIjogZmFsc2UsICJsZWFzZV9zZWNvbmRzIjogODY0MDB9LCAiZG5zIjogeyJ1cHN0cmVhbXMiOiBbIjE5Mi4xNjguMzEuMSJdfSwgIm5hdF9lbmFibGVkIjogdHJ1ZSwgImZpcmV3YWxsX2VuYWJsZWQiOiB0cnVlLCAiaXB2NiI6IHsiZW5hYmxlZCI6IGZhbHNlLCAicmFfZW5hYmxlZCI6IGZhbHNlfSwgImZhaWxvdmVyIjogeyJlbmFibGVkIjogZmFsc2V9fQ== | base64 -d > /tmp/APPLY2.json; echo APPLY2PUT$((40+2))
+APPLY2PUT42
+root@moyeos:~# 
+[moyeos] APPLY2PUT OK
+[moyeos] $ curl -s -b /tmp/c.txt -m 390 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLY2.json http://127.0.0.1:8090/api/v1/network/apply; echo
+curl -s -b /tmp/c.txt -m 390 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLY2.json http://127.0.0.1:8090/api/v1/network/apply; echo; echo APPLY2$((40+2))
+[  365.445428] systemd-ssh-generator[1189]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[  384.569584] systemd-ssh-generator[1239]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[  402.752927] systemd-ssh-generator[1290]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+{"backup_path":"/var/lib/moyeos-netd/backups/netd-20261211-175801.json.bak","applied_to_network":true,"config_persisted":true,"persist_verified":true,"network_initialized":true,"network":{"initialized":true,"interfaces_configured":true,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":true,"nftables_generated":true,"generated_files_verified":true,"reasons":[],"mode":"bypass","management_ip":"192.168.31.2","gateway":"192.168.31.1","bypass_interface":"ens3","dns_mode":"moyeos","dns_service":"moyeos-dnsmasq","nat_configured":true,"forwarding_configured":true},"health":"ok","note":"bypass config applied and verified on disk: systemd-networkd + nftables NAT (DNS: moyeos-dnsmasq, DHCP stays on the main router); network_initialized=true"}
+
+APPLY242
+root@moyeos:~# 
+[moyeos] APPLY2 OK
+RESULT dns_back_to_moyeos: PASS 
+[moyeos] $ echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAiYnlwYXNzIiwgImJ5cGFzcyI6IHsiaW50ZXJmYWNlIjogImVuczMiLCAiYWRkcmVzcyI6ICIxOTIuMTY4LjMxLjIvMjQiLCAiZ2F0ZXdheSI6ICIxOTIuMTY4LjMxLjI1NCIsICJkbnNfbW9kZSI6ICJtb3llb3MifSwgImludGVyZmFjZXMiOiBbXSwgImRoY3AiOiB7ImVuYWJsZWQiOiBmYWxzZSwgImxlYXNlX3NlY29uZHMiOiA4NjQwMH0sICJkbnMiOiB7InVwc3RyZWFtcyI6IFsiMTkyLjE2OC4zMS4xIl19LCAibmF0X2VuYWJsZWQiOiB0cnVlLCAiZmlyZXdhbGxfZW5hYmxlZCI
+echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAiYnlwYXNzIiwgImJ5cGFzcyI6IHsiaW50ZXJmYWNlIjogImVuczMiLCAiYWRkcmVzcyI6ICIxOTIuMTY4LjMxLjIvMjQiLCAiZ2F0ZXdheSI6ICIxOTIuMTY4LjMxLjI1NCIsICJkbnNfbW9kZSI6ICJtb3llb3MifSwgImludGVyZmFjZXMiOiBbXSwgImRoY3AiOiB7ImVuYWJsZWQiOiBmYWxzZSwgImxlYXNlX3NlY29uZHMiOiA4NjQwMH0sICJkbnMiOiB7InVwc3RyZWFtcyI6IFsiMTkyLjE2OC4zMS4xIl19LCAibmF0X2VuYWJsZWQiOiB0cnVlLCAiZmlyZXdhbGxfZW5hYmxlZCI6IHRydWUsICJpcHY2IjogeyJlbmFibGVkIjogZmFsc2UsICJyYV9lbmFibGVkIjogZmFsc2V9LCAiZmFpbG92ZXIiOiB7ImVuYWJsZWQiOiBmYWxzZX19 | base64 -d > /tmp/APPLYBAD.json; echo APPLYBADPUT$((40+2))
+APPLYBADPUT42
+root@moyeos:~# 
+[moyeos] APPLYBADPUT OK
+[moyeos] $ curl -s -b /tmp/c.txt -m 570 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLYBAD.json http://127.0.0.1:8090/api/v1/network/apply; echo
+curl -s -b /tmp/c.txt -m 570 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLYBAD.json http://127.0.0.1:8090/api/v1/network/apply; echo; echo APPLYBAD$((40+2))
+[  432.749099] systemd-ssh-generator[1346]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[  463.760497] systemd-ssh-generator[1398]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[  483.160331] systemd-ssh-generator[1437]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+{"error":{"code":"apply_failed","message":"health check failed, rolled back: gateway 192.168.31.254 not answering: no ARP reply and ping unanswered (many routers ignore ICMP; this does not prove the gateway is absent)"}}
+
+APPLYBAD42
+
+[moyeos] APPLYBAD OK
+wrong-gateway apply response above
+[moyeos] $ ip -br addr show ens3; ip route; cat /etc/moyeos/netd.json; curl -s -m 10 http://127.0.0.1:8090/api/v1/health; echo; systemctl is-active moyeos-netd moyeos-dnsmasq; journalctl -u moyeos-netd --no-pager -n 25
+ip -br addr show ens3; ip route; cat /etc/moyeos/netd.json; curl -s -m 10 http://127.0.0.1:8090/api/v1/health; echo; systemctl is-active moyeos-netd moyeos-dnsmasq; journalctl -u moyeos-netd --no-pager -n 25; echo MBAD$((40+2))
+ens3             UP             192.168.31.2/24 fe80::5054:ff:fe00:3102/64 fe80::3514:6dcc:c953:8f7e/64 
+default via 192.168.31.1 dev ens3 proto static 
+192.168.31.0/24 dev ens3 proto kernel scope link src 192.168.31.2 
+{
+  "version": 1,
+  "mode": "bypass",
+  "bypass": {
+    "interface": "ens3",
+    "address": "192.168.31.2/24",
+    "gateway": "192.168.31.1",
+    "dns_mode": "moyeos"
+  },
+  "interfaces": [],
+  "dhcp": {
+    "enabled": false,
+    "lease_seconds": 86400
+  },
+  "dns": {
+    "upstreams": [
+      "192.168.31.1"
+    ]
+  },
+  "nat_enabled": true,
+  "firewall_enabled": true,
+  "ipv6": {
+    "enabled": false,
+    "ra_enabled": false
+  },
+  "failover": {
+    "enabled": false
+  }
+}
+{"account_setup_done":true,"name":"MoyeOS","network":{"initialized":true,"interfaces_configured":true,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":true,"nftables_generated":true,"generated_files_verified":true,"reasons":[],"mode":"bypass","management_ip":"192.168.31.2","gateway":"192.168.31.1","bypass_interface":"ens3","dns_mode":"moyeos","dns_service":"moyeos-dnsmasq","nat_configured":true,"forwarding_configured":true},"network_initialized":true,"setup_required":false,"status":"ok","time":"2026-12-11T18:00:19+08:00","version":"1.0.1"}
+
+active
+active
+12月 11 17:52:49 moyeos systemd[1]: Started moyeos-netd.service - MoyeOS network core daemon (netd).
+12月 11 17:52:50 moyeos (eos-netd)[567]: [0;1;38:5:185m[0;1;38:5:185mmoyeos-netd.service: ConfigurationDirectory 'moyeos' already exists but the mode is different. (File system: 770 ConfigurationDirectoryMode: 750)
+12月 11 17:52:52 moyeos moyeos-netd[567]: 2026/12/11 17:52:52 moyeos-netd 1.0.1 listening on /run/moyeos/netd.sock
+12月 11 17:53:46 moyeos chpasswd[760]: pam_unix(chpasswd:chauthtok): password changed for moye
+12月 11 17:53:46 moyeos chpasswd[760]: [0;1;38:5:185m[0;1;38:5:185mgkr-pam: couldn't update the login keyring password: no old password was entered
+12月 11 17:53:46 moyeos usermod[765]: add 'moye' to shadow group 'docker'
+12月 11 17:53:47 moyeos usermod[770]: add 'moye' to shadow group 'moyeos'
+MBAD42
+root@moyeos:~# 
+[moyeos] MBAD OK
+RESULT wrong_gateway_health_rollback: PASS 
+[client] $ curl -s -m 20 http://198.51.100.10:18081/after-rollback; curl -s -m 10 http://192.168.31.2:8090/api/v1/health; echo
+curl -s -m 20 http://198.51.100.10:18081/after-rollback; curl -s --m 10 http://192.168.31.2:8090/api/v1/health; echo; echo CBAD$((40+2))
+MOYEOS-INET-OK src=192.168.31.2
+{"account_setup_done":true,"name":"MoyeOS","network":{"initialized":true,"interfaces_configured":true,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":true,"nftables_generated":true,"generated_files_verified":true,"reasons":[],"mode":"bypass","management_ip":"192.168.31.2","gateway":"192.168.31.1","bypass_interface":"ens3","dns_mode":"moyeos","dns_service":"moyeos-dnsmasq","nat_configured":true,"forwarding_configured":true},"network_initialized":true,"setup_required":false,"status":"ok","time":"2026-12-11T18:00:22+08:00","version":"1.0.1"}
+
+CBAD42
+root@(none):/# 
+[client] CBAD OK
+RESULT forwarding_and_mgmt_after_rollback: PASS 
+[moyeos] $ systemctl stop moyeos-panel; systemctl is-active moyeos-panel moyeos-netd
+systemctl stop moyeos-panel; systemctl is-active moyeos-panel moyeos-netd; echo PSTOP$((40+2))
+inactive
+active
+PSTOP42
+root@moyeos:~# 
+[moyeos] PSTOP OK
+[client] $ curl -s -m 20 http://198.51.100.10:18081/panel-stopped; busybox nslookup moyeos.test 192.168.31.2
+curl -s -m 20 http://198.51.100.10:18081/panel-stopped; busybox nsslookup moyeos.test 192.168.31.2; echo CPSTOP$((40+2))
+MOYEOS-INET-OK src=192.168.31.2
+Server:		192.168.31.2
+Address:	192.168.31.2:53
+
+Name:	moyeos.test
+Address: 198.51.100.10
+
+Name:	moyeos.test
+Address: 2001:db8::10
+
+CPSTOP42
+root@(none):/# 
+[client] CPSTOP OK
+RESULT forwarding_survives_panel_stop: PASS 
+[moyeos] $ systemctl start moyeos-panel; sleep 5; curl -s -m 10 http://127.0.0.1:8090/api/v1/health; echo
+systemctl start moyeos-panel; sleep 5; curl -s -m 10 http://127.0.0.1:8090/api/v1/health; echo; echo PSTART$((40+2))
+{"account_setup_done":true,"name":"MoyeOS","network":{"initialized":true,"interfaces_configured":true,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":true,"nftables_generated":true,"generated_files_verified":true,"reasons":[],"mode":"bypass","management_ip":"192.168.31.2","gateway":"192.168.31.1","bypass_interface":"ens3","dns_mode":"moyeos","dns_service":"moyeos-dnsmasq","nat_configured":true,"forwarding_configured":true},"network_initialized":true,"setup_required":false,"status":"ok","time":"2026-12-11T18:00:38+08:00","version":"1.0.1"}
+
+PSTART42
+root@moyeos:~# 
+[moyeos] PSTART OK
+[client] $ cat /tmp/cap.log; echo ---; grep -c 'ICMP type=5' /tmp/cap.log; ip route get 198.51.100.10; ip route show cache
+cat /tmp/cap.log; echo ---; grep -c 'ICMP type=5' /tmp/cap.log; ipp route get 198.51.100.10; ip route show cache; echo CCAP$((40+2))
+CAPTURE-START
+ARP-REPLY ip=192.168.31.2 mac=52:54:00:00:31:02
+ICMP type=8 src=192.168.31.200 dst=198.51.100.10
+ICMP type=0 src=198.51.100.10 dst=192.168.31.200
+ICMP type=8 src=192.168.31.200 dst=198.51.100.10
+ICMP type=0 src=198.51.100.10 dst=192.168.31.200
+ARP-REPLY ip=192.168.31.200 mac=52:54:00:00:31:13
+ARP-REPLY ip=192.168.31.2 mac=52:54:00:00:31:02
+ICMP type=3 src=192.168.31.200 dst=192.168.31.1
+ARP-REPLY ip=192.168.31.200 mac=52:54:00:00:31:13
+ARP-REPLY ip=192.168.31.1 mac=52:54:00:00:31:01
+ARP-REPLY ip=192.168.31.200 mac=52:54:00:00:31:13
+ARP-REPLY ip=192.168.31.1 mac=52:54:00:00:31:01
+ARP-REPLY ip=192.168.31.2 mac=52:54:00:00:31:02
+ARP-REPLY ip=192.168.31.200 mac=52:54:00:00:31:13
+---
+0
+198.51.100.10 via 192.168.31.2 dev ens3 src 192.168.31.200 uid 0 
+    cache 
+CCAP42
+root@(none):/# 
+[client] CCAP OK
+RESULT no_icmp_redirect_capture: PASS AF_PACKET on client for whole session
+[moyeos] $ systemctl reboot
+systemctl reboot; echo REBT$((40+2))
+REBT42
+root@moyeos:~# 
+[moyeos] REBT OK
+[moyeos] $ for i in $(seq 1 90); do curl -s -m 5 http://127.0.0.1:8090/api/v1/health | grep -q version && break; sleep 5; done; for i in $(seq 1 60); do ip -4 -br addr show ens3 | grep -q 192.168.31.2/24 && break; sleep 5; done; echo waited
+for i in $(seq 1 90); do curl -s -m 5 http://127.0.0.1:8090/api/v1/health | grep -q version && break; sleep 5; done; for i in $(seq 1 60); do ip -4 -br addr show ens3 | grep -q 192.168.31.2/24 && break; sleep 5; done; echo waited; echo WAITRB$((40+2))
+waited
+WAITRB42
+root@moyeos:~# 
+[moyeos] WAITRB OK
+[moyeos] $ ip -br addr; ip route; systemctl is-active moyeos-netd moyeos-panel moyeos-dnsmasq systemd-networkd; nft list table inet moyeos | head -30; sysctl net.ipv4.ip_forward net.ipv4.conf.all.send_redirects; cat /etc/resolv.conf; getent ahostsv4 moyeos.test; curl -s -m 10 http://127.0.0.1:8090/api/v1/health; echo
+ip -br addr; ip route; systemctl is-active moyeos-netd moyeos-panel moyeos-dnsmasq systemd-networkd; nft list table inet moyeos | head -30; sysctl net.ipv4.ip_forward net.ipv4.conf.all.send_redirects; cat /etc/resolv.conf; getent ahostsv4 moyeos.test; curl -s -m 10 http://127.0.0.1:8090/api/v1/health; echo; echo RBOK$((40+2))
+[  365.409990] systemd-ssh-generator[870]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens3             UP             192.168.31.2/24 fe80::5054:ff:fe00:3102/64 
+default via 192.168.31.1 dev ens3 proto static 
+192.168.31.0/24 dev ens3 proto kernel scope link src 192.168.31.2 
+active
+active
+active
+active
+table inet moyeos {
+	chain input {
+		type filter hook input priority filter; policy drop;
+		iifname "lo" accept
+		ct state established,related accept
+		iifname "ens3" ip saddr 192.168.31.0/24 icmp type echo-request accept
+		icmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem, echo-request, echo-reply, mld-listener-query, mld-listener-report, mld-listener-done, nd-router-solicit, nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert, mld2-listener-report } accept
+		iifname "ens3" ip saddr 192.168.31.0/24 tcp dport { 22, 3389, 8090 } accept
+		iifname "ens3" ip saddr 192.168.31.0/24 udp dport 53 accept
+		iifname "ens3" ip saddr 192.168.31.0/24 tcp dport 53 accept
+	}
+
+	chain forward {
+		type filter hook forward priority filter; policy drop;
+		ct state established,related accept
+		iifname "docker0" counter packets 0 bytes 0 accept comment "moyeos-docker-bridge"
+		iifname "br-*" counter packets 0 bytes 0 accept comment "moyeos-docker-bridge"
+		oifname "docker0" counter packets 0 bytes 0 accept comment "moyeos-docker-bridge"
+		oifname "br-*" counter packets 0 bytes 0 accept comment "moyeos-docker-bridge"
+		iifname "ens3" oifname "ens3" ip saddr 192.168.31.0/24 ip daddr != 192.168.31.0/24 counter packets 0 bytes 0 accept comment "moyeos-bypass-forward"
+	}
+
+	chain postrouting {
+		type nat hook postrouting priority srcnat; policy accept;
+		oifname "ens3" ip saddr 192.168.31.0/24 ip daddr != 192.168.31.0/24 counter packets 0 bytes 0 masquerade comment "moyeos-bypass-nat"
+	}
+}
+net.ipv4.ip_forward = 1
+net.ipv4.conf.all.send_redirects = 0
+# Generated by moyeos-netd.
+nameserver 127.0.0.1
+198.51.100.10   STREAM moyeos.test
+198.51.100.10   DGRAM  
+198.51.100.10   RAW    
+{"account_setup_done":true,"name":"MoyeOS","network":{"initialized":true,"interfaces_configured":true,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":true,"nftables_generated":true,"generated_files_verified":true,"reasons":[],"mode":"bypass","management_ip":"192.168.31.2","gateway":"192.168.31.1","bypass_interface":"ens3","dns_mode":"moyeos","dns_service":"moyeos-dnsmasq","nat_configured":true,"forwarding_configured":true},"network_initialized":true,"setup_required":false,"status":"ok","time":"2026-12-11T18:08:07+08:00","version":"1.0.1"}
+
+RBOK42
+root@moyeos:~# 
+[moyeos] RBOK OK
+RESULT reboot_recovery_state: PASS 
+[client] $ curl -s -m 25 http://198.51.100.10:18081/after-reboot; busybox nslookup moyeos.test 192.168.31.2; curl -s -m 25 -o /tmp/big2 http://198.51.100.10:18081/big; sha256sum /tmp/big2
+curl -s -m 25 http://198.51.100.10:18081/after-reboot; busybox nsllookup moyeos.test 192.168.31.2; curl -s -m 25 -o /tmp/big2 http://198.51.100.10::18081/big; sha256sum /tmp/big2; echo CRB$((40+2))
+MOYEOS-INET-OK src=192.168.31.2
+Server:		192.168.31.2
+Address:	192.168.31.2:53
+
+Name:	moyeos.test
+Address: 198.51.100.10
+
+Name:	moyeos.test
+Address: 2001:db8::10
+
+b4f72b994294144edfd64422fb9aabddca5d817d27bbfdfd38b2a4438ed8103b  /tmp/big2
+CRB42
+root@(none):/# 
+[client] CRB OK
+RESULT client_online_after_reboot_big: PASS 
+[upstream] $ cat /tmp/http.log
+cat /tmp/http.log; echo UFIN$((40+2))
+REQ src=198.51.100.10 path=/
+REQ src=192.168.31.2 path=/
+REQ src=192.168.31.2 path=/big
+REQ src=192.168.31.2 path=/slow
+SLOW-DONE src=192.168.31.2
+REQ src=192.168.31.2 path=/
+REQ src=fd00:31::100 path=/v6
+REQ src=192.168.31.2 path=/host-upstream
+REQ src=192.168.31.2 path=/after-upstream
+REQ src=192.168.31.2 path=/after-rollback
+REQ src=192.168.31.2 path=/panel-stopped
+REQ src=192.168.31.2 path=/after-reboot
+REQ src=192.168.31.2 path=/big
+UFIN42
+root@(none):/# 
+[upstream] UFIN OK
+[moyeos] $ journalctl -u moyeos-netd --no-pager -n 40; echo ===; ls /var/lib/moyeos-netd/ 2>/dev/null; cat /var/lib/moyeos-netd/sysctl-ownership.json 2>/dev/null; ls /etc/moyeos/
+journalctl -u moyeos-netd --no-pager -n 40; echo ===; ls /var/lib/moyeos-netd/ 2>/dev/null; cat /var/lib/moyeos-netd/sysctl-ownership.json 2>/dev/null; ls /etc/moyeos/; echo MFIN$((40+2))
+12月 11 17:52:49 moyeos systemd[1]: Started moyeos-netd.service - MoyeOS network core daemon (netd).
+12月 11 17:52:50 moyeos (eos-netd)[567]: [0;1;38:5:185m[0;1;38:5:185mmoyeos-netd.service: ConfigurationDirectory 'moyeos' already exists but the mode is different. (File system: 770 ConfigurationDirectoryMode: 750)
+12月 11 17:52:52 moyeos moyeos-netd[567]: 2026/12/11 17:52:52 moyeos-netd 1.0.1 listening on /run/moyeos/netd.sock
+12月 11 17:53:46 moyeos chpasswd[760]: pam_unix(chpasswd:chauthtok): password changed for moye
+12月 11 17:53:46 moyeos chpasswd[760]: [0;1;38:5:185m[0;1;38:5:185mgkr-pam: couldn't update the login keyring password: no old password was entered
+12月 11 17:53:46 moyeos usermod[765]: add 'moye' to shadow group 'docker'
+12月 11 17:53:47 moyeos usermod[770]: add 'moye' to shadow group 'moyeos'
+12月 11 18:00:49 moyeos systemd[1]: Stopping moyeos-netd.service - MoyeOS network core daemon (netd)...
+12月 11 18:00:50 moyeos systemd[1]: moyeos-netd.service: Deactivated successfully.
+12月 11 18:00:50 moyeos systemd[1]: Stopped moyeos-netd.service - MoyeOS network core daemon (netd).
+12月 11 18:00:50 moyeos systemd[1]: moyeos-netd.service: Consumed 51.321s CPU time, 27.8M memory peak.
+-- Boot 40d04a4248bd4b3e988cd241e22d1d5a --
+12月 11 18:04:38 moyeos systemd[1]: Started moyeos-netd.service - MoyeOS network core daemon (netd).
+12月 11 18:04:56 moyeos moyeos-netd[553]: 2026/12/11 18:04:55 moyeos-netd 1.0.1 listening on /run/moyeos/netd.sock
+12月 11 18:08:06 moyeos moyeos-netd[553]: 2026/12/11 18:08:06 boot recovery: network config re-applied
+===
+backups  setup-done  sysctl-ownership.json
+{
+  "net.ipv4.conf.all.send_redirects": {
+    "prior": "1",
+    "applied": "0"
+  },
+  "net.ipv4.conf.ens3.rp_filter": {
+    "prior": "2",
+    "applied": "2"
+  },
+  "net.ipv4.conf.ens3.send_redirects": {
+    "prior": "1",
+    "applied": "0"
+  },
+  "net.ipv4.ip_forward": {
+    "prior": "0",
+    "applied": "1"
+  }
+}
+apps  dnsmasq.conf  netd.json  nftables.conf
+MFIN42
+root@moyeos:~# 
+[moyeos] MFIN OK
+SUMMARY {"upstream_ready_real_dnsmasq": "PASS", "client_initial_dhcp_from_main": "PASS", "moyeos_boot_single_nic_nm_dhcp": "PASS", "setup_login_detected": "PASS", "ip_conflict_preflight_blocking": "PASS", "preflight_good_not_blocking": "PASS", "bypass_apply_api": "PASS", "static_ip_and_default": "PASS", "networkd_nm_ownership": "PASS", "sysctl_bypass": "PASS", "nft_real_load_masquerade": "PASS", "dhcp_default_off_no67": "PASS", "status_mode_bypass": "PASS", "client_manual_gateway_moyeos": "PASS", "client_internet_via_bypass": "PASS", "masquerade_src_is_management_ip": "PASS", "dns_moyeos_client": "PASS", "tcp_big_file_checksum": "PASS", "tcp_long_connection_45s": "PASS", "nft_same_nic_forward_counter": "PASS", "dns_moyeos_host_own": "PASS", "upstream_log_src_moyeos_not_client": "PASS", "firewall_mgmt_same_subnet_ok": "PASS", "firewall_unsolicited_drop": "PASS", "firewall_other_subnet_drop": "PASS", "dhcp_renew_gets_main_router": "PASS", "ipv6_direct_main_router": "PASS", "dns_upstream_apply": "PASS", "dns_upstream_host_resolution": "PASS", "dns_upstream_no_dnsmasq": "PASS", "dns_upstream_client_via_main": "PASS", "dns_upstream_moyeos53_silent": "PASS", "dns_back_to_moyeos": "PASS", "wrong_gateway_health_rollback": "PASS", "forwarding_and_mgmt_after_rollback": "PASS", "forwarding_survives_panel_stop": "PASS", "no_icmp_redirect_capture": "PASS", "reboot_recovery_state": "PASS", "client_online_after_reboot_big": "PASS"}
+counts PASS 39 FAIL 0 elapsed_s 1104
+PARTA_DONE VMs stopped
