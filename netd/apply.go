@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 
@@ -309,6 +310,7 @@ func (a *applier) restartServices(cfg ipc.Config, prev managedIfaces) error {
 	target := ifacesFromGenerated(generateFiles(cfg))
 	if networkdOwns {
 		_, _ = a.run("systemctl", "restart", "NetworkManager")
+		a.bounceIfaces(target)
 		if err := restartNetworkd(); err != nil {
 			return err
 		}
@@ -504,6 +506,7 @@ func (a *applier) restartServicesAfterRestore(prev managedIfaces) error {
 	}
 	if networkdOwns {
 		_, _ = a.run("systemctl", "restart", "NetworkManager")
+		a.bounceIfaces(a.managedIfacesOnDisk())
 	}
 	if _, err := a.run("systemctl", "restart", "systemd-networkd"); err != nil {
 		return err
@@ -633,6 +636,33 @@ func (a *applier) releaseDepartedIfaces(prev, target managedIfaces) bool {
 		}
 	}
 	return released
+}
+
+// bounceIfaces 在 networkd 接管前弹一次目标接口（阶段 3 Part C
+// 真 VM 裁定之四）：NM 管理过的口在释放时链路本地地址被删，
+// addr_gen_mode 虽是 eui64，内核不会自己再生，networkd 的
+// LinkLocalAddressing=ipv6 也补不回来（实测 ip link set
+// addrgenmode eui64 无效）——LAN 没有 fe80，RA 无源地址可发，
+// 客户端永远拿不到 SLAAC（文件/服务/IPv4 全对）。1.0.1 验收
+// 客户端在 apply 后才接上、LAN 口没被 NM 摸过，侥幸过的；真机
+// 先插线再 apply 正是这条路。弹链路后内核重新生成 LL（实测
+// fe80 proto kernel_ll 回来、RA/SLAAC/默认路由全通）。apply
+// 本就重配网络，弹一次目标口不增加用户可感知的中断；接口还
+// 不存在（待建的 VLAN/网桥）时命令失败忽略，networkd 新建的
+// 口自带 LL。
+func (a *applier) bounceIfaces(m managedIfaces) {
+	var names []string
+	for n := range m.physical {
+		names = append(names, n)
+	}
+	for n := range m.virtual {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	for _, n := range names {
+		_, _ = a.run("ip", "link", "set", "dev", n, "down")
+		_, _ = a.run("ip", "link", "set", "dev", n, "up")
+	}
 }
 
 func ifaceNameFromNetworkFile(path string) string {

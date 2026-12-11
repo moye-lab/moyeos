@@ -161,7 +161,11 @@ func generateFiles(cfg ipc.Config) map[string]string {
 				b.WriteString("\n[IPv6SendRA]\n")
 				// SLAAC only：不设 M/O 位，客户端不走 DHCPv6；
 				// DNS 经 RA 的 RDNSS 选项下发（dnsmasq 在跑时）。
-				b.WriteString("ManagedAddressConfiguration=no\nOtherInformationConfiguration=no\nRouterLifetimeSec=1800\n")
+				// 键名是 Managed=/OtherInformation=：1.0.1 写的
+				// ManagedAddressConfiguration 等 networkd 不认识
+				// （阶段 3 Part C journal 实证 Unknown key），靠
+				// 默认值恰好也是 no 才没出事。
+				b.WriteString("Managed=no\nOtherInformation=no\nRouterLifetimeSec=1800\n")
 				if cfg.DHCP.Enabled {
 					fmt.Fprintf(&b, "EmitDNS=yes\nDNS=%s\n", ipv6LANAddr(cfg))
 				} else {

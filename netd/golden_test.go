@@ -12,7 +12,11 @@ package main
 // 回环独占致 Docker 换 8.8.8.8。Golden 差异只许是 nftables.conf
 // 里新增的 moyeos-docker-bridge / moyeos-docker-dns 行（有防火墙
 // 的四个配置；nat-only 与其余文件逐字未动），证据与逐行核对在
-// docs/1.0.2/stage3-log.md Part C。此后重新锁死。
+// docs/1.0.2/stage3-log.md Part C。同轮第二次：[IPv6SendRA] 的
+// ManagedAddressConfiguration/OtherInformationConfiguration 是
+// networkd 不认识的死键（journal Unknown key 实证），改正确键名
+// Managed=/OtherInformation=，golden 只动 full 配置 LAN 文件两行。
+// 此后重新锁死。
 //
 // 配置集刻意自带字面量，不复用 validConfig()/phase4Config() 等测试
 // 辅助函数：辅助函数日后改动不应让 golden 假报警或假通过。

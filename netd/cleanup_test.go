@@ -492,3 +492,45 @@ func TestDepartedIfaceRelease(t *testing.T) {
 		t.Errorf("没管过的口不许碰: %v", f.commands)
 	}
 }
+
+// 阶段 3 Part C 真 VM 裁定之四：NM 释放的口没有链路本地地址，
+// networkd 补不回来，LAN 无 fe80 则 RA 发不出、SLAAC 全死。
+// networkd 接管前必须弹一次目标接口（NM 重启之后、networkd
+// 重启之前）；桌面模式不弹（NM 自己生成 LL）。
+func TestBounceTargetIfacesBeforeNetworkd(t *testing.T) {
+	idx := func(cmds []string, substr string) int {
+		for i, c := range cmds {
+			if strings.Contains(c, substr) {
+				return i
+			}
+		}
+		return -1
+	}
+	f := newFakeSystem()
+	s := fakeServer(t, f)
+	cfg := validConfig()
+	cfg.VLANs = []ipc.VLANConfig{{Parent: "eth1", ID: 10, Address: "192.168.60.1/24"}}
+	if resp := call(t, s, ipc.MethodApplyConfig, cfg); !resp.OK {
+		t.Fatal(resp.Error)
+	}
+	for _, want := range []string{
+		"ip link set dev eth0 down", "ip link set dev eth0 up",
+		"ip link set dev eth1 down", "ip link set dev eth1 up",
+		"ip link set dev eth1.10 down", "ip link set dev eth1.10 up",
+	} {
+		if !f.ran(want) {
+			t.Errorf("缺弹链路命令 %q: %v", want, f.commands)
+		}
+	}
+	if !(idx(f.commands, "restart NetworkManager") < idx(f.commands, "set dev eth1 down") &&
+		idx(f.commands, "set dev eth1 up") < idx(f.commands, "restart systemd-networkd")) {
+		t.Errorf("顺序应 NM 重启 -> 弹链路 -> networkd 重启: %v", f.commands)
+	}
+	f.commands = nil
+	if resp := call(t, s, ipc.MethodApplyConfig, desktopConfig()); !resp.OK {
+		t.Fatal(resp.Error)
+	}
+	if f.ran("link set dev") {
+		t.Errorf("桌面模式不许弹链路: %v", f.commands)
+	}
+}

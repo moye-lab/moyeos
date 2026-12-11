@@ -12,8 +12,8 @@ IPv6AcceptRA=no
 IPv6SendRA=yes
 
 [IPv6SendRA]
-ManagedAddressConfiguration=no
-OtherInformationConfiguration=no
+Managed=no
+OtherInformation=no
 RouterLifetimeSec=1800
 EmitDNS=yes
 DNS=fd00:50::1
