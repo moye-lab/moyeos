@@ -237,3 +237,33 @@ pre.rules {
   max-height: 420px; overflow: auto;
 }
 .row-actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
+
+/* 1.0.2 三种模式向导（沿用现有风格，不做视觉改版） */
+.wizard { max-width: 640px; }
+.mode-card {
+  display: block; width: 100%; text-align: left; cursor: pointer;
+  background: rgba(127,140,155,.08); color: inherit;
+  border: 1px solid rgba(127,140,155,.35); border-radius: 10px; padding: 14px 16px;
+}
+.mode-card:hover:not(:disabled) { background: rgba(127,140,155,.15); }
+.mode-card.selected { border-color: #2f81f7; box-shadow: 0 0 0 1px #2f81f7 inset; }
+.mode-card:disabled { opacity: .55; cursor: not-allowed; }
+.mode-card strong { font-size: 17px; }
+.mode-card p { margin: 6px 0 0; font-size: 14px; line-height: 1.55; }
+.badge {
+  font-size: 12px; border: 1px solid #2f81f7; color: #2f81f7;
+  border-radius: 999px; padding: 1px 8px; margin-left: 8px; vertical-align: 2px;
+}
+.pending-banner {
+  border: 1px solid #d29922; border-radius: 10px; padding: 14px 16px;
+  background: rgba(210,153,34,.10); margin: 12px 0;
+}
+.pending-banner h3 { margin: 0 0 8px; }
+.pending-banner label.inline { display: flex; flex-direction: row; gap: 8px; align-items: flex-start; font-size: 14px; }
+.checks { list-style: none; padding: 0; margin: 0; }
+.checks li { border-left: 3px solid rgba(127,140,155,.5); padding: 4px 0 4px 12px; margin: 8px 0; }
+.checks .check-ok { border-left-color: #3fb950; }
+.checks .check-warning, .checks .check-unknown { border-left-color: #d29922; }
+.checks .check-error { border-left-color: #f85149; }
+.client-card .big-value { font-size: 20px; font-weight: 600; }
+.wizard details { font-size: 12px; margin-top: 4px; }

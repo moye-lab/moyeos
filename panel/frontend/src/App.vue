@@ -5,6 +5,8 @@ interface NetworkState {
   initialized: boolean; interfaces_configured: boolean; wan_assigned: boolean
   lan_assigned: boolean; dhcp_enabled: boolean; dnsmasq_generated: boolean
   nftables_generated: boolean; generated_files_verified: boolean; reasons: string[]
+  mode: string; management_ip?: string; gateway?: string; bypass_interface?: string
+  dns_mode?: string; dns_service: string; nat_configured: boolean; forwarding_configured: boolean
 }
 interface Health {
   status: string; name: string; version: string; setup_required: boolean
@@ -24,6 +26,7 @@ interface NetdStatus {
   version: string; setup_done: boolean; account_setup_done: boolean
   network_initialized: boolean; network: NetworkState
   config_version: number; uptime_seconds: number
+  pending_apply?: PendingApply
 }
 interface UpgradablePackage { name: string; candidate: string; current?: string; arch?: string }
 interface UpdateStatus {
@@ -75,7 +78,10 @@ let timer: number | undefined
 
 class ApiError extends Error {
   status: number
-  constructor(status: number, message: string) { super(message); this.status = status }
+  code: string
+  constructor(status: number, message: string, code = '') {
+    super(message); this.status = status; this.code = code
+  }
 }
 
 async function fetchJSON<T>(path: string, init?: RequestInit): Promise<T> {
@@ -83,7 +89,7 @@ async function fetchJSON<T>(path: string, init?: RequestInit): Promise<T> {
   const body = await res.json().catch(() => ({}))
   if (!res.ok) {
     const msg = (body as any)?.error?.message ?? `${path} 返回 ${res.status}`
-    throw new ApiError(res.status, msg)
+    throw new ApiError(res.status, msg, (body as any)?.error?.code ?? '')
   }
   return body as T
 }
@@ -122,9 +128,9 @@ async function refresh() {
     }
     // 账号已创建但网络未初始化：进入 WAN/LAN 向导（可跳过，
     // 跳过仅本次会话；绝不把账号完成当作路由已初始化）。
-    if (netd.value && !netd.value.network_initialized && !wizardSkipped.value) {
-      await loadNetConfig()
-      view.value = 'network-wizard'
+    // 有待确认窗口时绝不把人塞进向导：先在 Center 顶部处理确认/回滚。
+    if (netd.value && !netd.value.network_initialized && !netd.value.pending_apply && !wizardSkipped.value) {
+      await prepareWizard()
     }
   } catch (e) {
     if (e instanceof ApiError && e.status === 401) { view.value = 'login'; return }
@@ -148,7 +154,7 @@ async function submitSetup() {
     wizardSkipped.value = false
     if (!res.network_initialized) {
       setupNote.value = (setupNote.value ? setupNote.value + ' ' : '') +
-        '账号已创建，网络尚未初始化：请在向导中分配 WAN/LAN 后应用配置。'
+        '账号已创建，网络尚未初始化：请在向导中选择网络模式（单网卡也能做旁路由）。'
     }
     password.value = ''; confirm.value = ''
     await refresh()
@@ -201,6 +207,8 @@ interface VlanCfg { parent: string; id: number; address?: string }
 interface BridgeCfg { name: string; members: string[]; address?: string }
 interface NetConfig {
   version: number
+  mode?: string
+  bypass?: { interface: string; address: string; gateway: string; dns_mode: string }
   interfaces: { name: string; role: string; ipv4: { mode: string; address?: string; gateway?: string; dns?: string[] } }[]
   dhcp: { enabled: boolean; pool_start?: string; pool_end?: string; lease_seconds?: number }
   dns: { upstreams?: string[] }
@@ -377,6 +385,12 @@ function addBridge() {
 }
 
 async function applyNetwork(): Promise<boolean> {
+  const m = currentMode()
+  if (m === 'bypass' || m === 'desktop') {
+    netMsg.value = `当前是${modeLabel[m]}模式：这一页是主路由设置，直接应用会把整台机器改成主路由。` +
+      '要改模式请到系统概览点「切换网络模式」，走预检和确认流程。'
+    return false
+  }
   netBusy.value = true
   netMsg.value = '正在应用（校验→备份→下发→落盘回读校验→健康检查，失败自动回滚）…'
   try {
@@ -395,22 +409,13 @@ async function applyNetwork(): Promise<boolean> {
       `落盘=${!!res.config_persisted}，回读校验=${!!res.persist_verified}）：${reasons}。${res.note ?? ''}`
     return false
   } catch (e) {
-    netMsg.value = `应用失败（已自动回滚，未保存为新配置）：${e instanceof Error ? e.message : String(e)}`
+    netMsg.value = `应用没有生效：${humanError(e).text}（详情：${humanError(e).detail}）`
     return false
   } finally {
     netBusy.value = false
   }
 }
 
-async function applyFromWizard() {
-  wizardMsg.value = ''
-  const ok = await applyNetwork()
-  wizardMsg.value = netMsg.value
-  if (ok && netd.value?.network_initialized) {
-    view.value = 'center'
-    page.value = 'overview'
-  }
-}
 
 function skipWizard() {
   wizardSkipped.value = true
@@ -419,9 +424,7 @@ function skipWizard() {
 
 async function openWizard() {
   wizardSkipped.value = false
-  wizardMsg.value = ''
-  await loadNetConfig()
-  view.value = 'network-wizard'
+  await prepareWizard()
 }
 
 // 可分配为 WAN/LAN 的接口：排除 lo、Docker 接口与 Wi-Fi
@@ -565,6 +568,403 @@ async function toggleRemote(service: string, enabled: boolean) {
   } catch (e) { remoteMsg.value = e instanceof Error ? e.message : String(e) }
 }
 
+
+// ---- 1.0.2 三种网络模式：向导 / 预检 / 180 秒确认窗口 / 状态 ----
+// 同一份前端供 Tauri Center 与局域网浏览器（来源判定在服务端：
+// 远程改可达性强制 guarded+二次确认，前端只按服务端回的
+// guarded_required 走流程，不自己猜自己在哪）。
+
+type ModeId = 'router' | 'bypass' | 'desktop'
+interface PendingApply {
+  id: string; phase: string; deadline_unix: number; seconds_remaining: number
+  old_mode: string; new_mode: string
+  old_management_ip?: string; new_management_ip?: string; last_error?: string
+}
+interface PreflightCheck { name: string; status: string; detail: string }
+interface PreflightWrap {
+  preflight: {
+    mode: string; checks: PreflightCheck[]; blocking: boolean
+    current_management_ip?: string; new_management_ip?: string
+    management_ip_changes: boolean
+  }
+  remote: boolean; guarded_required: boolean; current_mode: string
+}
+interface Detected {
+  interfaces: { name: string; kind: string; up: boolean; mac: string; ipv4: string[]; gateway?: string }[]
+  wired_count: number; wifi_count: number
+  default_gateway?: string; default_interface?: string
+  dns_servers: string[]; recommended_mode: string; remote: boolean; note: string
+}
+
+const modeLabel: Record<string, string> = {
+  router: '主路由', bypass: '旁路由', desktop: '桌面网络', '': '尚未选择',
+}
+const reasonText: Record<string, string> = {
+  mode_unselected: '还没有选择网络模式（主路由 / 旁路由 / 桌面网络）',
+  interfaces_empty: '还没有分配任何网络接口',
+  wan_unassigned: '还没有指定 WAN（上行）接口',
+  lan_unassigned: '还没有指定 LAN（内网）接口',
+  dhcp_disabled: '主路由模式需要开启 DHCP 才能给内网设备发地址',
+  bypass_interface_missing: '旁路由配置缺接口或地址',
+  bypass_dhcp_must_be_off: '旁路由不能开 DHCP（地址仍由主路由发）',
+  networkd_wan_not_generated: 'WAN 接口配置还没下发到系统',
+  networkd_lan_not_generated: 'LAN 接口配置还没下发到系统',
+  networkd_bypass_not_generated: '旁路由接口配置还没下发到系统',
+  nm_unmanaged_not_generated: '接口归属（NetworkManager 不抢口）还没下发',
+  dnsmasq_not_generated: 'DHCP/DNS 服务配置还没下发',
+  nftables_not_generated: '防火墙/NAT 规则还没下发',
+  generated_files_mismatch: '系统里的网络文件与保存的配置不一致（可能被手改过，或应用没走完）',
+  stale_routing_files: '桌面模式下还残留旧的路由配置文件，需要重新应用一次清理',
+  config_load_failed: '保存的网络配置读不出来（损坏或版本不兼容），原文件未被覆盖',
+  netd_unavailable: '网络核心 netd 没有响应',
+}
+function humanReasons(reasons: string[] | undefined): string {
+  if (!reasons?.length) return '-'
+  return reasons.map(r => reasonText[r] ?? r).join('；')
+}
+const errorText: Record<string, string> = {
+  pending_confirmation: '有一份网络配置正在 180 秒确认窗口里，先确认保留或回滚它，再做其他修改。',
+  pending_id_mismatch: '确认编号对不上（可能已经超时自动恢复，或窗口已被处理），请刷新看当前状态。',
+  guarded_apply_required: '这次修改可能改变管理入口，远程不能直接应用：请走预检 + 二次确认 + 180 秒确认窗口。',
+  second_confirmation_required: '远程应用前必须二次确认旧/新管理地址与自动恢复后果。',
+  netd_unavailable: '网络核心 netd 没有响应，配置没有被修改。',
+  validation_failed: '配置校验没通过，没有下发。',
+}
+function humanError(e: unknown): { text: string; detail: string } {
+  if (e instanceof ApiError) {
+    return { text: errorText[e.code] ?? e.message, detail: `${e.code || e.status}：${e.message}` }
+  }
+  const m = e instanceof Error ? e.message : String(e)
+  return { text: m, detail: m }
+}
+
+const detected = ref<Detected | null>(null)
+const wizardStep = ref<'mode' | 'form' | 'preview' | 'done' | 'reconnect'>('mode')
+const wizardMode = ref<ModeId>('bypass')
+const wizardError = ref<{ text: string; detail: string } | null>(null)
+const bypassIface = ref('')
+const bypassAddress = ref('')
+const bypassGateway = ref('')
+const bypassDnsMode = ref<'moyeos' | 'upstream'>('moyeos')
+const preflightWrap = ref<PreflightWrap | null>(null)
+const secondConfirmed = ref(false)
+const appliedConfig = ref<NetConfig | null>(null)
+const localPending = ref<PendingApply | null>(null)
+const pendingMsg = ref('')
+const nowMs = ref(Date.now())
+const downgradeInfo = ref<any>(null)
+const downgradeMsg = ref('')
+
+function currentMode(): string { return netd.value?.network.mode ?? '' }
+function pendingApply(): PendingApply | null {
+  return netd.value?.pending_apply ?? localPending.value
+}
+function pendingSecondsLeft(): number {
+  const p = pendingApply()
+  if (!p) return 0
+  if (p.deadline_unix) return Math.max(0, p.deadline_unix - Math.floor(nowMs.value / 1000))
+  return Math.max(0, p.seconds_remaining)
+}
+function wiredDetected() { return (detected.value?.interfaces ?? []).filter(i => i.kind === 'wired') }
+
+async function loadDetected() {
+  try {
+    detected.value = await fetchJSON<Detected>('/api/v1/network/detected')
+  } catch { detected.value = null }
+}
+
+function prefillBypass() {
+  // 已有旁路由配置优先（改配置场景），否则用检测值预填。
+  if (netConfig.value?.bypass) {
+    const b = netConfig.value.bypass
+    bypassIface.value = b.interface; bypassAddress.value = b.address
+    bypassGateway.value = b.gateway
+    bypassDnsMode.value = b.dns_mode === 'upstream' ? 'upstream' : 'moyeos'
+    return
+  }
+  const d = detected.value
+  if (!d) return
+  const wired = wiredDetected()
+  const pick = wired.find(i => i.name === d.default_interface) ?? wired[0]
+  if (!pick) return
+  bypassIface.value = pick.name
+  if (pick.ipv4.length) bypassAddress.value = pick.ipv4[0]
+  bypassGateway.value = pick.gateway ?? d.default_gateway ?? ''
+  if (d.dns_servers.length && !netConfig.value?.dns.upstreams?.length) {
+    upstreamDns.value = d.dns_servers.filter(s => s.includes('.')).join(', ') || upstreamDns.value
+  }
+}
+
+async function prepareWizard() {
+  wizardMsg.value = ''
+  wizardError.value = null
+  preflightWrap.value = null
+  secondConfirmed.value = false
+  await loadNetConfig()
+  await loadDetected()
+  prefillBypass()
+  const cur = currentMode()
+  wizardMode.value = (cur === 'router' || cur === 'bypass' || cur === 'desktop')
+    ? cur
+    : ((detected.value?.recommended_mode as ModeId) ?? 'bypass')
+  wizardStep.value = 'mode'
+  view.value = 'network-wizard'
+}
+
+function modeCardNote(m: ModeId): string {
+  const d = detected.value
+  if (!d) return ''
+  if (m === 'router' && d.wired_count < 2) {
+    return `这台机器现在只有 ${d.wired_count} 个有线口，做主路由需要两个口：加一张 USB 网卡是最简单的路；交换机支持 VLAN 的话也可以单线复用。插上后回来选这里即可，现在先用旁路由不耽误。`
+  }
+  if (m === 'bypass' && d.wired_count === 0) {
+    return '没检测到有线口：旁路由要用有线口接进现有局域网（Wi-Fi 归桌面连接管理，不能当旁路由口）。'
+  }
+  if (m === 'desktop' && d.wired_count === 0 && d.wifi_count > 0) {
+    return '这台机器只有 Wi-Fi，先当普通电脑用最合适；以后接上有线随时能切旁路由/主路由。'
+  }
+  return ''
+}
+function modeSelectable(m: ModeId): boolean {
+  const d = detected.value
+  if (!d) return true
+  if (m === 'router') return d.wired_count >= 2
+  if (m === 'bypass') return d.wired_count >= 1
+  return true
+}
+
+function buildModeConfig(): NetConfig {
+  if (wizardMode.value === 'router') return { ...buildConfig(), mode: 'router' }
+  // 旁路由/桌面不携带主路由功能（netd 校验会拒绝静默忽略，
+  // 预览页会明说哪些现有设置将被移除）。
+  const base: NetConfig = {
+    version: 1,
+    mode: wizardMode.value,
+    interfaces: [],
+    dhcp: { enabled: false, lease_seconds: 86400 },
+    dns: { upstreams: upstreamDns.value.split(/[\s,]+/).filter(Boolean) },
+    nat_enabled: true,
+    firewall_enabled: true,
+    ipv6: { enabled: false, ra_enabled: false },
+    failover: { enabled: false },
+  }
+  if (wizardMode.value === 'bypass') {
+    base.bypass = {
+      interface: bypassIface.value, address: bypassAddress.value.trim(),
+      gateway: bypassGateway.value.trim(), dns_mode: bypassDnsMode.value,
+    }
+  }
+  return base
+}
+
+function removedFeatures(): string[] {
+  if (wizardMode.value === 'router' || !netConfig.value) return []
+  const c = netConfig.value
+  const out: string[] = []
+  if (c.port_forwards?.length) out.push(`端口转发 ${c.port_forwards.length} 条`)
+  if (c.firewall_rules?.length) out.push(`自定义防火墙规则 ${c.firewall_rules.length} 条`)
+  if (c.static_routes?.length) out.push(`静态路由 ${c.static_routes.length} 条`)
+  if (c.vlans?.length) out.push(`VLAN ${c.vlans.length} 个`)
+  if (c.bridges?.length) out.push(`网桥 ${c.bridges.length} 个`)
+  if (c.ipv6?.enabled) out.push('LAN IPv6 路由（RA/SLAAC）')
+  if (c.failover?.enabled) out.push('多 WAN 故障切换')
+  if (c.dhcp?.enabled) out.push('MoyeOS 的 DHCP 服务')
+  return out
+}
+
+function impactLines(): string[] {
+  const cur = currentMode()
+  const lines: string[] = []
+  if (cur && cur !== wizardMode.value) {
+    lines.push(`模式从「${modeLabel[cur]}」切换到「${modeLabel[wizardMode.value]}」：整份网络配置替换，失败自动回到切换前。`)
+  }
+  if (wizardMode.value === 'bypass') {
+    lines.push(`接口 ${bypassIface.value} 改归 MoyeOS 网络核心管理，固定地址 ${bypassAddress.value}，默认网关指向主路由 ${bypassGateway.value}。`)
+    lines.push('不提供 DHCP：家里设备仍从主路由拿地址，只有手动把网关改成 MoyeOS 的设备才经它上网。')
+    lines.push(bypassDnsMode.value === 'moyeos'
+      ? 'DNS 由 MoyeOS 提供（纯 DNS 服务），客户端 DNS 填 MoyeOS 地址。'
+      : 'DNS 仍用主路由，MoyeOS 不在 DNS 路径里；本机自己的解析也指向主路由。')
+    lines.push('IPv6 不经旁路由：设备的 IPv6 仍直达主路由，这是已知限制，不是故障。')
+    lines.push('应用瞬间这台机器的网络会断几秒（换管理者+固定地址）。')
+  } else if (wizardMode.value === 'desktop') {
+    lines.push('清掉 MoyeOS 下发的路由/DHCP/DNS/NAT/防火墙与转发（只清自己的，Docker 与手改的不碰），有线+Wi-Fi 交回 NetworkManager 按普通电脑拿地址。')
+    lines.push('管理地址会变成主路由 DHCP 发的地址（可能和现在不同），应用后请从主路由设备列表或本机桌面找新地址。')
+    lines.push('Docker 在运行时 IP 转发会保持开启（容器网络需要），状态页会如实标注来源。')
+  } else {
+    lines.push(`WAN ${wanName.value} 上行、LAN ${lanName.value} 内网（${lanAddress.value}），DHCP/DNS/NAT/防火墙由 MoyeOS 提供。`)
+    lines.push('LAN 侧设备要接到 LAN 口（或它下面的交换机），管理地址是 LAN 地址。')
+  }
+  const removed = removedFeatures()
+  if (removed.length) {
+    lines.push(`现有设置将被移除（${modeLabel[wizardMode.value]}不支持，不会悄悄保留）：${removed.join('、')}。切回主路由需要重新填，建议先在系统管理里下载一份备份。`)
+  }
+  return lines
+}
+
+async function goPreview() {
+  wizardError.value = null
+  netBusy.value = true
+  try {
+    preflightWrap.value = await fetchJSON<PreflightWrap>('/api/v1/network/preflight', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ config: buildModeConfig() }),
+    })
+    secondConfirmed.value = false
+    wizardStep.value = 'preview'
+  } catch (e) {
+    wizardError.value = humanError(e)
+  } finally { netBusy.value = false }
+}
+
+const checkLabel: Record<string, string> = {
+  validation: '配置校验', interface: '接口', address_conflict: '地址冲突（ARP）',
+  gateway: '网关可达性', management_ip: '管理地址',
+}
+// 中文解读只解释口径，不改写结论：netd 原文在下方逐字显示，
+// unknown 绝不翻成「不存在」、无应答绝不翻成「空闲」（08 §5）。
+function checkGloss(c: PreflightCheck): string {
+  if (c.name === 'address_conflict' && c.status === 'warning')
+    return '目标地址没人应答：大概率没人用，但对方关机或不回 ARP 也会这样，系统证明不了「空闲」。'
+  if (c.name === 'address_conflict' && c.status === 'error')
+    return '这个地址已经有别的设备在用了，换一个地址再来。'
+  if (c.name === 'gateway' && c.status === 'unknown')
+    return '网关 ARP 无应答且 ping 不通：很多主路由本来就不回 ping，这不等于网关不存在。确认主路由地址填对了可以继续，健康检查和确认窗口是后两道网。'
+  if (c.name === 'management_ip' && c.status === 'warning')
+    return '管理地址会变：远程应用必须走 180 秒确认窗口（下方说明）。'
+  if (c.name === 'interface' && c.status === 'error')
+    return '选的接口在这台机器上不存在（网卡可能被拔了或改名了）。'
+  if (c.name === 'validation' && c.status === 'error')
+    return '配置本身不合法，原文在下面；常见的是网关不在同一网段、地址写成了网络/广播地址。'
+  return ''
+}
+const checkStatus: Record<string, string> = {
+  ok: '正常', warning: '提醒', unknown: '无法确定', error: '必须处理',
+}
+
+async function applyWizardConfig() {
+  const wrap = preflightWrap.value
+  if (!wrap || wrap.preflight.blocking) return
+  const cfg = buildModeConfig()
+  wizardError.value = null
+  netBusy.value = true
+  try {
+    let res: any
+    if (wrap.guarded_required) {
+      res = await fetchJSON<any>('/api/v1/network/apply-guarded', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ config: cfg, second_confirmation: secondConfirmed.value }),
+      })
+    } else {
+      res = await fetchJSON<any>('/api/v1/network/apply', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(cfg),
+      })
+    }
+    appliedConfig.value = cfg
+    if (res.pending_apply) localPending.value = res.pending_apply
+    wizardMsg.value = res.note ?? ''
+    try { netd.value = await fetchJSON<NetdStatus>('/api/v1/netd/status') } catch { /* 状态复核失败不掩盖应用结果 */ }
+    await loadNetConfig()
+    wizardStep.value = 'done'
+  } catch (e) {
+    if (!(e instanceof ApiError) && wrap.guarded_required) {
+      // 请求发出去后连接断了：多半是地址已经切换、旧地址没了。
+      // 这正是确认窗口存在的场景——明说新地址与 180 秒，不报"失败"。
+      appliedConfig.value = cfg
+      wizardStep.value = 'reconnect'
+    } else {
+      wizardError.value = humanError(e)
+    }
+  } finally { netBusy.value = false }
+}
+
+async function pendingAction(kind: 'confirm' | 'rollback') {
+  const p = pendingApply()
+  if (!p) return
+  pendingMsg.value = ''
+  try {
+    const res = await fetchJSON<any>(`/api/v1/network/pending/${kind}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: p.id }),
+    })
+    localPending.value = null
+    pendingMsg.value = kind === 'confirm'
+      ? '已确认保留新配置，自动恢复取消。'
+      : `已立即恢复旧配置${p.old_management_ip ? `（管理地址 ${p.old_management_ip}）` : ''}，如页面断开请用旧地址打开。`
+    if (res?.note) pendingMsg.value += ` ${res.note}`
+    try { netd.value = await fetchJSON<NetdStatus>('/api/v1/netd/status') } catch { /* 回滚后地址可能已变 */ }
+  } catch (e) {
+    pendingMsg.value = humanError(e).text
+  }
+}
+
+function clientInstructions(): { title: string; rows: [string, string][]; notes: string[] } {
+  const cfg = appliedConfig.value
+  const m = cfg?.mode ?? wizardMode.value
+  if (m === 'bypass' && cfg?.bypass) {
+    const ip = cfg.bypass.address.split('/')[0]
+    const dns = cfg.bypass.dns_mode === 'moyeos' ? ip : cfg.bypass.gateway
+    return {
+      title: '想经 MoyeOS 上网的设备，这样填',
+      rows: [
+        ['网关 / 路由器', ip],
+        ['DNS', dns],
+        ['IP 地址', `保持主路由自动发的，或手动填 ${cfg.bypass.address} 同网段里没人用的地址`],
+        ['MoyeOS 管理页', `http://${ip}:8090`],
+      ],
+      notes: [
+        '没改网关的设备不受任何影响，照旧直连主路由。主路由的 DHCP 没有被动过。',
+        cfg.bypass.dns_mode === 'moyeos'
+          ? 'DNS 填 MoyeOS：解析和流量走同一条路。'
+          : 'DNS 填主路由：MoyeOS 不在 DNS 路径里。',
+        'IPv6 不经旁路由：设备的 IPv6 仍直达主路由。需要 IPv6 也受控的话，在主路由关掉 IPv6 或改用双网卡主路由。',
+        '建议在主路由里把 MoyeOS 的地址排除在 DHCP 地址池外（或做静态绑定），免得以后发给别的设备撞地址。',
+      ],
+    }
+  }
+  if (m === 'desktop') {
+    return {
+      title: '桌面网络模式',
+      rows: [['管理页', '本机桌面 Center，或主路由 DHCP 发给它的地址 :8090']],
+      notes: ['这台机器现在是普通电脑：不发地址、不转发。以后想做旁路由/主路由，在系统概览里点「切换网络模式」即可。'],
+    }
+  }
+  const lan = cfg?.interfaces.find(i => i.role === 'lan')?.ipv4.address?.split('/')[0] ?? ''
+  return {
+    title: '内网设备这样接',
+    rows: [
+      ['接法', '接到 LAN 口或它下面的交换机，地址自动获取（DHCP）'],
+      ['网关 / DNS', lan || '-'],
+      ['MoyeOS 管理页', lan ? `http://${lan}:8090` : '-'],
+    ],
+    notes: ['WAN 口接上行（光猫/上级路由），不要把内网设备接回 WAN 侧。'],
+  }
+}
+
+async function checkDowngrade() {
+  downgradeMsg.value = ''
+  try {
+    const res = await fetchJSON<any>('/api/v1/network/prepare-downgrade', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ confirm: false }),
+    })
+    downgradeInfo.value = res.downgrade
+  } catch (e) { downgradeMsg.value = humanError(e).text }
+}
+async function runDowngrade() {
+  if (!window.confirm('执行降级准备？旁路由/桌面模式会恢复 1.0.1 能懂的旧网络配置并下发，管理地址可能改变。')) return
+  try {
+    const res = await fetchJSON<any>('/api/v1/network/prepare-downgrade', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ confirm: true }),
+    })
+    downgradeInfo.value = res.downgrade
+    downgradeMsg.value = res.downgrade.note ?? '降级准备完成。'
+    await loadNetConfig()
+  } catch (e) { downgradeMsg.value = humanError(e).text }
+}
+
+
 function openPage(id: PageId) {
   page.value = id
   if (['wanlan', 'dhcp', 'dns', 'firewall', 'nat', 'portforward', 'routing', 'vlan', 'bridge'].includes(id)) void loadNetConfig()
@@ -577,6 +977,7 @@ function openPage(id: PageId) {
 onMounted(() => {
   void refresh()
   timer = window.setInterval(() => { if (view.value === 'center') void refresh() }, 3000)
+  window.setInterval(() => { nowMs.value = Date.now() }, 1000)
 })
 onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
 </script>
@@ -594,8 +995,8 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
       本系统没有默认密码。请设置管理员密码（至少 8 位）：
       它同时作为系统账号 <code>moye</code> 的登录密码。
       账号创建后桌面自动登录将关闭，下次开机用此密码登录。
-      <strong>账号创建完成不等于网络已初始化</strong>：下一步向导
-      分配 WAN/LAN 并应用配置后，路由/DHCP/DNS/NAT 才生效。
+      <strong>账号创建完成不等于网络已初始化</strong>：下一步向导选
+      主路由 / 旁路由 / 桌面网络并应用配置后，网络才生效。
     </p>
     <label>管理员密码<input v-model="password" type="password" autocomplete="new-password" /></label>
     <label>再次输入<input v-model="confirm" type="password" autocomplete="new-password"
@@ -604,43 +1005,217 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
     <button class="primary" @click="submitSetup">创建账号，下一步配置网络</button>
   </main>
 
-  <main v-else-if="view === 'network-wizard'" class="auth-page">
-    <h1>首次初始化（第 2 步：网络）</h1>
-    <p class="detail">第 1 步账号已完成。<strong>网络尚未初始化</strong>：
-      请选择 WAN（上行）与 LAN（内网）接口并应用配置。应用会校验、
-      备份、下发 systemd-networkd/dnsmasq/nftables、落盘回读校验
-      并做健康检查，失败自动回滚且在此显示原因。</p>
-    <p class="detail" v-if="netd">未初始化原因：{{ netd.network.reasons.join(', ') || '-' }}</p>
-    <p class="error" v-if="assignableInterfaces().length < 2">
-      可分配接口不足 2 个（已排除 lo、Docker 接口与 Wi-Fi），
-      请确认第二张网卡已连接/被系统识别后再重试，或先跳过进入 Center。
-    </p>
-    <label>WAN 接口（DHCP 上行，归 systemd-networkd）
-      <select v-model="wanName">
-        <option value="" disabled>请选择</option>
-        <option v-for="i in assignableInterfaces()" :key="i.name" :value="i.name">
-          {{ i.name }}{{ i.up ? '' : '（未启用）' }} {{ i.mac }}
-        </option>
-      </select>
-    </label>
-    <label>LAN 接口（内网，归 systemd-networkd）
-      <select v-model="lanName">
-        <option value="" disabled>请选择</option>
-        <option v-for="i in assignableInterfaces()" :key="i.name" :value="i.name">
-          {{ i.name }}{{ i.up ? '' : '（未启用）' }} {{ i.mac }}
-        </option>
-      </select>
-    </label>
-    <label>LAN 地址（CIDR）<input v-model="lanAddress" /></label>
-    <label>DHCP 地址池起始<input v-model="poolStart" /></label>
-    <label>DHCP 地址池结束<input v-model="poolEnd" /></label>
-    <label>DNS 上游（逗号分隔）<input v-model="upstreamDns" /></label>
-    <p class="detail">Wi-Fi 与未分配接口归 NetworkManager，docker0/veth*/br-* 归 Docker，
-      不在此分配，避免多方抢同一接口。</p>
-    <p v-if="wizardMsg" class="error">{{ wizardMsg }}</p>
-    <button class="primary" :disabled="netBusy || !wanName || !lanName || wanName === lanName"
-      @click="applyFromWizard">应用配置并验证网络初始化</button>
-    <button class="ghost" :disabled="netBusy" @click="skipWizard">稍后配置，进入 Center</button>
+  <main v-else-if="view === 'network-wizard'" class="auth-page wizard">
+    <h1>{{ netd?.network_initialized ? '网络模式' : '首次初始化（第 2 步：网络）' }}</h1>
+
+    <!-- 待确认横幅：向导里也显示（应用后留在本页的场景） -->
+    <section v-if="pendingApply()" class="pending-banner">
+      <h3>新配置待确认 · 还剩 {{ pendingSecondsLeft() }} 秒</h3>
+      <p>你能看到这一页，说明新地址是通的。<strong>点「确认保留」才算数</strong>；
+        不点的话 {{ pendingSecondsLeft() }} 秒后会自动恢复旧配置
+        <span v-if="pendingApply()?.old_management_ip">（管理地址 {{ pendingApply()?.old_management_ip }}）</span>，
+        这是防锁死的保护，不是故障。</p>
+      <p class="detail" v-if="pendingApply()?.last_error">上次恢复尝试：{{ pendingApply()?.last_error }}</p>
+      <div class="row-actions">
+        <button class="primary" @click="pendingAction('confirm')">确认保留新配置</button>
+        <button class="ghost" @click="pendingAction('rollback')">立即恢复旧配置</button>
+      </div>
+      <p v-if="pendingMsg" class="detail">{{ pendingMsg }}</p>
+    </section>
+    <p v-else-if="pendingMsg" class="detail">{{ pendingMsg }}</p>
+
+    <template v-if="wizardStep === 'mode'">
+      <p class="detail" v-if="netd && !netd.network_initialized">
+        账号已完成，<strong>网络还没初始化</strong>：{{ humanReasons(netd.network.reasons) }}。
+        先选这台机器在家里扮演什么角色，选错了以后随时能切。</p>
+      <p class="detail" v-else-if="netd">
+        当前是<strong>{{ modeLabel[currentMode()] }}</strong>模式
+        <span v-if="netd.network.management_ip">，管理地址 {{ netd.network.management_ip }}</span>。
+        切换会整份替换网络配置，应用前有预检和影响预览，失败自动回到现在。</p>
+      <p class="detail" v-if="detected">
+        检测到 {{ detected.wired_count }} 个有线口、{{ detected.wifi_count }} 个 Wi-Fi
+        <span v-if="detected.default_gateway">，当前网关 {{ detected.default_gateway }}</span>。</p>
+
+      <button class="mode-card" :class="{ selected: wizardMode === 'router' }"
+        :disabled="!modeSelectable('router')" @click="wizardMode = 'router'">
+        <strong>主路由</strong>
+        <span v-if="detected?.recommended_mode === 'router'" class="badge">推荐</span>
+        <span v-if="currentMode() === 'router'" class="badge">当前</span>
+        <p>它就是家里的路由器：WAN 接光猫、LAN 接所有设备，地址、DNS、NAT、防火墙全归它。需要两个有线口。</p>
+        <p class="mono detail">光猫 ── WAN │ MoyeOS │ LAN ── 交换机 ── 全部设备</p>
+        <p class="detail" v-if="modeCardNote('router')">{{ modeCardNote('router') }}</p>
+      </button>
+      <button class="mode-card" :class="{ selected: wizardMode === 'bypass' }"
+        :disabled="!modeSelectable('bypass')" @click="wizardMode = 'bypass'">
+        <strong>旁路由</strong>
+        <span v-if="detected?.recommended_mode === 'bypass'" class="badge">推荐</span>
+        <span v-if="currentMode() === 'bypass'" class="badge">当前</span>
+        <p>现有主路由不动，它挂在局域网里当「可选网关」：哪台设备把网关改成它，哪台就经它上网。单网卡就够，家里其他设备零影响。</p>
+        <p class="mono detail">主路由 ── 局域网 ──┬── MoyeOS（单口）<br />&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└── 改了网关的设备</p>
+        <p class="detail" v-if="modeCardNote('bypass')">{{ modeCardNote('bypass') }}</p>
+      </button>
+      <button class="mode-card" :class="{ selected: wizardMode === 'desktop' }"
+        @click="wizardMode = 'desktop'">
+        <strong>桌面网络</strong>
+        <span v-if="detected?.recommended_mode === 'desktop'" class="badge">推荐</span>
+        <span v-if="currentMode() === 'desktop'" class="badge">当前</span>
+        <p>就当一台普通电脑：有线和 Wi-Fi 正常拿地址上网，不发地址、不转发。应用和桌面照常用。</p>
+        <p class="detail" v-if="modeCardNote('desktop')">{{ modeCardNote('desktop') }}</p>
+      </button>
+      <button class="primary" :disabled="!modeSelectable(wizardMode)" @click="wizardStep = 'form'">
+        下一步：配置{{ modeLabel[wizardMode] }}</button>
+      <button class="ghost" @click="skipWizard">稍后配置，进入 Center</button>
+    </template>
+
+    <template v-else-if="wizardStep === 'form'">
+      <h2>配置{{ modeLabel[wizardMode] }}</h2>
+      <template v-if="wizardMode === 'bypass'">
+        <p class="detail" v-if="detected">{{ detected.note }}</p>
+        <label>有线接口（接进现有局域网的那个口）
+          <select v-model="bypassIface">
+            <option value="" disabled>请选择</option>
+            <option v-for="i in wiredDetected()" :key="i.name" :value="i.name">
+              {{ i.name }}{{ i.up ? '' : '（未启用）' }} {{ i.mac }}{{ i.ipv4.length ? ' · 现 ' + i.ipv4[0] : '' }}
+            </option>
+          </select>
+        </label>
+        <label>MoyeOS 固定地址（CIDR，如 192.168.31.2/24）
+          <input v-model="bypassAddress" placeholder="192.168.31.2/24" /></label>
+        <p class="detail">预填的是它现在的地址。更稳妥的是选主路由 DHCP 地址池之外的地址
+          （比如池子是 .100-.200 就用 .2），免得以后主路由把这个地址发给别的设备。</p>
+        <label>主路由地址（网关）<input v-model="bypassGateway" placeholder="192.168.31.1" /></label>
+        <label>DNS 由谁提供
+          <select v-model="bypassDnsMode">
+            <option value="moyeos">MoyeOS（推荐：解析与流量同路）</option>
+            <option value="upstream">主路由（MoyeOS 不碰 DNS）</option>
+          </select>
+        </label>
+        <label v-if="bypassDnsMode === 'moyeos'">DNS 上游（逗号分隔）<input v-model="upstreamDns" /></label>
+        <p class="detail">不提供 DHCP、不改主路由任何设置。IPv6 不经旁路由（已知限制，预览页还会再说）。</p>
+      </template>
+      <template v-else-if="wizardMode === 'router'">
+        <label>WAN 接口（DHCP 上行，归 systemd-networkd）
+          <select v-model="wanName">
+            <option value="" disabled>请选择</option>
+            <option v-for="i in assignableInterfaces()" :key="i.name" :value="i.name">
+              {{ i.name }}{{ i.up ? '' : '（未启用）' }} {{ i.mac }}
+            </option>
+          </select>
+        </label>
+        <label>LAN 接口（内网，归 systemd-networkd）
+          <select v-model="lanName">
+            <option value="" disabled>请选择</option>
+            <option v-for="i in assignableInterfaces()" :key="i.name" :value="i.name">
+              {{ i.name }}{{ i.up ? '' : '（未启用）' }} {{ i.mac }}
+            </option>
+          </select>
+        </label>
+        <label>LAN 地址（CIDR）<input v-model="lanAddress" /></label>
+        <label>DHCP 地址池起始<input v-model="poolStart" /></label>
+        <label>DHCP 地址池结束<input v-model="poolEnd" /></label>
+        <label>DNS 上游（逗号分隔）<input v-model="upstreamDns" /></label>
+        <p class="detail">Wi-Fi 与未分配接口归 NetworkManager，docker0/veth*/br-* 归 Docker，不在此分配。</p>
+      </template>
+      <template v-else>
+        <p class="detail">桌面网络不用填任何地址：有线和 Wi-Fi 交回 NetworkManager，
+          像普通电脑一样从主路由拿地址。下一步预览会说清将清掉什么。</p>
+      </template>
+      <p v-if="wizardError" class="error">{{ wizardError.text }}
+        <details><summary>诊断详情</summary><span class="mono">{{ wizardError.detail }}</span></details></p>
+      <div class="row-actions">
+        <button class="ghost" @click="wizardStep = 'mode'">上一步</button>
+        <button class="primary" :disabled="netBusy
+          || (wizardMode === 'bypass' && (!bypassIface || !bypassAddress || !bypassGateway))
+          || (wizardMode === 'router' && (!wanName || !lanName || wanName === lanName))"
+          @click="goPreview">{{ netBusy ? '正在预检…' : '预检并预览' }}</button>
+      </div>
+    </template>
+
+    <template v-else-if="wizardStep === 'preview' && preflightWrap">
+      <h2>应用前确认：{{ modeLabel[wizardMode] }}</h2>
+      <section class="panel">
+        <h3>预检结果</h3>
+        <ul class="checks">
+          <li v-for="(c, i) in preflightWrap.preflight.checks" :key="i" :class="'check-' + c.status">
+            <strong>{{ checkLabel[c.name] ?? c.name }} · {{ checkStatus[c.status] ?? c.status }}</strong>
+            <p class="detail" v-if="checkGloss(c)">{{ checkGloss(c) }}</p>
+            <p class="detail mono">{{ c.detail }}</p>
+          </li>
+        </ul>
+        <p class="detail">「无法确定 / 提醒」不是通过也不是失败：比如主路由不回 ping、
+          或目标地址没人应答（对方可能关机），系统证明不了就不编。看完再决定；
+          只有「必须处理」会拦住应用，应用后还有健康检查和自动回滚兜底。</p>
+      </section>
+      <section class="panel">
+        <h3>会发生什么</h3>
+        <ul><li v-for="(l, i) in impactLines()" :key="i" class="detail">{{ l }}</li></ul>
+        <dl class="info">
+          <div><dt>现在的管理地址</dt><dd>{{ preflightWrap.preflight.current_management_ip || '（无固定地址，DHCP 决定）' }}</dd></div>
+          <div><dt>应用后的管理地址</dt><dd>{{ preflightWrap.preflight.new_management_ip || '（DHCP 决定，见上方说明）' }}</dd></div>
+        </dl>
+      </section>
+      <section v-if="preflightWrap.guarded_required" class="pending-banner">
+        <h3>你是远程连接的，这次修改带 180 秒确认窗口</h3>
+        <p>应用后请在 <strong>180 秒内</strong>打开
+          <strong v-if="preflightWrap.preflight.new_management_ip">
+            http://{{ preflightWrap.preflight.new_management_ip }}:8090</strong>
+          <span v-else>新管理地址</span>
+          并点「确认保留」。超时没确认、浏览器关了、面板重启，都不影响：
+          机器会自动恢复旧配置
+          <span v-if="preflightWrap.preflight.current_management_ip">
+            （{{ preflightWrap.preflight.current_management_ip }}）</span>，不会把你锁在门外。
+          这 180 秒里不要停 moyeos-netd 服务、不要断电。</p>
+        <label class="inline">
+          <input type="checkbox" v-model="secondConfirmed" />
+          我看清了旧/新管理地址，知道 180 秒内要经新地址确认、否则自动恢复
+        </label>
+      </section>
+      <p class="detail" v-else-if="preflightWrap.remote">
+        这次修改不动管理地址和路由，远程直接应用即可（失败仍自动回滚）。</p>
+      <p class="detail" v-else>你在本机桌面操作，屏幕还在，直接应用（失败自动回滚）。</p>
+      <p v-if="wizardError" class="error">{{ wizardError.text }}
+        <details><summary>诊断详情</summary><span class="mono">{{ wizardError.detail }}</span></details></p>
+      <div class="row-actions">
+        <button class="ghost" :disabled="netBusy" @click="wizardStep = 'form'">回去改</button>
+        <button class="primary"
+          :disabled="netBusy || preflightWrap.preflight.blocking
+            || (preflightWrap.guarded_required && !secondConfirmed)"
+          @click="applyWizardConfig">
+          {{ preflightWrap.preflight.blocking ? '预检有必须处理的问题' : netBusy ? '正在应用…' : '应用配置' }}
+        </button>
+      </div>
+    </template>
+
+    <template v-else-if="wizardStep === 'reconnect'">
+      <h2>连接已断开——大概率是地址切换成功了</h2>
+      <p>应用请求发出去后旧地址就没了，所以这一页收不到回音，这在意料之中。
+        请<strong>现在</strong>打开新地址并点「确认保留」，180 秒窗口从应用那一刻开始算：</p>
+      <p class="big" v-if="preflightWrap?.preflight.new_management_ip">
+        <a :href="`http://${preflightWrap.preflight.new_management_ip}:8090`">
+          http://{{ preflightWrap.preflight.new_management_ip }}:8090</a></p>
+      <p class="detail">如果新地址打不开，什么都不用做：180 秒后机器会自动恢复旧配置
+        <span v-if="preflightWrap?.preflight.current_management_ip">
+          （http://{{ preflightWrap.preflight.current_management_ip }}:8090）</span>，
+        到时刷新这一页即可。别在窗口里断电或停 netd。</p>
+    </template>
+
+    <template v-else-if="wizardStep === 'done'">
+      <h2>{{ modeLabel[wizardMode] }}已应用{{ pendingApply() ? '（等你确认）' : '' }}</h2>
+      <p class="detail" v-if="wizardMsg">{{ wizardMsg }}</p>
+      <p class="detail" v-if="netd && !netd.network_initialized">
+        注意：网络核心报告还没完全初始化：{{ humanReasons(netd.network.reasons) }}。</p>
+      <section class="panel client-card">
+        <h3>{{ clientInstructions().title }}</h3>
+        <dl class="info">
+          <div v-for="row in clientInstructions().rows" :key="row[0]">
+            <dt>{{ row[0] }}</dt><dd class="big-value">{{ row[1] }}</dd>
+          </div>
+        </dl>
+        <ul><li v-for="(n, i) in clientInstructions().notes" :key="i" class="detail">{{ n }}</li></ul>
+      </section>
+      <button class="primary" @click="wizardSkipped = true; view = 'center'; page = 'overview'">
+        进入 Center</button>
+    </template>
   </main>
 
   <main v-else-if="view === 'login'" class="auth-page">
@@ -671,17 +1246,59 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
     </aside>
 
     <main class="content">
+      <section v-if="pendingApply()" class="pending-banner">
+        <h3>新网络配置待确认 · 还剩 {{ pendingSecondsLeft() }} 秒</h3>
+        <p>你能看到这一页，说明新地址是通的。<strong>点「确认保留」才算数</strong>；
+          不点的话到点自动恢复旧配置
+          <span v-if="pendingApply()?.old_management_ip">（管理地址 {{ pendingApply()?.old_management_ip }}）</span>。
+          模式 {{ modeLabel[pendingApply()?.old_mode ?? ''] }} → {{ modeLabel[pendingApply()?.new_mode ?? ''] }}
+          <span v-if="pendingApply()?.new_management_ip">，新管理地址 {{ pendingApply()?.new_management_ip }}</span>。</p>
+        <p class="detail" v-if="pendingApply()?.last_error">上次恢复尝试：{{ pendingApply()?.last_error }}</p>
+        <div class="row-actions">
+          <button class="primary" @click="pendingAction('confirm')">确认保留新配置</button>
+          <button class="ghost" @click="pendingAction('rollback')">立即恢复旧配置</button>
+        </div>
+        <p v-if="pendingMsg" class="detail">{{ pendingMsg }}</p>
+      </section>
+      <p v-else-if="pendingMsg" class="detail">{{ pendingMsg }}</p>
+      <p v-if="(currentMode() === 'bypass' || currentMode() === 'desktop')
+          && ['wanlan','dhcp','dns','nat','portforward','routing','vlan','bridge'].includes(page)"
+        class="error">
+        当前是{{ modeLabel[currentMode()] }}模式，这一页是主路由设置（只看不动，应用会被拦下）。
+        改旁路由地址/网关/DNS 或切换模式，请到系统概览点「切换网络模式」。
+      </p>
       <p v-if="setupNote" class="error">{{ setupNote }}</p>
       <p v-if="lastError" class="error">连接失败：{{ lastError }}（每 3 秒自动重试）</p>
 
       <template v-if="page === 'overview'">
         <h2>系统概览</h2>
         <p v-if="netd && !netd.network_initialized" class="error">
-          网络尚未初始化（账号已创建）：{{ netd.network.reasons.join(', ') }}。
-          路由/DHCP/DNS/NAT 未生效。
-          <button class="ghost" @click="openWizard">打开 WAN/LAN 向导</button>
+          网络尚未初始化（账号已创建）：{{ humanReasons(netd.network.reasons) }}。
+          <button class="ghost" @click="openWizard">选择网络模式</button>
+          <details><summary>诊断详情</summary><span class="mono">{{ netd.network.reasons.join(', ') }}</span></details>
         </p>
         <p v-else-if="netdError" class="error">netd 不可用，网络状态未知：{{ netdError }}</p>
+        <section class="panel" v-if="netd">
+          <h3>网络模式：{{ modeLabel[currentMode()] }}
+            <span class="detail">{{ netd.network_initialized ? '· 已初始化' : '· 未初始化' }}</span></h3>
+          <dl class="info">
+            <div><dt>管理地址</dt><dd>{{ netd.network.management_ip || 'DHCP 决定（无固定地址）' }}</dd></div>
+            <div v-if="netd.network.gateway"><dt>网关（主路由）</dt><dd>{{ netd.network.gateway }}</dd></div>
+            <div v-if="netd.network.bypass_interface"><dt>旁路由接口</dt><dd>{{ netd.network.bypass_interface }}（systemd-networkd）</dd></div>
+            <div><dt>DHCP 服务</dt><dd>{{ netd.network.dhcp_enabled ? 'MoyeOS 提供' : currentMode() === 'bypass' ? '关（主路由发地址）' : '关' }}</dd></div>
+            <div><dt>DNS</dt><dd>{{ { 'moyeos-dnsmasq': 'MoyeOS 提供', 'upstream-gateway': '主路由提供', 'networkmanager': 'NetworkManager / 主路由', 'none': '无' }[netd.network.dns_service] ?? netd.network.dns_service }}</dd></div>
+            <div><dt>NAT</dt><dd>{{ netd.network.nat_configured ? '已下发（masquerade）' : '未下发' }}</dd></div>
+            <div><dt>IP 转发</dt><dd>{{ netd.network.forwarding_configured ? 'MoyeOS 已下发' : 'MoyeOS 未下发（Docker 运行时可能自行开启）' }}</dd></div>
+            <div v-if="currentMode() === 'bypass'"><dt>IPv6</dt><dd>不经旁路由（设备直达主路由，已知限制）</dd></div>
+          </dl>
+          <p class="detail" v-if="currentMode() === 'bypass' && netd.network.management_ip">
+            想经它上网的设备：网关填 <strong>{{ netd.network.management_ip }}</strong>，
+            DNS 填 <strong>{{ netd.network.dns_mode === 'upstream' ? netd.network.gateway : netd.network.management_ip }}</strong>。
+            没改的设备不受影响。</p>
+          <p class="detail">以上是配置与已下发文件的实际状态；「此刻网关通不通」不在初始化判定里
+            （主路由重启一下不该报未初始化），要测连通性去网络诊断。</p>
+          <button class="ghost" @click="openWizard">切换网络模式 / 改网络配置</button>
+        </section>
         <section class="cards">
           <article class="card">
             <h3>CPU 使用率</h3>
@@ -1006,7 +1623,7 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
             <div><dt>状态</dt><dd>运行中</dd></div>
             <div><dt>版本</dt><dd>{{ netd.version }}</dd></div>
             <div><dt>账号初始化</dt><dd>{{ netd.account_setup_done ? '已完成' : '未完成' }}</dd></div>
-            <div><dt>网络初始化</dt><dd>{{ netd.network_initialized ? '已完成' : '未完成：' + netd.network.reasons.join(', ') }}</dd></div>
+            <div><dt>网络初始化</dt><dd>{{ netd.network_initialized ? '已完成' : '未完成：' + humanReasons(netd.network.reasons) }}</dd></div>
             <div><dt>配置版本</dt><dd>{{ netd.config_version }}</dd></div>
             <div><dt>运行时间</dt><dd>{{ formatUptime(netd.uptime_seconds) }}</dd></div>
           </dl>
@@ -1063,6 +1680,23 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
               :disabled="backupBusy" @change="restoreBackupFile" /></label>
           </div>
           <p v-if="backupMsg" class="detail">{{ backupMsg }}</p>
+        </section>
+        <section class="panel">
+          <h3>降级准备（回 1.0.1 前）</h3>
+          <p class="detail">1.0.1 读不懂旁路由/桌面配置，直接降级等于网络失联。
+            先检查：主路由配置会剥掉新字段直接放行；旁路由/桌面必须先恢复升级前的旧配置，
+            没有旧备份会明确拒绝。会换网络的执行只许本机桌面。</p>
+          <dl class="info" v-if="downgradeInfo">
+            <div><dt>当前模式</dt><dd>{{ modeLabel[downgradeInfo.current_mode] ?? downgradeInfo.current_mode }}</dd></div>
+            <div><dt>1.0.1 能直接懂</dt><dd>{{ downgradeInfo.compatible_1_0_1 ? '是' : '否' }}</dd></div>
+            <div><dt>升级前备份</dt><dd>{{ downgradeInfo.pre_1_0_2_backup_exists ? downgradeInfo.pre_1_0_2_backup_path : '无' }}</dd></div>
+            <div v-if="downgradeInfo.note"><dt>说明</dt><dd>{{ downgradeInfo.note }}</dd></div>
+          </dl>
+          <p v-if="downgradeMsg" class="detail">{{ downgradeMsg }}</p>
+          <div class="row-actions">
+            <button class="ghost" @click="checkDowngrade">检查降级兼容性</button>
+            <button class="ghost" :disabled="!downgradeInfo" @click="runDowngrade">执行降级准备</button>
+          </div>
         </section>
         <section class="panel">
           <h3>系统日志</h3>

@@ -284,6 +284,13 @@ func (s *server) interfacesHandler(w http.ResponseWriter, r *http.Request) {
 				ifaces[i].Role = string(role)
 				ifaces[i].Owner = ipc.InterfaceOwner(ifaces[i].Name, role)
 			}
+			// 旁路由口不在 interfaces 角色里（02 §1 刻意不复用
+			// wan/lan），但它归 systemd-networkd，界面如实标。
+			if cfg.Bypass != nil && effectiveModeOf(cfg) == ipc.ModeBypass &&
+				ifaces[i].Name == cfg.Bypass.Interface {
+				ifaces[i].Role = "bypass"
+				ifaces[i].Owner = ipc.OwnerNetworkd
+			}
 		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"interfaces": ifaces})
@@ -305,9 +312,24 @@ func (s *server) networkApplyHandler(w http.ResponseWriter, r *http.Request) {
 	if !decodeJSON(w, r, &cfg) {
 		return
 	}
+	// 08 §1 Panel 义务：远程 + 可能改变可达性不许走普通 apply，
+	// 必须经预览二次确认走 apply-guarded（180 秒确认窗口）。
+	// 这道门在服务端，前端绕不过；本机桌面（裸回环）不受限。
+	if isRemoteRequest(r) {
+		old, err := s.currentConfig()
+		if err != nil {
+			writeNetdError(w, err)
+			return
+		}
+		if mayAffectReachability(old, cfg) {
+			writeError(w, http.StatusConflict, "guarded_apply_required",
+				"远程应用可能改变管理入口可达性的配置，必须先预检、二次确认并走 180 秒确认窗口（/api/v1/network/apply-guarded）")
+			return
+		}
+	}
 	var res ipc.ApplyResult
 	if err := s.netd.call(ipc.MethodApplyConfig, cfg, &res); err != nil {
-		writeError(w, http.StatusBadRequest, "apply_failed", err.Error())
+		writeNetdError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, res)
@@ -327,6 +349,15 @@ func (s *server) networkValidateHandler(w http.ResponseWriter, r *http.Request) 
 }
 
 func (s *server) networkRollbackHandler(w http.ResponseWriter, r *http.Request) {
+	// 回滚目标是上一份备份、Panel 事先看不到它会不会换管理地址：
+	// 远程直接回滚等于绕过 180 秒确认窗口（08 §1）。待确认窗口内
+	// 的恢复走 /pending/rollback（那本来就是恢复旧入口）；普通
+	// 回滚 1.0.2 只许本机，如实记为限制。
+	if isRemoteRequest(r) {
+		writeError(w, http.StatusConflict, "guarded_apply_required",
+			"回滚到上一份配置可能改变管理地址，远程不能绕过确认窗口直接执行：请在本机桌面操作，或在向导里把目标配置经预检+二次确认+180 秒窗口应用")
+		return
+	}
 	var res ipc.ApplyResult
 	if err := s.netd.call(ipc.MethodRollbackConfig, nil, &res); err != nil {
 		writeError(w, http.StatusBadRequest, "rollback_failed", err.Error())
@@ -459,6 +490,12 @@ func (s *server) newMux() http.Handler {
 	mux.HandleFunc("/api/v1/network/validate", methodOnly(http.MethodPost, s.requireAuth(s.networkValidateHandler)))
 	mux.HandleFunc("/api/v1/network/apply", methodOnly(http.MethodPost, s.requireAuth(s.networkApplyHandler)))
 	mux.HandleFunc("/api/v1/network/rollback", methodOnly(http.MethodPost, s.requireAuth(s.networkRollbackHandler)))
+	mux.HandleFunc("/api/v1/network/detected", onlyGET(s.requireAuth(s.networkDetectedHandler)))
+	mux.HandleFunc("/api/v1/network/preflight", methodOnly(http.MethodPost, s.requireAuth(s.networkPreflightHandler)))
+	mux.HandleFunc("/api/v1/network/apply-guarded", methodOnly(http.MethodPost, s.requireAuth(s.networkApplyGuardedHandler)))
+	mux.HandleFunc("/api/v1/network/pending/confirm", methodOnly(http.MethodPost, s.requireAuth(s.networkPendingConfirmHandler)))
+	mux.HandleFunc("/api/v1/network/pending/rollback", methodOnly(http.MethodPost, s.requireAuth(s.networkPendingRollbackHandler)))
+	mux.HandleFunc("/api/v1/network/prepare-downgrade", methodOnly(http.MethodPost, s.requireAuth(s.networkPrepareDowngradeHandler)))
 	mux.HandleFunc("/api/v1/network/devices", onlyGET(s.requireAuth(s.devicesHandler)))
 	mux.HandleFunc("/api/v1/network/firewall", onlyGET(s.requireAuth(s.firewallHandler)))
 	mux.HandleFunc("/api/v1/network/diagnose", methodOnly(http.MethodPost, s.requireAuth(s.diagnoseHandler)))

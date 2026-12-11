@@ -97,6 +97,20 @@ func (s *server) backupRestoreHandler(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_backup", "不是有效的 MoyeOS 备份文件（format/format_version 不符）")
 		return
 	}
+	// 备份里的网络配置若会改变可达性，远程恢复等于绕过确认窗口
+	// （08 §1）：远程只许恢复网络部分不变的备份，其余本机操作。
+	if isRemoteRequest(r) {
+		old, err := s.currentConfig()
+		if err != nil {
+			writeNetdError(w, err)
+			return
+		}
+		if mayAffectReachability(old, backup.Config) {
+			writeError(w, http.StatusConflict, "guarded_apply_required",
+				"这份备份的网络配置与当前不同（模式/地址/网关等），远程恢复可能失联且没有确认窗口保护：请在本机桌面恢复")
+			return
+		}
+	}
 	var res ipc.RestoreBackupResult
 	if err := s.netd.call(ipc.MethodRestoreBackup, backup, &res); err != nil {
 		writeError(w, http.StatusBadRequest, "restore_failed", err.Error())
@@ -192,13 +206,11 @@ func lanWebEnabled() bool {
 }
 
 func lanIPs() []string {
-	var out []string
-	addrs, _ := net.InterfaceAddrs()
-	for _, a := range addrs {
-		if ipnet, ok := a.(*net.IPNet); ok && ipnet.IP.To4() != nil &&
-			(ipnet.IP.IsPrivate()) {
-			out = append(out, ipnet.IP.String())
-		}
+	// 只收真实接口的私有 IPv4：docker0 172.17.0.1 不是局域网
+	// 管理地址（1.0.1 实测混入列表，02 §8 修；见 lanIPsFrom）。
+	ifaces, err := collectInterfaces()
+	if err != nil {
+		return nil
 	}
-	return out
+	return lanIPsFrom(ifaces)
 }

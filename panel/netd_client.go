@@ -17,6 +17,12 @@ type netdClient struct {
 	socketPath string
 }
 
+// netdError 保留 netd 的稳定错误码（pending_confirmation 等），
+// Panel 按码映射 HTTP 状态、前端按码给人话；Error() 保持旧格式。
+type netdError struct{ code, message string }
+
+func (e *netdError) Error() string { return fmt.Sprintf("netd %s: %s", e.code, e.message) }
+
 func newNetdClient() *netdClient {
 	path := os.Getenv("MOYEOS_NETD_SOCKET")
 	if path == "" {
@@ -61,7 +67,7 @@ func (c *netdClient) callTimeout(method string, params any, out any, timeout tim
 	}
 	if !resp.OK {
 		if resp.Error != nil {
-			return fmt.Errorf("netd %s: %s", resp.Error.Code, resp.Error.Message)
+			return &netdError{code: resp.Error.Code, message: resp.Error.Message}
 		}
 		return fmt.Errorf("netd returned error")
 	}

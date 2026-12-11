@@ -180,3 +180,59 @@ netd IPC 新增（Panel 尚未接 HTTP，步骤 6 接）：
 - Panel HTTP 与前端零改动（步骤 6）；桌面零改动；镜像包清单
   零改动（ARP 自带，不需要 arping；ip/ping/iptables 为现有依赖
   ——iptables 在镜像里由 docker.io 依赖带入，阶段 3 VM 核对）。
+
+## 步骤 6：三种模式状态 + 初始化 UI（Part B）
+
+- Panel 接线 `panel/network_modes.go`：`GET /network/detected`
+  （只读检测：有线/Wi-Fi、当前 IPv4、/proc/net/route 默认网关、
+  resolv.conf DNS 滤回环、推荐模式）、`POST /network/preflight`
+  （checks 原样透传 + 服务端路由决定 remote/guarded_required）、
+  `apply-guarded`（二次确认 Panel 先拦、netd 再强制）、
+  `pending/confirm|rollback`、`prepare-downgrade`；status 本就带
+  pending_apply。全部 requireAuth + hostOriginCheck，OpenAPI 同步。
+  netd 错误码保留透传（pending_confirmation/pending_id_mismatch
+  →409），前端按码给人话+可展开原文。
+- **08 §1 Panel 义务落在服务端，前端绕不过**：远程 = 非回环
+  **或带转发头**（Cf-Connecting-Ip/X-Forwarded-For/X-Real-Ip/
+  Forwarded——隧道从 127.0.0.1 进来也算远程；Tauri/本机浏览器
+  裸回环算本机）。可达性比对整份（模式/旁路由口址网关 DNS 模式/
+  路由接口/DHCP 开关/NAT/防火墙/IPv6/VLAN/网桥/故障切换/静态
+  路由；同 IP 换网关同样拦），空切片/顺序/未启用残留参数规范化，
+  远程改端口转发/DHCP 池/DNS 上游不误拦。普通 apply 远程改
+  可达性 → 409 guarded_apply_required，不到 netd。三个后门一并
+  堵：远程普通回滚（目标未知）、远程恢复网络不同的备份、
+  bypass/desktop 远程降级确认，1.0.2 只许本机（限制，见下）；
+  待确认窗口内的 pending/rollback 远程照常（那是恢复旧入口）。
+- 前端（同一份供 Tauri+LAN 浏览器，沿用现风格，无视觉改版）：
+  向导第一屏三卡（单口推荐旁路由+USB 网卡/VLAN 说明、不再红框
+  死路；双口主路由；Wi-Fi-only 桌面；不可选的卡禁用并说为什么）
+  → 按模式表单（旁路由预填检测口/地址/网关/DNS，明说预填地址
+  可能是 DHCP 的、建议池外地址）→ 预检预览（unknown/warning
+  中文口径+netd 原文逐字、只有 error 拦、影响清单含被移除的
+  主路由功能、旧/新管理地址、guarded 时 180 秒说明+二次确认
+  勾选）→ 应用（连接因换址断开时明说新地址与窗口，不报失败）
+  → 成功页大字客户端填法（网关=管理 IP、DNS 按模式、IPv6 不经
+  旁路由、主路由 DHCP 未动）。待确认横幅 Center+向导都在
+  （倒计时、确认/立即恢复、模式与旧新地址），有窗口时不把人
+  塞进向导。首页模式/初始化原因人话（原文可展开）/管理 IP/
+  网关/DHCP/DNS/NAT/转发实际下发状态+切换入口；系统页降级
+  检查/执行；主路由页在 bypass/desktop 下只看不动、应用被拦
+  并指路。docker0 172.17.0.1 修出局域网列表（lanIPsFrom 只收
+  真实接口私有 IPv4）；接口列表旁路由口标 bypass/networkd。
+- 测试 `panel/network_modes_test.go`（假 netd 真 unix socket+
+  真 IPC）：来源六路（含隧道头）、可达性七路（含前端整份回传
+  不误拦）、远程/隧道普通 apply 409 且不到 netd、本机放行、
+  远程只改 DNS 放行、preflight unknown 原样+路由决定、guarded
+  无二次确认 400、pending 两端点、status 带 pending、错误码
+  409 透传、六新端点未登录 401/恶意 Host 403/跨源 403、降级
+  远程守卫、route/resolv 解析+推荐+docker0 过滤。
+  `go vet ./... && go test ./...` 全过，前端 `npm run build`
+  （vue-tsc+vite）过。
+- 诚实限制：UI 未在 VM/真机点过（阶段 3 截图+操作）；远程
+  回滚/恢复异网备份/降级确认只许本机是 1.0.2 取舍（要远程做
+  得给 netd 加 guarded 变体，未做）；自定义防火墙规则/端口转发
+  不进可达性比对（主路由 input 基础放行 LAN 在自定义规则前，
+  已读生成代码确认；旁路由无自定义规则）；转发头判定宁严勿松
+  （本机若经反代访问会被当远程，多走一次确认窗口）；预检原文
+  是 netd 英文，中文只解读口径不改写结论；连通性探针/在线设备
+  口径（02 §8 首页探针）本步未加，状态页明说去诊断页测。
