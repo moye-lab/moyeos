@@ -44,9 +44,15 @@ func (s *configStore) loadLocked() (ipc.Config, error) {
 	if err != nil {
 		return ipc.Config{}, err
 	}
-	var cfg ipc.Config
-	if err := json.Unmarshal(data, &cfg); err != nil {
-		return ipc.Config{}, fmt.Errorf("parse config: %w", err)
+	// 08 §4：严格兼容判定（未知字段/版本/整份校验），失败如实报错、
+	// 绝不覆盖原文件；合法旧配置留只写一次的 pre-1.0.2 退路备份
+	// （读路径尽力而为，persist 覆盖前会强制补齐）。
+	cfg, legacy, err := decodeConfig(data)
+	if err != nil {
+		return ipc.Config{}, err
+	}
+	if legacy {
+		_ = s.ensurePre102Backup(data)
 	}
 	return cfg, nil
 }
@@ -54,6 +60,9 @@ func (s *configStore) loadLocked() (ipc.Config, error) {
 func validateConfig(cfg ipc.Config) error {
 	if cfg.Version != 1 {
 		return fmt.Errorf("unsupported config version %d", cfg.Version)
+	}
+	if err := validateMode(cfg); err != nil {
+		return err
 	}
 	seen := map[string]bool{}
 	wanCount, wan2Count, lanCount := 0, 0, 0
@@ -324,6 +333,14 @@ func (s *configStore) persist(cfg ipc.Config) (string, error) {
 
 	var backupPath string
 	if old, err := os.ReadFile(s.configPath); err == nil {
+		// 覆盖合法旧配置前，pre-1.0.2 退路必须先成立（08 §4）；
+		// 旧文件已损坏/不兼容时不拦显式保存——原文进滚动备份，
+		// 但自动迁移路径（load）从不覆盖它。
+		if _, legacy, derr := decodeConfig(old); derr == nil && legacy {
+			if err := s.ensurePre102Backup(old); err != nil {
+				return "", fmt.Errorf("pre-1.0.2 backup before overwrite: %w", err)
+			}
+		}
 		if err := os.MkdirAll(s.backupDir, 0o700); err != nil {
 			return "", err
 		}
@@ -404,12 +421,9 @@ func (s *configStore) loadLatestBackup() (ipc.Config, string, error) {
 			return ipc.Config{}, "", err
 		}
 	}
-	var cfg ipc.Config
-	if err := json.Unmarshal(data, &cfg); err != nil {
-		return ipc.Config{}, "", fmt.Errorf("backup corrupt: %w", err)
-	}
-	if err := validateConfig(cfg); err != nil {
-		return ipc.Config{}, "", fmt.Errorf("backup invalid: %w", err)
+	cfg, _, err := decodeConfig(data)
+	if err != nil {
+		return ipc.Config{}, "", fmt.Errorf("backup corrupt or incompatible: %w", err)
 	}
 	return cfg, latest, nil
 }

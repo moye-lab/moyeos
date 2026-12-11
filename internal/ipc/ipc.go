@@ -37,6 +37,8 @@ const (
 	MethodGetLogs       = "get_logs"       // journalctl 白名单单元尾部
 	MethodExportBackup  = "export_backup"  // netd 配置 + 应用注册表（无密钥）
 	MethodRestoreBackup = "restore_backup" // 校验→应用（失败回滚）→落盘备份旧配置→重装应用
+	// 1.0.2 三种网络模式（docs/1.0.2/02、08）
+	MethodPrepareDowngrade = "prepare_downgrade" // 降级守卫：1.0.1 读不懂的配置先恢复旧配置（08 §4）
 )
 
 var Allowlist = map[string]bool{
@@ -50,6 +52,7 @@ var Allowlist = map[string]bool{
 	MethodWGList:         true, MethodWGCreate: true, MethodWGControl: true, MethodWGDelete: true,
 	MethodUpdateStatus: true, MethodUpdateCheck: true, MethodUpdateApply: true,
 	MethodGetLogs: true, MethodExportBackup: true, MethodRestoreBackup: true,
+	MethodPrepareDowngrade: true,
 }
 
 type Request struct {
@@ -159,9 +162,40 @@ type FailoverConfig struct {
 	CheckTarget string `json:"check_target,omitempty"` // 健康探测目标 IP
 }
 
+// 网络工作模式（1.0.2，docs/1.0.2/02 §1）。"" = 1.0.1 旧配置或
+// 未选择：有 WAN/LAN 路由角色推断 router，空/只有 local 是未初始化
+// （不是 desktop——桌面模式必须用户显式选）。
+const (
+	ModeRouter  = "router"
+	ModeBypass  = "bypass"
+	ModeDesktop = "desktop"
+)
+
+// 旁路由 DNS 模式：moyeos = 本机纯 DNS dnsmasq；upstream = 主路由提供。
+const (
+	DNSModeMoyeOS   = "moyeos"
+	DNSModeUpstream = "upstream"
+)
+
+// BypassConfig 是单网卡旁路由配置（02 §1）。刻意不复用 wan/lan 角色：
+// 现有生成/健康检查/Docker/状态判定到处以 wan+lan 齐全为条件，把单口
+// 同时塞成 WAN+LAN 会让已验收分支以没人测过的方式组合触发。
+// DNS 上游复用 Config.DNS.Upstreams；旁路由不提供 DHCP（校验拒绝）。
+type BypassConfig struct {
+	Interface string `json:"interface"` // 唯一有线口，归 systemd-networkd
+	Address   string `json:"address"`   // 静态 IPv4 CIDR，如 192.168.31.2/24
+	Gateway   string `json:"gateway"`   // 主路由 IPv4，必须在同网段
+	DNSMode   string `json:"dns_mode"`  // moyeos | upstream
+}
+
 // Config 是 netd 的统一配置模型。Phase 3 起 apply 真实下发 networkd/dnsmasq/nftables。
 type Config struct {
-	Version       int               `json:"version"`
+	Version int `json:"version"`
+	// Mode 仍在 Version=1 内只加可选字段（02 §1）：升 Version 会让
+	// 旧 netd 整份拒绝新配置、升级/回退死结；未知 mode 值校验拒绝。
+	// 降级安全不靠 Version，靠 prepare_downgrade 守卫（08 §4）。
+	Mode          string            `json:"mode,omitempty"`
+	Bypass        *BypassConfig     `json:"bypass,omitempty"`
 	Interfaces    []InterfaceConfig `json:"interfaces"`
 	DHCP          DHCPConfig        `json:"dhcp"`
 	DNS           DNSConfig         `json:"dns"`
@@ -387,4 +421,23 @@ type RestoreBackupResult struct {
 	AppsInstalled      []string     `json:"apps_installed"`
 	AppsSkipped        []string     `json:"apps_skipped"`
 	Note               string       `json:"note"`
+}
+
+// ---- 1.0.2 降级守卫（08 §4）----
+
+// PrepareDowngradeParams：Confirm=false 只查不改；true 才执行
+// （剥 mode 或恢复 pre-1.0.2 备份并下发）。
+type PrepareDowngradeParams struct {
+	Confirm bool `json:"confirm,omitempty"`
+}
+
+type PrepareDowngradeResult struct {
+	// Compatible101 表示（执行后）当前保存配置 1.0.1 能正确理解。
+	Compatible101      bool   `json:"compatible_1_0_1"`
+	CurrentMode        string `json:"current_mode"` // router|bypass|desktop|""(未选)
+	Pre102BackupPath   string `json:"pre_1_0_2_backup_path,omitempty"`
+	Pre102BackupExists bool   `json:"pre_1_0_2_backup_exists"`
+	RestoredBackup     bool   `json:"restored_backup,omitempty"`
+	ModeStripped       bool   `json:"mode_stripped,omitempty"`
+	Note               string `json:"note"`
 }

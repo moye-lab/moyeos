@@ -33,3 +33,26 @@
   （在 4bbc20d 之上，核心代码仍是 1.0.1 原样）。
 - 变异自检：golden nftables.conf 末尾加一个空格 → 测试失败并指出文件；
   还原后 `go vet ./... && go test ./...` 全过（apps/ipc/netd/panel）。
+
+## 步骤 2：配置模型 + 迁移 + 校验分支
+
+- `internal/ipc/ipc.go`：`Mode`（router/bypass/desktop，Version 仍 1、
+  可选字段）+ `BypassConfig`（interface/address/gateway/dns_mode，
+  不复用 wan/lan 角色）+ `prepare_downgrade` IPC。
+- 新增 `netd/mode.go`：effectiveMode（旧配置有路由角色→router 含
+  部分初始化，空/只有 local→未选）、校验分支（bypass 拒 DHCP/路由
+  角色/主路由功能静默忽略/无 NAT/网关出网段/网络广播地址//32/
+  Wi-Fi·Docker 口/注入名；desktop 拒 DHCP/路由角色/主路由功能；
+  未知 mode 与 router+bypass 歧义拒绝）、严格迁移（未知字段拒绝+
+  整份校验，能解析≠兼容；失败绝不覆盖原文件；合法旧配置只写一次
+  `pre-1.0.2.json.bak`，persist 覆盖前强制成立）、降级守卫
+  （bypass/desktop 无备份明确拒绝，有备份先恢复下发旧配置，
+  router 剥 mode）。
+- `netd/config.go` load/persist/loadLatestBackup 接严格解码；
+  `netd/main.go` 接 prepare_downgrade（applyMu 串行）。
+- 测试 `netd/mode_test.go`：推断、16 种 bypass 拒绝+桌面/歧义、
+  旧配置/部分初始化迁移（原文不动、备份只写一次）、5 种不兼容
+  （未知字段/mode/非法组合/截断/Version2，原文件原样+
+  config_load_failed）、降级三路（无备份拦/有备份恢复真下发/
+  router 剥字段）。
+- `go vet ./... && go test ./...` 全过，golden 逐字不变。

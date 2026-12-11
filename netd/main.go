@@ -292,6 +292,16 @@ func (s *server) handle(req ipc.Request) ipc.Response {
 		s.applyMu.Lock()
 		defer s.applyMu.Unlock()
 		return s.restoreBackup(req.Params)
+	case ipc.MethodPrepareDowngrade:
+		s.applyMu.Lock()
+		defer s.applyMu.Unlock()
+		var p ipc.PrepareDowngradeParams
+		if len(req.Params) > 0 {
+			if err := json.Unmarshal(req.Params, &p); err != nil {
+				return errResp("invalid_params", err.Error())
+			}
+		}
+		return s.prepareDowngrade(p)
 	case ipc.MethodCompleteSetup:
 		return s.completeSetup(req.Params)
 	}
