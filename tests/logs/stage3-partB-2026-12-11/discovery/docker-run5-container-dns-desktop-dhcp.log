@@ -1,0 +1,757 @@
+stage3 Part B phase=docker start 2026-12-11 11:11:46 UTC image /home/hatch/workspace/moyeos/vm-tmp/stage3/MoyeOS-1.0.2-stage3-partB-amd64.qcow2
+               total        used        free      shared  buff/cache   available
+Mem:           7.8Gi       6.1Gi       604Mi       116Mi       1.5Gi       1.7Gi
+Swap:          1.0Gi          0B       1.0Gi
+
+ 11:11:46 up 0 min,  0 user,  load average: 4.11, 1.18, 0.41
+
+L2 hub listening 127.0.0.1:14770
+hub peer joined, peers: 1
+VM started docker-upstream pid 1845 mem 256
+[docker-upstream] $ mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev; mount -t tmpfs tmpfs /run
+mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmppfs dev /dev; mount -t tmpfs tmpfs /run; echo UMN$((40+2))
+UMN42
+root@(none):/# 
+[docker-upstream] UMN OK
+[docker-upstream] $ echo CmltcG9ydCBzb2NrZXQsIHRocmVhZGluZywgdGltZQpmcm9tIGh0dHAuc2VydmVyIGltcG9ydCBCYXNlSFRUUFJlcXVlc3RIYW5kbGVyLCBUaHJlYWRpbmdIVFRQU2VydmVyCkJJRyA9IGJ5dGVzKChpKjcrMTMpICUgMjUxIGZvciBpIGluIHJhbmdlKDY1NTM2KSkgKiA2NApkZWYgbm90ZShzKToKICAgIHdpdGggb3BlbigiL3RtcC9odHRwLmxvZyIsImEiKSBhcyBmOiBmLndyaXRlKHMrIlxuIikKY2xhc3MgSChCYXNlSFRUUFJlcXVlc3RIYW5kbGVyKToKICAgIGRlZiBkb19HRVQoc2VsZik6CiAgICAgICAgc3JjID0gc2V
+echo CmltcG9ydCBzb2NrZXQsIHRocmVhZGluZywgdGltZQpmcm9tIGh0dHAuc2VyddmVyIGltcG9ydCBCYXNlSFRUUFJlcXVlc3RIYW5kbGVyLCBUaHJlYWRpbmdIVFRQU2VydmVyCkJJRyA9IIGJ5dGVzKChpKjcrMTMpICUgMjUxIGZvciBpIGluIHJhbmdlKDY1NTM2KSkgKiA2NApkZWYgbm90ZShzKKToKICAgIHdpdGggb3BlbigiL3RtcC9odHRwLmxvZyIsImEiKSBhcyBmOiBmLndyaXRlKHMrIlxuIikKYY2xhc3MgSChCYXNlSFRUUFJlcXVlc3RIYW5kbGVyKToKICAgIGRlZiBkb19HRVQoc2VsZik6CiAgICAgIICAgc3JjID0gc2VsZi5jbGllbnRfYWRkcmVzc1swXQogICAgICAgIG5vdGUoZiJSRVEgc3JjPXtzcmN9IIHBhdGg9e3NlbGYucGF0aH0iKQogICAgICAgIGlmIHNlbGYucGF0aCA9PSAiL2JpZyI6CiAgICAgICAgIICAgIHNlbGYuc2VuZF9yZXNwb25zZSgyMDApOyBzZWxmLnNlbmRfaGVhZGVyKCJDb250ZW50LUxlbmd0aaCIsc3RyKGxlbihCSUcpKSk7IHNlbGYuZW5kX2hlYWRlcnMoKQogICAgICAgICAgICBzZWxmLndmaWxlLLndyaXRlKEJJRyk7IHJldHVybgogICAgICAgIGlmIHNlbGYucGF0aCA9PSAiL3Nsb3ciOgogICAgICAgIICAgICBzZWxmLnNlbmRfcmVzcG9uc2UoMjAwKTsgc2VsZi5lbmRfaGVhZGVycygpCiAgICAgICAgICAgIIGZvciBpIGluIHJhbmdlKDQ1KToKICAgICAgICAgICAgICAgIHNlbGYud2ZpbGUud3JpdGUoZiJjaHVuaa3tpfSAiLmVuY29kZSgpKTsgc2VsZi53ZmlsZS5mbHVzaCgpOyB0aW1lLnNsZWVwKDEpCiAgICAgICAgIICAgIHNlbGYud2ZpbGUud3JpdGUoYiJTTE9XLURPTkVcbiIpOyBub3RlKGYiU0xPVy1ET05FIHNyYz17cc3JjfSIpOyByZXR1cm4KICAgICAgICBib2R5ID0gZiJNT1lFT1MtSU5FVC1PSyBzcmM9e3NyY31cbiIuZZW5jb2RlKCkKICAgICAgICBzZWxmLnNlbmRfcmVzcG9uc2UoMjAwKTsgc2VsZi5zZW5kX2hlYWRlcigiQQ29udGVudC1MZW5ndGgiLHN0cihsZW4oYm9keSkpKTsgc2VsZi5lbmRfaGVhZGVycygpCiAgICAgICAgcc2VsZi53ZmlsZS53cml0ZShib2R5KQogICAgZGVmIGxvZ19tZXNzYWdlKHNlbGYsKmEpOiBwYXNzCmNsYYXNzIFM2KFRocmVhZGluZ0hUVFBTZXJ2ZXIpOiBhZGRyZXNzX2ZhbWlseSA9IHNvY2tldC5BRl9JTkVUNNgp0aHJlYWRpbmcuVGhyZWFkKHRhcmdldD1sYW1iZGE6IFM2KCgiMjAwMTpkYjg6OjEwIiwxODA4MSksSSCkuc2VydmVfZm9yZXZlcigpLGRhZW1vbj1UcnVlKS5zdGFydCgpClRocmVhZGluZ0hUVFBTZXJ2ZXIoKKCIxOTguNTEuMTAwLjEwIiwxODA4MSksSCkuc2VydmVfZm9yZXZlcigpCg== | base64 -d > /tmp/uup.py; echo UPUT$((40+2))
+UPUT42
+root@(none):/# 
+[docker-upstream] UPUT OK
+[docker-upstream] $ ip link set lo up; ip link set ens3 up; ip addr add 192.168.31.1/24 dev ens3; ip addr add 198.51.100.10/32 dev lo; ip -6 addr add fd00:31::1/64 dev ens3; ip -6 addr add 2001:db8::10/128 dev lo; sysctl -w net.ipv4.ip_forward=1 net.ipv6.conf.all.forwarding=1; nohup python3 /tmp/up.py >/tmp/up.log 2>&1 & sleep 4; cat /tmp/up.log; dnsmasq -i ens3 --bind-interfaces --listen-address=192.168.31.1 --no-re
+ip link set lo up; ip link set ens3 up; ip addr add 192.168.31.1/224 dev ens3; ip addr add 198.51.100.10/32 dev lo; ip -6 addr add fd00:31::1/64 deev ens3; ip -6 addr add 2001:db8::10/128 dev lo; sysctl -w net.ipv4.ip_forward=1  net.ipv6.conf.all.forwarding=1; nohup python3 /tmp/up.py >/tmp/up.log 2>&1 & sleeep 4; cat /tmp/up.log; dnsmasq -i ens3 --bind-interfaces --listen-address=192.1668.31.1 --no-resolv --no-hosts --address=/moyeos.test/198.51.100.10 --address=/mooyeos.test/2001:db8::10 --dhcp-range=192.168.31.100,192.168.31.200,12h --dhcp-opttion=3,192.168.31.1 --dhcp-option=6,192.168.31.1 --dhcp-leasefile=/tmp/up.leases  --log-dhcp --log-facility=/tmp/dnsmasq.log; for i in $(seq 1 30); do curl -s -m  5 http://198.51.100.10:18081/ && break; sleep 3; done; ip -br addr; echo USET$(((40+2))
+net.ipv4.ip_forward = 1
+net.ipv6.conf.all.forwarding = 1
+[1] 230
+[   25.866749] random: crng init done
+MOYEOS-INET-OK src=198.51.100.10
+lo               UNKNOWN        127.0.0.1/8 198.51.100.10/32 2001:db8::10/128 ::1/128 
+ens3             UP             192.168.31.1/24 fd00:31::1/64 fe80::5054:ff:fe00:3101/64 
+USET42
+root@(none):/# 
+[docker-upstream] USET OK
+RESULT upstream_ready: PASS 
+hub peer joined, peers: 2
+VM started docker-client pid 2006 mem 256
+[docker-client] $ mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev; mount -t tmpfs tmpfs /run
+mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmppfs dev /dev; mount -t tmpfs tmpfs /run; echo CMN$((40+2))
+CMN42
+root@(none):/# 
+[docker-client] CMN OK
+[docker-client] $ ip link set lo up; ip link set ens3 up; dhcpcd -4 -w -t 60 ens3; ip -br addr; ip route
+ip link set lo up; ip link set ens3 up; dhcpcd -4 -w -t 60 ens3; iip -br addr; ip route; echo CDHCP$((40+2))
+dhcpcd-10.1.0 starting
+[   33.461597] 8021q: 802.1Q VLAN Support v1.8
+[   33.465981] 8021q: adding VLAN 0 to HW filter on device ens3
+[   34.650804] cfg80211: Loading compiled-in X.509 certificates for regulatory database
+[   34.755966] Loaded X.509 cert 'benh@debian.org: 577e021cb980e0e820821ba7b54b4961b8b4fadf'
+[   34.759313] Loaded X.509 cert 'romain.perier@gmail.com: 3abbc6ec146e09d1b6016ab9d6cf71dd233f0328'
+[   34.761466] Loaded X.509 cert 'sforshee: 00b28ddf47aef9cea7'
+[   34.763684] Loaded X.509 cert 'wens: 61c038651aabdcf94bd0ac7ff06c7248db18c600'
+DUID 00:01:00:01:32:ae:97:3d:52:54:00:00:31:13
+ens3: IAID 00:00:31:13
+[   36.755645] random: crng init done
+ens3: soliciting a DHCP lease
+ens3: offered 192.168.31.200 from 192.168.31.1
+ens3: probing address 192.168.31.200/24
+ens3: leased 192.168.31.200 for 43200 seconds
+ens3: adding route to 192.168.31.0/24
+ens3: adding default route via 192.168.31.1
+/usr/lib/dhcpcd/dhcpcd-run-hooks: 132: /usr/lib/dhcpcd/dhcpcd-hooks/20-resolv.conf: cannot create /etc/resolv.conf: Directory nonexistent
+chmod: cannot operate on dangling symlink '/etc/resolv.conf'
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens3             UP             192.168.31.200/24 fe80::5054:ff:fe00:3113/64 
+default via 192.168.31.1 dev ens3 proto dhcp src 192.168.31.200 metric 1002 
+192.168.31.0/24 dev ens3 proto dhcp scope link src 192.168.31.200 metric 1002 
+CDHCP42
+root@(none):/# 
+[docker-client] CDHCP OK
+client ip: 192.168.31.200
+RESULT client_dhcp_from_main: PASS 192.168.31.200
+hub peer joined, peers: 3
+VM started docker-moyeos pid 3333 mem 768
+[docker-moyeos] $ for i in $(seq 1 120); do curl -s -m 5 http://127.0.0.1:8090/api/v1/health | grep -q version && break; sleep 5; done; for i in $(seq 1 60); do ip -4 -br addr show ens3 | grep -q 192.168.31. && break; sleep 5; done; for i in $(seq 1 120); do systemctl is-active docker | grep -q '^active' && break; sleep 5; done; systemctl is-active moyeos-panel moyeos-netd NetworkManager docker lightdm; free -m; up
+for i in $(seq 1 120); do curl -s -m 5 http://127.0.0.1:8090/api/v1/health | grep -q version && break; sleep 5; done; for i in $(seq 1 60); do ip -4 -br addr show ens3 | grep -q 192.168.31. && break; sleep 5; done; for i in $(seq 1 120); do systemctl is-active docker | grep -q '^active' && break; sleep 5; done; systemctl is-active moyeos-panel moyeos-netd NetworkManager docker lightdm; free -m; uptime; echo WAITBOOT$((40+2))
+active
+active
+active
+active
+active
+               total        used        free      shared  buff/cache   available
+内存：           715         338          76           1         401         376
+交换：             0           0           0
+ 19:20:08 up 6 min,  2 users,  load average: 6.59, 5.54, 2.69
+WAITBOOT42
+root@moyeos:~# 
+[docker-moyeos] WAITBOOT OK
+[docker-moyeos] $ cat /etc/moyeos-stage3-test-image; ip -br addr; ip route; systemctl is-enabled docker lightdm; ls /etc/moyeos-stage3-masked 2>&1; curl -s -m 10 http://127.0.0.1:8090/api/v1/health; echo
+cat /etc/moyeos-stage3-test-image; ip -br addr; ip route; systemctl is-enabled docker lightdm; ls /etc/moyeos-stage3-masked 2>&1; curl -s -m 10 http://127.0.0.1:8090/api/v1/health; echo; echo BOOT$((40+2))
+MoyeOS 1.0.2 stage3 TEST image (incremental, not a release)
+base=MoyeOS-1.0.1-amd64.qcow2 sha256=6cb7d1959141be630487934e38e5985db86115a6b042c3309a0a591518ed3785
+branch=v1.0.2 head=cd7551a+panel-ipc-timeout-fix
+panel sha256=6e19ae25575eb6bc744c7855effcbe331b27a2f56ccd8d7e054ea306d1cd32e2
+netd sha256=909e57c4457db2153c183f77dddabeacf4d123572ae6893d58f058c44dd94bf8
+serial root autologin: TEST ONLY
+core_only=False
+test helper /opt/moyeos-stage3-test/ctrprobe sha256=c94361d3939b25fb68f2e90a9a6f366bdcca5c24a7a8b059eb8ad198cd6639ad
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens3             UP             192.168.31.183/24 fe80::9cfe:4f51:283c:96a1/64 
+docker0          DOWN           172.17.0.1/16 
+default via 192.168.31.1 dev ens3 proto dhcp src 192.168.31.183 metric 100 
+172.17.0.0/16 dev docker0 proto kernel scope link src 172.17.0.1 linkdown 
+192.168.31.0/24 dev ens3 proto kernel scope link src 192.168.31.183 metric 100 
+enabled
+enabled
+ls: 无法访问 '/etc/moyeos-stage3-masked': 没有那个文件或目录
+{"account_setup_done":false,"name":"MoyeOS","network":{"initialized":false,"interfaces_configured":false,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":false,"nftables_generated":false,"generated_files_verified":true,"reasons":["mode_unselected","interfaces_empty","wan_unassigned","lan_unassigned","dhcp_disabled","networkd_wan_not_generated","networkd_lan_not_generated","dnsmasq_not_generated","nftables_not_generated"],"mode":"","dns_service":"networkmanager","nat_configured":false,"forwarding_configured":false},"network_initialized":false,"setup_required":true,"status":"ok","time":"2026-12-11T19:20:13+08:00","version":"1.0.1"}
+
+BOOT42
+root@moyeos:~# 
+[docker-moyeos] BOOT OK
+RESULT moyeos_boot_full_image: PASS 
+[docker-moyeos] $ curl -s -X POST -H 'Content-Type: application/json' -d '{"password":"testpass123","confirm":"testpass123"}' http://127.0.0.1:8090/api/v1/setup; echo; curl -s -c /tmp/c.txt -X POST -H 'Content-Type: application/json' -d '{"password":"testpass123"}' http://127.0.0.1:8090/api/v1/login; echo
+curl -s -X POST -H 'Content-Type: application/json' -d '{"password":"testpass123","confirm":"testpass123"}' http://127.0.0.1:8090/api/v1/setup; echo; curl -s -c /tmp/c.txt -X POST -H 'Content-Type: application/json' -d '{"password":"testpass123"}' http://127.0.0.1:8090/api/v1/login; echo; echo SETUP$((40+2))
+{"account_setup_done":true,"autologin_removed":true,"network":{"initialized":false,"interfaces_configured":false,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":false,"nftables_generated":false,"generated_files_verified":true,"reasons":["mode_unselected","interfaces_empty","wan_unassigned","lan_unassigned","dhcp_disabled","networkd_wan_not_generated","networkd_lan_not_generated","dnsmasq_not_generated","nftables_not_generated"],"mode":"","dns_service":"networkmanager","nat_configured":false,"forwarding_configured":false},"network_initialized":false,"setup_done":true,"system_password_set":true}
+
+{"logged_in":true}
+
+SETUP42
+root@moyeos:~# 
+[docker-moyeos] SETUP OK
+RESULT setup_login: PASS 
+[docker-moyeos] $ sysctl net.ipv4.ip_forward net.ipv4.conf.all.send_redirects net.ipv4.conf.ens3.send_redirects net.ipv4.conf.ens3.rp_filter net.ipv4.conf.all.rp_filter net.ipv6.conf.all.forwarding; docker version --format '{{.Server.Version}}'; docker ps -a; docker images; ip -br addr show docker0; iptables -S FORWARD; iptables -S DOCKER-USER; iptables -t nat -S POSTROUTING; iptables --version; ls -l /etc/resolv.c
+sysctl net.ipv4.ip_forward net.ipv4.conf.all.send_redirects net.ipv4.conf.ens3.send_redirects net.ipv4.conf.ens3.rp_filter net.ipv4.conf.all.rp_filter net.ipv6.conf.all.forwarding; docker version --format '{{.Server.Version}}'; docker ps -a; docker images; ip -br addr show docker0; iptables -S FORWARD; iptables -S DOCKER-USER; iptables -t nat -S POSTROUTING; iptables --version; ls -l /etc/resolv.conf; cat /etc/resolv.conf; systemctl is-active systemd-resolved docker containerd; ls /etc/systemd/network/ /etc/moyeos/ 2>&1; cat /etc/NetworkManager/conf.d/10-moyeos-unmanaged.conf 2>&1; echo BASELINE$((40+2))
+net.ipv4.ip_forward = 1
+net.ipv4.conf.all.send_redirects = 1
+net.ipv4.conf.ens3.send_redirects = 1
+net.ipv4.conf.ens3.rp_filter = 2
+net.ipv4.conf.all.rp_filter = 0
+net.ipv6.conf.all.forwarding = 0
+26.1.5+dfsg1
+CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES
+REPOSITORY   TAG       IMAGE ID   CREATED   SIZE
+docker0          DOWN           172.17.0.1/16 
+-P FORWARD DROP
+-A FORWARD -j DOCKER-USER
+-A FORWARD -j DOCKER-ISOLATION-STAGE-1
+-A FORWARD -o docker0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A FORWARD -o docker0 -j DOCKER
+-A FORWARD -i docker0 ! -o docker0 -j ACCEPT
+-A FORWARD -i docker0 -o docker0 -j ACCEPT
+-N DOCKER-USER
+-A DOCKER-USER -j RETURN
+-P POSTROUTING ACCEPT
+-A POSTROUTING -s 172.17.0.0/16 ! -o docker0 -j MASQUERADE
+iptables v1.8.11 (nf_tables)
+lrwxrwxrwx 1 root root 31 12月11日 19:17 /etc/resolv.conf -> /run/NetworkManager/resolv.conf
+# Generated by NetworkManager
+nameserver 192.168.31.1
+inactive
+active
+active
+/etc/moyeos/:
+apps  netd.json
+
+/etc/systemd/network/:
+# Generated by moyeos-netd. Routing interfaces belong to systemd-networkd; docker0/veth*/br-* belong to Docker.
+[keyfile]
+unmanaged-devices=interface-name:br-*;interface-name:docker0;interface-name:veth*
+BASELINE42
+root@moyeos:~# 
+[docker-moyeos] BASELINE OK
+baseline sysctl (Docker already up, before any MoyeOS apply): {'net.ipv4.ip_forward': '1', 'net.ipv4.conf.all.send_redirects': '1', 'net.ipv4.conf.ens3.send_redirects': '1', 'net.ipv4.conf.ens3.rp_filter': '2', 'net.ipv4.conf.all.rp_filter': '0', 'net.ipv6.conf.all.forwarding': '0'}
+RESULT docker_running_at_boot: PASS {'net.ipv4.ip_forward': '1', 'net.ipv4.conf.all.send_redirects': '1', 'net.ipv4.conf.ens3.send_redirects': '1', 'net.ipv4.conf.ens3.rp_filter': '2', 'net.ipv4.conf.all.rp_filter': '0', 'net.ipv6.conf.all.forwarding': '0'}
+[docker-moyeos] $ echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAiYnlwYXNzIiwgImJ5cGFzcyI6IHsiaW50ZXJmYWNlIjogImVuczMiLCAiYWRkcmVzcyI6ICIxOTIuMTY4LjMxLjIvMjQiLCAiZ2F0ZXdheSI6ICIxOTIuMTY4LjMxLjEiLCAiZG5zX21vZGUiOiAibW95ZW9zIn0sICJpbnRlcmZhY2VzIjogW10sICJkaGNwIjogeyJlbmFibGVkIjogZmFsc2UsICJsZWFzZV9zZWNvbmRzIjogODY0MDB9LCAiZG5zIjogeyJ1cHN0cmVhbXMiOiBbIjE5Mi4xNjguMzEuMSJdfSwgIm5hdF9lbmFibGVkIjogdHJ1ZSwgImZpcmV3YWxsX2VuYWJsZWQiOiB
+echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAiYnlwYXNzIiwgImJ5cGFzcyI6IHsiaW50ZXJmYWNlIjogImVuczMiLCAiYWRkcmVzcyI6ICIxOTIuMTY4LjMxLjIvMjQiLCAiZ2F0ZXdheSI6ICIxOTIuMTY4LjMxLjEiLCAiZG5zX21vZGUiOiAibW95ZW9zIn0sICJpbnRlcmZhY2VzIjogW10sICJkaGNwIjogeyJlbmFibGVkIjogZmFsc2UsICJsZWFzZV9zZWNvbmRzIjogODY0MDB9LCAiZG5zIjogeyJ1cHN0cmVhbXMiOiBbIjE5Mi4xNjguMzEuMSJdfSwgIm5hdF9lbmFibGVkIjogdHJ1ZSwgImZpcmV3YWxsX2VuYWJsZWQiOiB0cnVlLCAiaXB2NiI6IHsiZW5hYmxlZCI6IGZhbHNlLCAicmFfZW5hYmxlZCI6IGZhbHNlfSwgImZhaWxvdmVyIjogeyJlbmFibGVkIjogZmFsc2V9fQ== | base64 -d > /tmp/APPLY1.json; echo APPLY1PUT$((40+2))
+APPLY1PUT42
+root@moyeos:~# 
+[docker-moyeos] APPLY1PUT OK
+[docker-moyeos] $ curl -s -b /tmp/c.txt -m 870 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLY1.json http://127.0.0.1:8090/api/v1/network/apply; echo
+curl -s -b /tmp/c.txt -m 870 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLY1.json http://127.0.0.1:8090/api/v1/network/apply; echo; echo APPLY1$((40+2))
+[  498.402344] systemd-ssh-generator[1371]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[  534.458100] systemd-ssh-generator[1467]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[  554.503491] systemd-ssh-generator[1544]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+{"backup_path":"/var/lib/moyeos-netd/backups/netd-20261211-192305.json.bak","applied_to_network":true,"config_persisted":true,"persist_verified":true,"network_initialized":true,"network":{"initialized":true,"interfaces_configured":true,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":true,"nftables_generated":true,"generated_files_verified":true,"reasons":[],"mode":"bypass","management_ip":"192.168.31.2","gateway":"192.168.31.1","bypass_interface":"ens3","dns_mode":"moyeos","dns_service":"moyeos-dnsmasq","nat_configured":true,"forwarding_configured":true},"health":"ok","note":"bypass config applied and verified on disk: systemd-networkd + nftables NAT (DNS: moyeos-dnsmasq, DHCP stays on the main router); network_initialized=true"}
+
+APPLY142
+root@moyeos:~# 
+[docker-moyeos] APPLY1 OK
+RESULT bypass_apply_with_docker_up: PASS 
+[docker-moyeos] $ ip -br addr; ip route; iptables -S DOCKER-USER; iptables -S FORWARD; nft list table inet moyeos; sysctl net.ipv4.ip_forward net.ipv4.conf.all.send_redirects net.ipv4.conf.ens3.send_redirects net.ipv4.conf.ens3.rp_filter net.ipv4.conf.all.rp_filter net.ipv6.conf.all.forwarding; cat /var/lib/moyeos-netd/sysctl-ownership.json; cat /etc/resolv.conf
+ip -br addr; ip route; iptables -S DOCKER-USER; iptables -S FORWARD; nft list table inet moyeos; sysctl net.ipv4.ip_forward net.ipv4.conf.all.send_redirects net.ipv4.conf.ens3.send_redirects net.ipv4.conf.ens3.rp_filter net.ipv4.conf.all.rp_filter net.ipv6.conf.all.forwarding; cat /var/lib/moyeos-netd/sysctl-ownership.json; cat /etc/resolv.conf; echo STATE1$((40+2))
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens3             UP             192.168.31.2/24 fe80::5054:ff:fe00:3102/64 fe80::9cfe:4f51:283c:96a1/64 
+docker0          DOWN           172.17.0.1/16 
+default via 192.168.31.1 dev ens3 proto static 
+172.17.0.0/16 dev docker0 proto kernel scope link src 172.17.0.1 linkdown 
+192.168.31.0/24 dev ens3 proto kernel scope link src 192.168.31.2 
+-N DOCKER-USER
+-A DOCKER-USER -i ens3 -o ens3 -m comment --comment moyeos -j ACCEPT
+-A DOCKER-USER -i ens3 -o ens3 -m conntrack --ctstate RELATED,ESTABLISHED -m comment --comment moyeos -j ACCEPT
+-A DOCKER-USER -j RETURN
+-P FORWARD DROP
+-A FORWARD -j DOCKER-USER
+-A FORWARD -j DOCKER-ISOLATION-STAGE-1
+-A FORWARD -o docker0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A FORWARD -o docker0 -j DOCKER
+-A FORWARD -i docker0 ! -o docker0 -j ACCEPT
+-A FORWARD -i docker0 -o docker0 -j ACCEPT
+table inet moyeos {
+	chain input {
+		type filter hook input priority filter; policy drop;
+		iifname "lo" accept
+		ct state established,related accept
+		iifname "ens3" ip saddr 192.168.31.0/24 icmp type echo-request accept
+		icmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem, echo-request, echo-reply, mld-listener-query, mld-listener-report, mld-listener-done, nd-router-solicit, nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert, mld2-listener-report } accept
+		iifname "ens3" ip saddr 192.168.31.0/24 tcp dport { 22, 3389, 8090 } accept
+		iifname "ens3" ip saddr 192.168.31.0/24 udp dport 53 accept
+		iifname "ens3" ip saddr 192.168.31.0/24 tcp dport 53 accept
+	}
+
+	chain forward {
+		type filter hook forward priority filter; policy drop;
+		ct state established,related accept
+		iifname "docker0" counter packets 0 bytes 0 accept comment "moyeos-docker-bridge"
+		iifname "br-*" counter packets 0 bytes 0 accept comment "moyeos-docker-bridge"
+		oifname "docker0" counter packets 0 bytes 0 accept comment "moyeos-docker-bridge"
+		oifname "br-*" counter packets 0 bytes 0 accept comment "moyeos-docker-bridge"
+		iifname "ens3" oifname "ens3" ip saddr 192.168.31.0/24 ip daddr != 192.168.31.0/24 counter packets 0 bytes 0 accept comment "moyeos-bypass-forward"
+	}
+
+	chain postrouting {
+		type nat hook postrouting priority srcnat; policy accept;
+		oifname "ens3" ip saddr 192.168.31.0/24 ip daddr != 192.168.31.0/24 counter packets 0 bytes 0 masquerade comment "moyeos-bypass-nat"
+	}
+}
+net.ipv4.ip_forward = 1
+net.ipv4.conf.all.send_redirects = 0
+net.ipv4.conf.ens3.send_redirects = 0
+net.ipv4.conf.ens3.rp_filter = 2
+net.ipv4.conf.all.rp_filter = 0
+net.ipv6.conf.all.forwarding = 0
+{
+  "net.ipv4.conf.all.send_redirects": {
+    "prior": "1",
+    "applied": "0"
+  },
+  "net.ipv4.conf.ens3.rp_filter": {
+    "prior": "2",
+    "applied": "2"
+  },
+  "net.ipv4.conf.ens3.send_redirects": {
+    "prior": "1",
+    "applied": "0"
+  },
+  "net.ipv4.ip_forward": {
+    "prior": "1",
+    "applied": "1"
+  }
+}
+# Generated by moyeos-netd.
+nameserver 127.0.0.1
+STATE142
+root@moyeos:~# 
+[docker-moyeos] STATE1 OK
+RESULT docker_user_moyeos_rules_present: PASS 
+RESULT sysctl_bypass_with_docker: PASS {'net.ipv4.ip_forward': '1', 'net.ipv4.conf.all.send_redirects': '0', 'net.ipv4.conf.ens3.send_redirects': '0', 'net.ipv4.conf.ens3.rp_filter': '2', 'net.ipv4.conf.all.rp_filter': '0', 'net.ipv6.conf.all.forwarding': '0'}
+[docker-moyeos] $ mkdir -p /tmp/ctr && cp /opt/moyeos-stage3-test/ctrprobe /tmp/ctr/probe && tar -C /tmp/ctr -cf - . | docker import - moyeos-ctrprobe:test && docker run -d --name probe --restart unless-stopped -p 18088:8080 moyeos-ctrprobe:test /probe serve; sleep 3; docker ps; docker logs probe; docker inspect -f '{{.NetworkSettings.IPAddress}} {{.State.Status}}' probe; iptables -t nat -S DOCKER; iptables -S DOCK
+mkdir -p /tmp/ctr && cp /opt/moyeos-stage3-test/ctrprobe /tmp/ctr/probe && tar -C /tmp/ctr -cf - . | docker import - moyeos-ctrprobe:test && docker run -d --name probe --restart unless-stopped -p 18088:8080 moyeos-ctrprobe:test /probe serve; sleep 3; docker ps; docker logs probe; docker inspect -f '{{.NetworkSettings.IPAddress}} {{.State.Status}}' probe; iptables -t nat -S DOCKER; iptables -S DOCKER; echo CTRUP$((40+2))
+sha256:b37b3250557bfe7d5946b9adee2ca8644458c5cc6720f6365584c6b22592bfef
+7e7f2c76c630f4b70424f8de9b64c093641f5979b84a989f66889b892809e9c0
+CONTAINER ID   IMAGE                  COMMAND          CREATED              STATUS         PORTS                                         NAMES
+7e7f2c76c630   moyeos-ctrprobe:test   "/probe serve"   About a minute ago   Up 6 seconds   0.0.0.0:18088->8080/tcp, :::18088->8080/tcp   probe
+ctrprobe serving :8080 host=7e7f2c76c630
+172.17.0.2 running
+-N DOCKER
+-A DOCKER -i docker0 -j RETURN
+-A DOCKER ! -i docker0 -p tcp -m tcp --dport 18088 -j DNAT --to-destination 172.17.0.2:8080
+-N DOCKER
+-A DOCKER -d 172.17.0.2/32 ! -i docker0 -o docker0 -p tcp -m tcp --dport 8080 -j ACCEPT
+CTRUP42
+root@moyeos:~# 
+[docker-moyeos] CTRUP OK
+RESULT container_running_published: PASS 
+[docker-moyeos] $ docker exec probe /probe env; docker exec probe /probe get http://198.51.100.10:18081/ctr-egress; echo ctr_egress_rc:$?
+docker exec probe /probe env; docker exec probe /probe get http://198.51.100.10:18081/ctr-egress; echo ctr_egress_rc:$?; echo CTREGRESS$((40+2))
+--- /etc/resolv.conf ---
+# Generated by Docker Engine.
+# This file can be edited; Docker Engine will not make further changes once it
+# has been modified.
+
+nameserver 8.8.8.8
+nameserver 8.8.4.4
+
+# Based on host file: '/etc/resolv.conf' (legacy)
+# Used default nameservers.
+# Overrides: []
+--- end ---
+iface lo [127.0.0.1/8 ::1/128]
+iface eth0 [172.17.0.2/16]
+GET status=200 body=MOYEOS-INET-OK src=192.168.31.2
+ctr_egress_rc:0
+CTREGRESS42
+root@moyeos:~# 
+[docker-moyeos] CTREGRESS OK
+RESULT container_egress_upstream: PASS docker MASQUERADE to management IP, through moyeos nft forward
+[docker-moyeos] $ docker exec probe /probe resolve moyeos.test; echo ctr_dns_rc:$?; docker exec probe /probe get http://moyeos.test:18081/ctr-dns; echo ctr_dnsget_rc:$?
+docker exec probe /probe resolve moyeos.test; echo ctr_dns_rc:$?; docker exec probe /probe get http://moyeos.test:18081/ctr-dns; echo ctr_dnsget_rc:$?; echo CTRDNS$((40+2))
+--- /etc/resolv.conf ---
+# Generated by Docker Engine.
+# This file can be edited; Docker Engine will not make further changes once it
+# has been modified.
+
+nameserver 8.8.8.8
+nameserver 8.8.4.4
+
+# Based on host file: '/etc/resolv.conf' (legacy)
+# Used default nameservers.
+# Overrides: []
+--- end ---
+RESOLVE-ERROR: lookup moyeos.test on 8.8.4.4:53: dial udp 8.8.4.4:53: i/o timeout
+ctr_dns_rc:1
+GET-ERROR: Get "http://moyeos.test:18081/ctr-dns": dial tcp: lookup moyeos.test on 8.8.4.4:53: read udp 172.17.0.2:52206->8.8.4.4:53: i/o timeout
+ctr_dnsget_rc:1
+CTRDNS42
+root@moyeos:~# 
+[docker-moyeos] CTRDNS OK
+RESULT container_dns_resolution: FAIL 08 6(a)3 as-shipped resolv.conf path
+[docker-client] $ echo CmltcG9ydCBzb2NrZXQsIHN0cnVjdCwgc3lzCiMgQUZfUEFDS0VUIGNhcHR1cmUgb24gZW5zMzogbG9nIElDTVAgKHR5cGUpICsgQVJQIHJlcGxpZXM7IHJhdyBldmlkZW5jZQpzID0gc29ja2V0LnNvY2tldChzb2NrZXQuQUZfUEFDS0VULCBzb2NrZXQuU09DS19SQVcsIHNvY2tldC5odG9ucygzKSkKcy5iaW5kKCgiZW5zMyIsIDApKQpvdXQgPSBvcGVuKCIvdG1wL2NhcC5sb2ciLCJhIixidWZmZXJpbmc9MSkKb3V0LndyaXRlKCJDQVBUVVJFLVNUQVJUXG4iKQp3aGlsZSBUcnVlOgogICAgZiA9IHMucmVjdig2NTUzNik
+echo CmltcG9ydCBzb2NrZXQsIHN0cnVjdCwgc3lzCiMgQUZfUEFDS0VUIGNhcHR1ccmUgb24gZW5zMzogbG9nIElDTVAgKHR5cGUpICsgQVJQIHJlcGxpZXM7IHJhdyBldmlkZW5jZQpzID0gcc29ja2V0LnNvY2tldChzb2NrZXQuQUZfUEFDS0VULCBzb2NrZXQuU09DS19SQVcsIHNvY2tldC5odG9uccygzKSkKcy5iaW5kKCgiZW5zMyIsIDApKQpvdXQgPSBvcGVuKCIvdG1wL2NhcC5sb2ciLCJhIixidWZmZZXJpbmc9MSkKb3V0LndyaXRlKCJDQVBUVVJFLVNUQVJUXG4iKQp3aGlsZSBUcnVlOgogICAgZiA9IHMuccmVjdig2NTUzNikKICAgIGlmIGxlbihmKSA8IDE0OiBjb250aW51ZQogICAgZXQgPSBzdHJ1Y3QudW5wYYWNrKCI+SCIsIGZbMTI6MTRdKVswXQogICAgaWYgZXQgPT0gMHgwODAwIGFuZCBsZW4oZikgPiAzNDoKIICAgICAgICBpaGwgPSAoZlsxNF0gJiAxNSkgKiA0CiAgICAgICAgaWYgZlsyM10gPT0gMTogICMgSUNNUUAogICAgICAgICAgICBzcmMgPSBzb2NrZXQuaW5ldF9udG9hKGZbMjY6MzBdKTsgZHN0ID0gc29ja2V0LLmluZXRfbnRvYShmWzMwOjM0XSkKICAgICAgICAgICAgdCA9IGZbMTQraWhsXQogICAgICAgICAgICBvddXQud3JpdGUoZiJJQ01QIHR5cGU9e3R9IHNyYz17c3JjfSBkc3Q9e2RzdH1cbiIpCiAgICBlbGlmIGV0IID09IDB4MDgwNiBhbmQgbGVuKGYpID49IDQyOgogICAgICAgIG9wID0gc3RydWN0LnVucGFjaygiPkgiLLCBmWzIwOjIyXSlbMF0KICAgICAgICBpZiBvcCA9PSAyOgogICAgICAgICAgICBvdXQud3JpdGUoZiJBUUlAtUkVQTFkgaXA9e3NvY2tldC5pbmV0X250b2EoZlsyODozMl0pfSBtYWM9e2ZbMjI6MjhdLmhleCgnOOicpfVxuIikK | base64 -d > /tmp/cap.py; echo CPUT$((40+2))
+CPUT42
+
+[docker-client] CPUT OK
+[docker-client] $ pkill dhcpcd; sleep 1; ip route replace default via 192.168.31.2 dev ens3; nohup python3 /tmp/cap.py >/tmp/cap.err 2>&1 & sleep 2; ip route
+root@(none):/# pkill dhcpcd; sleep 1; ip route replace default via 192.168.31.2 ddev ens3; nohup python3 /tmp/cap.py >/tmp/cap.err 2>&1 & sleep 2; ip route; echo  CGW$((40+2))
+[1] 265
+default via 192.168.31.2 dev ens3 
+default via 192.168.31.1 dev ens3 proto dhcp src 192.168.31.200 metric 1002 
+192.168.31.0/24 dev ens3 proto dhcp scope link src 192.168.31.200 metric 1002 
+CGW42
+root@(none):/# 
+[docker-client] CGW OK
+[docker-client] $ curl -s -m 20 http://198.51.100.10:18081/docker-up; curl -s -m 20 http://192.168.31.2:18088/from-client; echo pub_rc:$?; busybox nslookup moyeos.test 192.168.31.2
+curl -s -m 20 http://198.51.100.10:18081/docker-up; curl -s -m 20  http://192.168.31.2:18088/from-client; echo pub_rc:$?; busybox nslookup moyeos.ttest 192.168.31.2; echo CINET$((40+2))
+MOYEOS-INET-OK src=192.168.31.2
+CTR-OK host=7e7f2c76c630 remote=192.168.31.200:57498 path=/from-client
+pub_rc:0
+Server:		192.168.31.2
+Address:	192.168.31.2:53
+
+Name:	moyeos.test
+Address: 198.51.100.10
+
+Name:	moyeos.test
+Address: 2001:db8::10
+
+CINET42
+root@(none):/# 
+[docker-client] CINET OK
+RESULT same_nic_forwarding_docker_up: PASS 
+RESULT published_port_from_client: PASS 
+[docker-client] $ time curl -s -m 300 -o /tmp/big http://198.51.100.10:18081/big; ls -l /tmp/big; sha256sum /tmp/big
+time curl -s -m 300 -o /tmp/big http://198.51.100.10:18081/big; lss -l /tmp/big; sha256sum /tmp/big; echo CBIG$((40+2))
+
+real	0m1.423s
+user	0m0.431s
+sys	0m0.386s
+-rw-r--r-- 1 root root 4194304 Dec 11 19:26 /tmp/big
+b4f72b994294144edfd64422fb9aabddca5d817d27bbfdfd38b2a4438ed8103b  /tmp/big
+CBIG42
+root@(none):/# 
+[docker-client] CBIG OK
+RESULT client_return_big_file_docker_up: PASS 4MiB NAT return with Docker FORWARD DROP present
+[docker-moyeos] $ nft list table inet moyeos | grep -E 'counter'; iptables -L DOCKER-USER -v -n
+nft list table inet moyeos | grep -E 'counter'; iptables -L DOCKER-USER -v -n; echo CNT1$((40+2))
+		iifname "docker0" counter packets 15 bytes 1012 accept comment "moyeos-docker-bridge"
+		iifname "br-*" counter packets 0 bytes 0 accept comment "moyeos-docker-bridge"
+		oifname "docker0" counter packets 1 bytes 60 accept comment "moyeos-docker-bridge"
+		oifname "br-*" counter packets 0 bytes 0 accept comment "moyeos-docker-bridge"
+		iifname "ens3" oifname "ens3" ip saddr 192.168.31.0/24 ip daddr != 192.168.31.0/24 counter packets 2 bytes 120 accept comment "moyeos-bypass-forward"
+		oifname "ens3" ip saddr 192.168.31.0/24 ip daddr != 192.168.31.0/24 counter packets 6 bytes 974 masquerade comment "moyeos-bypass-nat"
+Chain DOCKER-USER (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+  796 4236K ACCEPT     all  --  ens3   ens3    0.0.0.0/0            0.0.0.0/0            /* moyeos */
+    0     0 ACCEPT     all  --  ens3   ens3    0.0.0.0/0            0.0.0.0/0            ctstate RELATED,ESTABLISHED /* moyeos */
+   49  3955 RETURN     all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+CNT142
+root@moyeos:~# 
+[docker-moyeos] CNT1 OK
+[docker-moyeos] $ date +%T; time systemctl restart docker; date +%T; for i in $(seq 1 60); do docker ps --format '{{.Names}} {{.Status}}' | grep -q '^probe Up' && break; sleep 5; done; docker ps; systemctl is-active docker moyeos-netd; iptables -S DOCKER-USER; iptables -S FORWARD; iptables -t nat -S POSTROUTING; nft list tables; ip -br addr
+date +%T; time systemctl restart docker; date +%T; for i in $(seq 1 60); do docker ps --format '{{.Names}} {{.Status}}' | grep -q '^probe Up' && break; sleep 5; done; docker ps; systemctl is-active docker moyeos-netd; iptables -S DOCKER-USER; iptables -S FORWARD; iptables -t nat -S POSTROUTING; nft list tables; ip -br addr; echo DRESTART$((40+2))
+19:26:57
+
+real	2m44.773s
+user	0m1.080s
+sys	0m0.652s
+19:29:42
+CONTAINER ID   IMAGE                  COMMAND          CREATED         STATUS          PORTS                                         NAMES
+7e7f2c76c630   moyeos-ctrprobe:test   "/probe serve"   6 minutes ago   Up 15 seconds   0.0.0.0:18088->8080/tcp, :::18088->8080/tcp   probe
+active
+active
+-N DOCKER-USER
+-A DOCKER-USER -i ens3 -o ens3 -m comment --comment moyeos -j ACCEPT
+-A DOCKER-USER -i ens3 -o ens3 -m conntrack --ctstate RELATED,ESTABLISHED -m comment --comment moyeos -j ACCEPT
+-A DOCKER-USER -j RETURN
+-P FORWARD DROP
+-A FORWARD -j DOCKER-USER
+-A FORWARD -j DOCKER-ISOLATION-STAGE-1
+-A FORWARD -o docker0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A FORWARD -o docker0 -j DOCKER
+-A FORWARD -i docker0 ! -o docker0 -j ACCEPT
+-A FORWARD -i docker0 -o docker0 -j ACCEPT
+-P POSTROUTING ACCEPT
+-A POSTROUTING -s 172.17.0.0/16 ! -o docker0 -j MASQUERADE
+-A POSTROUTING -s 172.17.0.2/32 -d 172.17.0.2/32 -p tcp -m tcp --dport 8080 -j MASQUERADE
+table ip nat
+table ip filter
+table inet moyeos
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens3             UP             192.168.31.2/24 fe80::5054:ff:fe00:3102/64 fe80::9cfe:4f51:283c:96a1/64 
+docker0          UP             172.17.0.1/16 fe80::42:84ff:fe0a:a60b/64 
+veth9aed13b@if6  UP             fe80::c0d3:b5ff:feb5:13ec/64 
+DRESTART42
+
+[docker-moyeos] DRESTART OK
+RESULT docker_restart_container_back: PASS 
+RESULT docker_restart_moyeos_rules_survive: PASS DOCKER-USER moyeos rules after restart: ['-A DOCKER-USER -i ens3 -o ens3 -m comment --comment moyeos -j ACCEPT\r', '-A DOCKER-USER -i ens3 -o ens3 -m conntrack --ctstate RELATED,ESTABLISHED -m comment --comment moyeos -j ACCEPT\r']
+[docker-client] $ curl -s -m 25 http://198.51.100.10:18081/after-docker-restart; echo fwd_rc:$?; curl -s -m 25 http://192.168.31.2:18088/after-restart; echo pub_rc:$?
+curl -s -m 25 http://198.51.100.10:18081/after-docker-restart; echho fwd_rc:$?; curl -s -m 25 http://192.168.31.2:18088/after-restart; echo pub_rc::$?; echo CDR$((40+2))
+MOYEOS-INET-OK src=192.168.31.2
+fwd_rc:0
+CTR-OK host=7e7f2c76c630 remote=192.168.31.200:52236 path=/after-restart
+pub_rc:0
+CDR42
+root@(none):/# 
+[docker-client] CDR OK
+RESULT forwarding_after_docker_restart: PASS 
+RESULT published_after_docker_restart: PASS 
+[docker-moyeos] $ docker exec probe /probe get http://198.51.100.10:18081/ctr-after-restart; echo; docker exec probe /probe resolve moyeos.test; echo ctr_dns2_rc:$?
+docker exec probe /probe get http://198.51.100.10:18081/ctr-after-restart; echo; docker exec probe /probe resolve moyeos.test; echo ctr_dns2_rc:$?; echo CTRDR$((40+2))
+GET status=200 body=MOYEOS-INET-OK src=192.168.31.2
+
+--- /etc/resolv.conf ---
+# Generated by Docker Engine.
+# This file can be edited; Docker Engine will not make further changes once it
+# has been modified.
+
+nameserver 8.8.8.8
+nameserver 8.8.4.4
+
+# Based on host file: '/etc/resolv.conf' (legacy)
+# Used default nameservers.
+# Overrides: []
+--- end ---
+RESOLVE-ERROR: lookup moyeos.test on 8.8.4.4:53: dial udp 8.8.4.4:53: i/o timeout
+ctr_dns2_rc:1
+CTRDR42
+root@moyeos:~# 
+[docker-moyeos] CTRDR OK
+RESULT container_egress_after_docker_restart: PASS 
+RESULT container_dns_after_docker_restart: FAIL 
+[docker-client] $ ip route replace default via 192.168.31.1 dev ens3; ip route
+ip route replace default via 192.168.31.1 dev ens3; ip route; echoo CGWBACK$((40+2))
+default via 192.168.31.1 dev ens3 
+default via 192.168.31.1 dev ens3 proto dhcp src 192.168.31.200 metric 1002 
+192.168.31.0/24 dev ens3 proto dhcp scope link src 192.168.31.200 metric 1002 
+CGWBACK42
+root@(none):/# 
+[docker-client] CGWBACK OK
+[docker-moyeos] $ echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAiZGVza3RvcCIsICJpbnRlcmZhY2VzIjogW10sICJkaGNwIjogeyJlbmFibGVkIjogZmFsc2UsICJsZWFzZV9zZWNvbmRzIjogODY0MDB9LCAiZG5zIjogeyJ1cHN0cmVhbXMiOiBbXX0sICJuYXRfZW5hYmxlZCI6IHRydWUsICJmaXJld2FsbF9lbmFibGVkIjogdHJ1ZSwgImlwdjYiOiB7ImVuYWJsZWQiOiBmYWxzZSwgInJhX2VuYWJsZWQiOiBmYWxzZX0sICJmYWlsb3ZlciI6IHsiZW5hYmxlZCI6IGZhbHNlfX0= | base64 -d > /tmp/APPLYDESK.json
+echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAiZGVza3RvcCIsICJpbnRlcmZhY2VzIjogW10sICJkaGNwIjogeyJlbmFibGVkIjogZmFsc2UsICJsZWFzZV9zZWNvbmRzIjogODY0MDB9LCAiZG5zIjogeyJ1cHN0cmVhbXMiOiBbXX0sICJuYXRfZW5hYmxlZCI6IHRydWUsICJmaXJld2FsbF9lbmFibGVkIjogdHJ1ZSwgImlwdjYiOiB7ImVuYWJsZWQiOiBmYWxzZSwgInJhX2VuYWJsZWQiOiBmYWxzZX0sICJmYWlsb3ZlciI6IHsiZW5hYmxlZCI6IGZhbHNlfX0= | base64 -d > /tmp/APPLYDESK.json; echo APPLYDESKPUT$((40+2))
+APPLYDESKPUT42
+root@moyeos:~# 
+[docker-moyeos] APPLYDESKPUT OK
+[docker-moyeos] $ curl -s -b /tmp/c.txt -m 870 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLYDESK.json http://127.0.0.1:8090/api/v1/network/apply; echo
+curl -s -b /tmp/c.txt -m 870 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLYDESK.json http://127.0.0.1:8090/api/v1/network/apply; echo; echo APPLYDESK$((40+2))
+[ 1025.480487] systemd-ssh-generator[2452]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[ 1051.636975] systemd-ssh-generator[2569]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[ 1058.874311] systemd-ssh-generator[2627]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+{"backup_path":"/var/lib/moyeos-netd/backups/netd-20261211-193118.json.bak","applied_to_network":true,"config_persisted":true,"persist_verified":true,"network_initialized":true,"network":{"initialized":true,"interfaces_configured":false,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":false,"nftables_generated":false,"generated_files_verified":true,"reasons":[],"mode":"desktop","dns_service":"networkmanager","nat_configured":false,"forwarding_configured":false},"health":"ok","note":"desktop network mode applied: NetworkManager owns all interfaces, no MoyeOS routing/DHCP/NAT; network_initialized=true"}
+
+APPLYDESK42
+root@moyeos:~# 
+[docker-moyeos] APPLYDESK OK
+RESULT desktop_apply: PASS unmanaged_generated":true,"dnsmasq_generated":false,"nftables_generated":false,"generated_files_verified":true,"reasons":[],"mode":"desktop","dns_service":"networkmanager","nat_configured":false,"forwarding_configured":false},"health":"ok","note":"desktop network mode applied: NetworkManager owns all interfaces, no MoyeOS routing/DHCP/NAT; network_initialized=true"}
+
+APPLYDESK42
+root@moyeos:~# 
+[docker-moyeos] $ for i in $(seq 1 60); do ip -4 -br addr show ens3 | grep -qE '192\.168\.31\.(1[0-9][0-9]|200)/24' && break; sleep 5; done; ip -br addr; ip route
+for i in $(seq 1 60); do ip -4 -br addr show ens3 | grep -qE '192\.168\.31\.(1[0-9][0-9]|200)/24' && break; sleep 5; done; ip -br addr; ip route; echo WAITDHCP$((40+2))
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens3             UP             fe80::5054:ff:fe00:3102/64 fe80::9cfe:4f51:283c:96a1/64 
+docker0          UP             172.17.0.1/16 fe80::42:84ff:fe0a:a60b/64 
+veth9aed13b@if6  UP             fe80::c0d3:b5ff:feb5:13ec/64 
+172.17.0.0/16 dev docker0 proto kernel scope link src 172.17.0.1 
+WAITDHCP42
+
+[docker-moyeos] WAITDHCP OK
+[docker-moyeos] $ ip -br addr; ip route; sysctl net.ipv4.ip_forward net.ipv4.conf.all.send_redirects net.ipv4.conf.ens3.send_redirects net.ipv4.conf.ens3.rp_filter net.ipv4.conf.all.rp_filter net.ipv6.conf.all.forwarding; echo ---TABLES; nft list tables; echo ---DU; iptables -S DOCKER-USER; echo ---FWD; iptables -S FORWARD; echo ---NAT; iptables -t nat -S POSTROUTING; iptables -t nat -S DOCKER; echo ---FILES; ls /e
+ip -br addr; ip route; sysctl net.ipv4.ip_forward net.ipv4.conf.all.send_redirects net.ipv4.conf.ens3.send_redirects net.ipv4.conf.ens3.rp_filter net.ipv4.conf.all.rp_filter net.ipv6.conf.all.forwarding; echo ---TABLES; nft list tables; echo ---DU; iptables -S DOCKER-USER; echo ---FWD; iptables -S FORWARD; echo ---NAT; iptables -t nat -S POSTROUTING; iptables -t nat -S DOCKER; echo ---FILES; ls /etc/systemd/network/; ls /etc/moyeos/; ls /etc/sysctl.d/ | grep moyeos; ls /etc/systemd/resolved.conf.d/ 2>&1; cat /etc/NetworkManager/conf.d/10-moyeos-unmanaged.conf; echo ---SVC; systemctl is-active moyeos-dnsmasq moyeos-nftables systemd-networkd NetworkManager docker systemd-resolved; systemctl is-enabled moyeos-dnsmasq moyeos-nftables; nmcli -t -f DEVICE,STATE,CONNECTION device; networkctl status ens3 --no-pager 2>&1 | head -12; echo ---RESOLV; ls -l /etc/resolv.conf; cat /etc/resolv.conf; cat /var/lib/moyeos-netd/sysctl-ownership.json 2>&1; ss -lunp | grep -E ':53 |:67 '; curl -s -b /tmp/c.txt http://127.0.0.1:8090/api/v1/network/status; echo; echo DESKAUDIT$((40+2))
+root@moyeos:~# ip -br addr; ip route; sysctl net.ipv4.ip_forward net.ipv4.conf.all.send_redirects net.ipv4.conf.ens3.send_redirects net.ipv4.conf.ens3.rp_filter net.ipv4.conf.all.rp_filter net.ipv6.conf.all.forwarding; echo ---TABLES; nft list tables; echo ---DU; iptables -S DOCKER-USER; echo ---FWD; iptables -S FORWARD; echo ---NAT; iptables -t nat -S POSTROUTING; iptables -t nat -S DOCKER; echo ---FILES; ls /etc/systemd/network/; ls /etc/moyeos/; ls /etc/sysctl.d/ | grep moyeos; ls /etc/systemd/resolved.conf.d/ 2>&1; cat /etc/NetworkManager/conf.d/10-moyeos-unmanaged.conf; echo ---SVC; systemctl is-active moyeos-dnsmasq moyeos-nftables systemd-networkd NetworkManager docker systemd-resolved; systemctl is-enabled moyeos-dnsmasq moyeos-nftables; nmcli -t -f DEVICE,STATE,CONNECTION device; networkctl status ens3 --no-pager 2>&1 | head -12; echo ---RESOLV; ls -l /etc/resolv.conf; cat /etc/resolv.conf; cat /var/lib/moyeos-netd/sysctl-ownership.json 2>&1; ss -lunp | grep -E ':53 |:67 '; curl -s -b /tmp/c.txt http://127.0.0.1:8090/api/v1/network/status; echo; echo DESKAUDIT$((40+2))
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens3             UP             fe80::5054:ff:fe00:3102/64 fe80::9cfe:4f51:283c:96a1/64 
+docker0          UP             172.17.0.1/16 fe80::42:84ff:fe0a:a60b/64 
+veth9aed13b@if6  UP             fe80::c0d3:b5ff:feb5:13ec/64 
+172.17.0.0/16 dev docker0 proto kernel scope link src 172.17.0.1 
+net.ipv4.ip_forward = 1
+net.ipv4.conf.all.send_redirects = 1
+net.ipv4.conf.ens3.send_redirects = 1
+net.ipv4.conf.ens3.rp_filter = 2
+net.ipv4.conf.all.rp_filter = 0
+net.ipv6.conf.all.forwarding = 0
+---TABLES
+table ip nat
+table ip filter
+---DU
+-N DOCKER-USER
+-A DOCKER-USER -j RETURN
+---FWD
+-P FORWARD DROP
+-A FORWARD -j DOCKER-USER
+-A FORWARD -j DOCKER-ISOLATION-STAGE-1
+-A FORWARD -o docker0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A FORWARD -o docker0 -j DOCKER
+-A FORWARD -i docker0 ! -o docker0 -j ACCEPT
+-A FORWARD -i docker0 -o docker0 -j ACCEPT
+---NAT
+-P POSTROUTING ACCEPT
+-A POSTROUTING -s 172.17.0.0/16 ! -o docker0 -j MASQUERADE
+-A POSTROUTING -s 172.17.0.2/32 -d 172.17.0.2/32 -p tcp -m tcp --dport 8080 -j MASQUERADE
+-N DOCKER
+-A DOCKER -i docker0 -j RETURN
+-A DOCKER ! -i docker0 -p tcp -m tcp --dport 18088 -j DNAT --to-destination 172.17.0.2:8080
+---FILES
+apps  netd.json
+# Generated by moyeos-netd. Routing interfaces belong to systemd-networkd; docker0/veth*/br-* belong to Docker.
+[keyfile]
+unmanaged-devices=interface-name:br-*;interface-name:docker0;interface-name:veth*
+---SVC
+inactive
+inactive
+active
+active
+active
+inactive
+disabled
+disabled
+ens3:connected (externally):ens3
+lo:connected (externally):lo
+docker0:unmanaged:
+veth9aed13b:unmanaged:
+● 2: ens3
+                   Link File: /usr/lib/systemd/network/99-default.link
+                Network File: n/a
+                       State: degraded (unmanaged)
+                Online state: unknown
+                        Type: ether
+                        Path: pci-0000:00:03.0
+                      Driver: virtio_net
+                      Vendor: Red Hat, Inc.
+                       Model: Virtio network device
+           Alternative Names: enp0s3
+                              enx525400003102
+---RESOLV
+lrwxrwxrwx 1 root moyeos 31 12月11日 19:30 /etc/resolv.conf -> /run/NetworkManager/resolv.conf
+# Generated by NetworkManager
+nameserver 192.168.31.1
+cat: /var/lib/moyeos-netd/sysctl-ownership.json: 没有那个文件或目录
+{"version":"1.0.1","setup_done":true,"account_setup_done":true,"network_initialized":true,"network":{"initialized":true,"interfaces_configured":false,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":false,"nftables_generated":false,"generated_files_verified":true,"reasons":[],"mode":"desktop","dns_service":"networkmanager","nat_configured":false,"forwarding_configured":false},"config_version":1,"uptime_seconds":1222}
+
+DESKAUDIT42
+root@moyeos:~# 
+[docker-moyeos] DESKAUDIT OK
+desktop DHCP ip:  sysctl: {'net.ipv4.ip_forward': '1', 'net.ipv4.conf.all.send_redirects': '1', 'net.ipv4.conf.ens3.send_redirects': '1', 'net.ipv4.conf.ens3.rp_filter': '2', 'net.ipv4.conf.all.rp_filter': '0', 'net.ipv6.conf.all.forwarding': '0'} baseline: {'net.ipv4.ip_forward': '1', 'net.ipv4.conf.all.send_redirects': '1', 'net.ipv4.conf.ens3.send_redirects': '1', 'net.ipv4.conf.ens3.rp_filter': '2', 'net.ipv4.conf.all.rp_filter': '0', 'net.ipv6.conf.all.forwarding': '0'}
+RESULT desktop_sysctl_restored: PASS now={'net.ipv4.ip_forward': '1', 'net.ipv4.conf.all.send_redirects': '1', 'net.ipv4.conf.ens3.send_redirects': '1', 'net.ipv4.conf.ens3.rp_filter': '2', 'net.ipv4.conf.all.rp_filter': '0', 'net.ipv6.conf.all.forwarding': '0'} baseline={'net.ipv4.ip_forward': '1', 'net.ipv4.conf.all.send_redirects': '1', 'net.ipv4.conf.ens3.send_redirects': '1', 'net.ipv4.conf.ens3.rp_filter': '2', 'net.ipv4.conf.all.rp_filter': '0', 'net.ipv6.conf.all.forwarding': '0'}
+RESULT desktop_ip_forward_docker_exception: PASS baseline was 1 (Docker up at boot), Docker still running
+RESULT desktop_nft_moyeos_table_gone: PASS table ip nat
+table ip filter
+RESULT desktop_docker_user_moyeos_gone_chain_kept: PASS -N DOCKER-USER
+-A DOCKER-USER -j RETURN
+RESULT desktop_docker_rules_preserved: PASS 
+RESULT desktop_no_moyeos_network_files: PASS apps  netd.json
+# Generated by moyeos-netd. Routing interfaces belong to systemd-networkd; docker0/veth*/br-* belong to Docker.
+[keyfile]
+unmanaged-devices=interface-name:br-*;interface-name:docker0;interface-name:veth*
+RESULT desktop_nm_unmanaged_docker_only: PASS 
+RESULT desktop_nm_owns_ens3_dhcp: FAIL 
+RESULT desktop_resolv_nm_symlink: PASS 
+RESULT desktop_status_mode: PASS 
+[docker-moyeos] $ getent ahostsv4 moyeos.test; curl -s -m 20 http://moyeos.test:18081/desktop-host; docker ps; docker exec probe /probe get http://198.51.100.10:18081/ctr-desktop; echo; docker exec probe /probe resolve moyeos.test; echo ctr_desk_dns_rc:$?
+getent ahostsv4 moyeos.test; curl -s -m 20 http://moyeos.test:18081/desktop-host; docker ps; docker exec probe /probe get http://198.51.100.10:18081/ctr-desktop; echo; docker exec probe /probe resolve moyeos.test; echo ctr_desk_dns_rc:$?; echo DESKNET$((40+2))
+CONTAINER ID   IMAGE                  COMMAND          CREATED          STATUS         PORTS                                         NAMES
+7e7f2c76c630   moyeos-ctrprobe:test   "/probe serve"   13 minutes ago   Up 7 minutes   0.0.0.0:18088->8080/tcp, :::18088->8080/tcp   probe
+GET-ERROR: Get "http://198.51.100.10:18081/ctr-desktop": dial tcp 198.51.100.10:18081: connect: network is unreachable
+
+--- /etc/resolv.conf ---
+# Generated by Docker Engine.
+# This file can be edited; Docker Engine will not make further changes once it
+# has been modified.
+
+nameserver 8.8.8.8
+nameserver 8.8.4.4
+
+# Based on host file: '/etc/resolv.conf' (legacy)
+# Used default nameservers.
+# Overrides: []
+--- end ---
+RESOLVE-ERROR: lookup moyeos.test on 8.8.4.4:53: dial udp 8.8.4.4:53: i/o timeout
+ctr_desk_dns_rc:1
+DESKNET42
+root@moyeos:~# 
+[docker-moyeos] DESKNET OK
+RESULT desktop_host_dns_and_net: FAIL 
+RESULT desktop_container_still_works: FAIL container egress masqueraded to DHCP IP after MoyeOS cleanup
+RESULT desktop_container_dns: FAIL 
+[docker-moyeos] $ echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAiYnlwYXNzIiwgImJ5cGFzcyI6IHsiaW50ZXJmYWNlIjogImVuczMiLCAiYWRkcmVzcyI6ICIxOTIuMTY4LjMxLjIvMjQiLCAiZ2F0ZXdheSI6ICIxOTIuMTY4LjMxLjEiLCAiZG5zX21vZGUiOiAibW95ZW9zIn0sICJpbnRlcmZhY2VzIjogW10sICJkaGNwIjogeyJlbmFibGVkIjogZmFsc2UsICJsZWFzZV9zZWNvbmRzIjogODY0MDB9LCAiZG5zIjogeyJ1cHN0cmVhbXMiOiBbIjE5Mi4xNjguMzEuMSJdfSwgIm5hdF9lbmFibGVkIjogdHJ1ZSwgImZpcmV3YWxsX2VuYWJsZWQiOiB
+echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAiYnlwYXNzIiwgImJ5cGFzcyI6IHsiaW50ZXJmYWNlIjogImVuczMiLCAiYWRkcmVzcyI6ICIxOTIuMTY4LjMxLjIvMjQiLCAiZ2F0ZXdheSI6ICIxOTIuMTY4LjMxLjEiLCAiZG5zX21vZGUiOiAibW95ZW9zIn0sICJpbnRlcmZhY2VzIjogW10sICJkaGNwIjogeyJlbmFibGVkIjogZmFsc2UsICJsZWFzZV9zZWNvbmRzIjogODY0MDB9LCAiZG5zIjogeyJ1cHN0cmVhbXMiOiBbIjE5Mi4xNjguMzEuMSJdfSwgIm5hdF9lbmFibGVkIjogdHJ1ZSwgImZpcmV3YWxsX2VuYWJsZWQiOiB0cnVlLCAiaXB2NiI6IHsiZW5hYmxlZCI6IGZhbHNlLCAicmFfZW5hYmxlZCI6IGZhbHNlfSwgImZhaWxvdmVyIjogeyJlbmFibGVkIjogZmFsc2V9fQ== | base64 -d > /tmp/APPLY2.json; echo APPLY2PUT$((40+2))
+APPLY2PUT42
+root@moyeos:~# 
+[docker-moyeos] APPLY2PUT OK
+[docker-moyeos] $ curl -s -b /tmp/c.txt -m 870 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLY2.json http://127.0.0.1:8090/api/v1/network/apply; echo
+curl -s -b /tmp/c.txt -m 870 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLY2.json http://127.0.0.1:8090/api/v1/network/apply; echo; echo APPLY2$((40+2))
+[ 1451.246232] systemd-ssh-generator[3100]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[ 1475.675930] systemd-ssh-generator[3213]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[ 1484.493328] systemd-ssh-generator[3284]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+{"backup_path":"/var/lib/moyeos-netd/backups/netd-20261211-193824.json.bak","applied_to_network":true,"config_persisted":true,"persist_verified":true,"network_initialized":true,"network":{"initialized":true,"interfaces_configured":true,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":true,"nftables_generated":true,"generated_files_verified":true,"reasons":[],"mode":"bypass","management_ip":"192.168.31.2","gateway":"192.168.31.1","bypass_interface":"ens3","dns_mode":"moyeos","dns_service":"moyeos-dnsmasq","nat_configured":true,"forwarding_configured":true},"health":"ok","note":"bypass config applied and verified on disk: systemd-networkd + nftables NAT (DNS: moyeos-dnsmasq, DHCP stays on the main router); network_initialized=true"}
+
+APPLY242
+root@moyeos:~# 
+[docker-moyeos] APPLY2 OK
+RESULT bypass_again_apply: PASS 
+[docker-moyeos] $ ip -br addr; ip route; iptables -S DOCKER-USER; sysctl net.ipv4.ip_forward net.ipv4.conf.all.send_redirects net.ipv4.conf.ens3.send_redirects net.ipv4.conf.ens3.rp_filter net.ipv4.conf.all.rp_filter net.ipv6.conf.all.forwarding; cat /etc/resolv.conf; systemctl is-active moyeos-dnsmasq docker; docker ps; nft list table inet moyeos | head -8; curl -s -b /tmp/c.txt http://127.0.0.1:8090/api/v1/networ
+ip -br addr; ip route; iptables -S DOCKER-USER; sysctl net.ipv4.ip_forward net.ipv4.conf.all.send_redirects net.ipv4.conf.ens3.send_redirects net.ipv4.conf.ens3.rp_filter net.ipv4.conf.all.rp_filter net.ipv6.conf.all.forwarding; cat /etc/resolv.conf; systemctl is-active moyeos-dnsmasq docker; docker ps; nft list table inet moyeos | head -8; curl -s -b /tmp/c.txt http://127.0.0.1:8090/api/v1/network/status; echo; echo STATE2$((40+2))
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens3             UP             192.168.31.2/24 fe80::5054:ff:fe00:3102/64 fe80::9cfe:4f51:283c:96a1/64 
+docker0          UP             172.17.0.1/16 fe80::42:84ff:fe0a:a60b/64 
+veth9aed13b@if6  UP             fe80::c0d3:b5ff:feb5:13ec/64 
+default via 192.168.31.1 dev ens3 proto static 
+172.17.0.0/16 dev docker0 proto kernel scope link src 172.17.0.1 
+192.168.31.0/24 dev ens3 proto kernel scope link src 192.168.31.2 
+-N DOCKER-USER
+-A DOCKER-USER -i ens3 -o ens3 -m comment --comment moyeos -j ACCEPT
+-A DOCKER-USER -i ens3 -o ens3 -m conntrack --ctstate RELATED,ESTABLISHED -m comment --comment moyeos -j ACCEPT
+-A DOCKER-USER -j RETURN
+net.ipv4.ip_forward = 1
+net.ipv4.conf.all.send_redirects = 0
+net.ipv4.conf.ens3.send_redirects = 0
+net.ipv4.conf.ens3.rp_filter = 2
+net.ipv4.conf.all.rp_filter = 0
+net.ipv6.conf.all.forwarding = 0
+# Generated by moyeos-netd.
+nameserver 127.0.0.1
+active
+active
+CONTAINER ID   IMAGE                  COMMAND          CREATED          STATUS         PORTS                                         NAMES
+7e7f2c76c630   moyeos-ctrprobe:test   "/probe serve"   14 minutes ago   Up 8 minutes   0.0.0.0:18088->8080/tcp, :::18088->8080/tcp   probe
+table inet moyeos {
+	chain input {
+		type filter hook input priority filter; policy drop;
+		iifname "lo" accept
+		ct state established,related accept
+		iifname "ens3" ip saddr 192.168.31.0/24 icmp type echo-request accept
+		icmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem, echo-request, echo-reply, mld-listener-query, mld-listener-report, mld-listener-done, nd-router-solicit, nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert, mld2-listener-report } accept
+		iifname "ens3" ip saddr 192.168.31.0/24 tcp dport { 22, 3389, 8090 } accept
+{"version":"1.0.1","setup_done":true,"account_setup_done":true,"network_initialized":true,"network":{"initialized":true,"interfaces_configured":true,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":true,"nftables_generated":true,"generated_files_verified":true,"reasons":[],"mode":"bypass","management_ip":"192.168.31.2","gateway":"192.168.31.1","bypass_interface":"ens3","dns_mode":"moyeos","dns_service":"moyeos-dnsmasq","nat_configured":true,"forwarding_configured":true},"config_version":1,"uptime_seconds":1317}
+
+STATE242
+root@moyeos:~# 
+[docker-moyeos] STATE2 OK
+RESULT bypass_again_state: PASS {'net.ipv4.ip_forward': '1', 'net.ipv4.conf.all.send_redirects': '0', 'net.ipv4.conf.ens3.send_redirects': '0', 'net.ipv4.conf.ens3.rp_filter': '2', 'net.ipv4.conf.all.rp_filter': '0', 'net.ipv6.conf.all.forwarding': '0'}
+[docker-client] $ ip route replace default via 192.168.31.2 dev ens3; ip route
+ip route replace default via 192.168.31.2 dev ens3; ip route; echoo CGW2$((40+2))
+default via 192.168.31.2 dev ens3 
+default via 192.168.31.1 dev ens3 proto dhcp src 192.168.31.200 metric 1002 
+192.168.31.0/24 dev ens3 proto dhcp scope link src 192.168.31.200 metric 1002 
+CGW242
+root@(none):/# 
+[docker-client] CGW2 OK
+[docker-client] $ curl -s -m 25 http://198.51.100.10:18081/roundtrip; curl -s -m 300 -o /tmp/big2 http://198.51.100.10:18081/big; sha256sum /tmp/big2; curl -s -m 25 http://192.168.31.2:18088/roundtrip; busybox nslookup moyeos.test 192.168.31.2
+curl -s -m 25 http://198.51.100.10:18081/roundtrip; curl -s -m 3000 -o /tmp/big2 http://198.51.100.10:18081/big; sha256sum /tmp/big2; curl -s -m 255 http://192.168.31.2:18088/roundtrip; busybox nslookup moyeos.test 192.168.31.2;; echo CRT$((40+2))
+MOYEOS-INET-OK src=192.168.31.2
+b4f72b994294144edfd64422fb9aabddca5d817d27bbfdfd38b2a4438ed8103b  /tmp/big2
+CTR-OK host=7e7f2c76c630 remote=192.168.31.200:43114 path=/roundtrip
+Server:		192.168.31.2
+Address:	192.168.31.2:53
+
+Name:	moyeos.test
+Address: 198.51.100.10
+
+Name:	moyeos.test
+Address: 2001:db8::10
+
+CRT42
+root@(none):/# 
+[docker-client] CRT OK
+RESULT roundtrip_forwarding_big_container: PASS 
+[docker-moyeos] $ docker exec probe /probe get http://198.51.100.10:18081/ctr-roundtrip; echo; docker exec probe /probe resolve moyeos.test; echo rc:$?
+docker exec probe /probe get http://198.51.100.10:18081/ctr-roundtrip; echo; docker exec probe /probe resolve moyeos.test; echo rc:$?; echo CTRRT$((40+2))
+GET status=200 body=MOYEOS-INET-OK src=192.168.31.2
+
+--- /etc/resolv.conf ---
+# Generated by Docker Engine.
+# This file can be edited; Docker Engine will not make further changes once it
+# has been modified.
+
+nameserver 8.8.8.8
+nameserver 8.8.4.4
+
+# Based on host file: '/etc/resolv.conf' (legacy)
+# Used default nameservers.
+# Overrides: []
+--- end ---
+RESOLVE-ERROR: lookup moyeos.test on 8.8.4.4:53: dial udp 8.8.4.4:53: i/o timeout
+rc:1
+CTRRT42
+root@moyeos:~# 
+[docker-moyeos] CTRRT OK
+RESULT roundtrip_container_egress_dns: FAIL 
+[docker-moyeos] $ echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAiYnlwYXNzIiwgImJ5cGFzcyI6IHsiaW50ZXJmYWNlIjogImVuczMiLCAiYWRkcmVzcyI6ICIxOTIuMTY4LjMxLjIvMjQiLCAiZ2F0ZXdheSI6ICIxOTIuMTY4LjMxLjEiLCAiZG5zX21vZGUiOiAidXBzdHJlYW0ifSwgImludGVyZmFjZXMiOiBbXSwgImRoY3AiOiB7ImVuYWJsZWQiOiBmYWxzZSwgImxlYXNlX3NlY29uZHMiOiA4NjQwMH0sICJkbnMiOiB7InVwc3RyZWFtcyI6IFsiMTkyLjE2OC4zMS4xIl19LCAibmF0X2VuYWJsZWQiOiB0cnVlLCAiZmlyZXdhbGxfZW5hYmxlZCI
+echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAiYnlwYXNzIiwgImJ5cGFzcyI6IHsiaW50ZXJmYWNlIjogImVuczMiLCAiYWRkcmVzcyI6ICIxOTIuMTY4LjMxLjIvMjQiLCAiZ2F0ZXdheSI6ICIxOTIuMTY4LjMxLjEiLCAiZG5zX21vZGUiOiAidXBzdHJlYW0ifSwgImludGVyZmFjZXMiOiBbXSwgImRoY3AiOiB7ImVuYWJsZWQiOiBmYWxzZSwgImxlYXNlX3NlY29uZHMiOiA4NjQwMH0sICJkbnMiOiB7InVwc3RyZWFtcyI6IFsiMTkyLjE2OC4zMS4xIl19LCAibmF0X2VuYWJsZWQiOiB0cnVlLCAiZmlyZXdhbGxfZW5hYmxlZCI6IHRydWUsICJpcHY2IjogeyJlbmFibGVkIjogZmFsc2UsICJyYV9lbmFibGVkIjogZmFsc2V9LCAiZmFpbG92ZXIiOiB7ImVuYWJsZWQiOiBmYWxzZX19 | base64 -d > /tmp/APPLYUP.json; echo APPLYUPPUT$((40+2))
+APPLYUPPUT42
+root@moyeos:~# 
+[docker-moyeos] APPLYUPPUT OK
+[docker-moyeos] $ curl -s -b /tmp/c.txt -m 870 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLYUP.json http://127.0.0.1:8090/api/v1/network/apply; echo
+curl -s -b /tmp/c.txt -m 870 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLYUP.json http://127.0.0.1:8090/api/v1/network/apply; echo; echo APPLYUP$((40+2))
+[ 1543.793357] systemd-ssh-generator[3442]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[ 1564.752053] systemd-ssh-generator[3560]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[ 1572.804911] systemd-ssh-generator[3632]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+{"backup_path":"/var/lib/moyeos-netd/backups/netd-20261211-193955.json.bak","applied_to_network":true,"config_persisted":true,"persist_verified":true,"network_initialized":true,"network":{"initialized":true,"interfaces_configured":true,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":false,"nftables_generated":true,"generated_files_verified":true,"reasons":[],"mode":"bypass","management_ip":"192.168.31.2","gateway":"192.168.31.1","bypass_interface":"ens3","dns_mode":"upstream","dns_service":"upstream-gateway","nat_configured":true,"forwarding_configured":true},"health":"ok","note":"bypass config applied and verified on disk: systemd-networkd + nftables NAT (DNS: upstream-gateway, DHCP stays on the main router); network_initialized=true"}
+
+APPLYUP42
+root@moyeos:~# 
+[docker-moyeos] APPLYUP OK
+RESULT upstream_dns_apply: PASS 
+[docker-moyeos] $ cat /etc/resolv.conf; getent ahostsv4 moyeos.test; systemctl is-active moyeos-dnsmasq systemd-resolved
+cat /etc/resolv.conf; getent ahostsv4 moyeos.test; systemctl is-active moyeos-dnsmasq systemd-resolved; echo MUP$((40+2))
+# Generated by moyeos-netd.
+nameserver 192.168.31.1
+198.51.100.10   STREAM moyeos.test
+198.51.100.10   DGRAM  
+198.51.100.10   RAW    
+inactive
+inactive
+MUP42
+root@moyeos:~# 
+[docker-moyeos] MUP OK
+RESULT upstream_host_resolution: PASS 
+[docker-client] $ ip route replace default via 192.168.31.1 dev ens3
+ip route replace default via 192.168.31.1 dev ens3; echo CGW3$((400+2))
+CGW342
+root@(none):/# 
+[docker-client] CGW3 OK
+[docker-moyeos] $ echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAiZGVza3RvcCIsICJpbnRlcmZhY2VzIjogW10sICJkaGNwIjogeyJlbmFibGVkIjogZmFsc2UsICJsZWFzZV9zZWNvbmRzIjogODY0MDB9LCAiZG5zIjogeyJ1cHN0cmVhbXMiOiBbXX0sICJuYXRfZW5hYmxlZCI6IHRydWUsICJmaXJld2FsbF9lbmFibGVkIjogdHJ1ZSwgImlwdjYiOiB7ImVuYWJsZWQiOiBmYWxzZSwgInJhX2VuYWJsZWQiOiBmYWxzZX0sICJmYWlsb3ZlciI6IHsiZW5hYmxlZCI6IGZhbHNlfX0= | base64 -d > /tmp/APPLYDESK2.json
+echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAiZGVza3RvcCIsICJpbnRlcmZhY2VzIjogW10sICJkaGNwIjogeyJlbmFibGVkIjogZmFsc2UsICJsZWFzZV9zZWNvbmRzIjogODY0MDB9LCAiZG5zIjogeyJ1cHN0cmVhbXMiOiBbXX0sICJuYXRfZW5hYmxlZCI6IHRydWUsICJmaXJld2FsbF9lbmFibGVkIjogdHJ1ZSwgImlwdjYiOiB7ImVuYWJsZWQiOiBmYWxzZSwgInJhX2VuYWJsZWQiOiBmYWxzZX0sICJmYWlsb3ZlciI6IHsiZW5hYmxlZCI6IGZhbHNlfX0= | base64 -d > /tmp/APPLYDESK2.json; echo APPLYDESK2PUT$((40+2))
+APPLYDESK2PUT42
+root@moyeos:~# 
+[docker-moyeos] APPLYDESK2PUT OK
+[docker-moyeos] $ curl -s -b /tmp/c.txt -m 870 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLYDESK2.json http://127.0.0.1:8090/api/v1/network/apply; echo
+curl -s -b /tmp/c.txt -m 870 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLYDESK2.json http://127.0.0.1:8090/api/v1/network/apply; echo; echo APPLYDESK2$((40+2))
+[ 1601.070384] systemd-ssh-generator[3719]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[ 1628.942393] systemd-ssh-generator[3845]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[ 1635.668208] systemd-ssh-generator[3907]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+{"backup_path":"/var/lib/moyeos-netd/backups/netd-20261211-194055.json.bak","applied_to_network":true,"config_persisted":true,"persist_verified":true,"network_initialized":true,"network":{"initialized":true,"interfaces_configured":false,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":false,"nftables_generated":false,"generated_files_verified":true,"reasons":[],"mode":"desktop","dns_service":"networkmanager","nat_configured":false,"forwarding_configured":false},"health":"ok","note":"desktop network mode applied: NetworkManager owns all interfaces, no MoyeOS routing/DHCP/NAT; network_initialized=true"}
+
+APPLYDESK242
+root@moyeos:~# 
+[docker-moyeos] APPLYDESK2 OK
+[docker-moyeos] $ for i in $(seq 1 60); do ip -4 -br addr show ens3 | grep -qE '192\.168\.31\.(1[0-9][0-9]|200)/24' && break; sleep 5; done; ip -br addr show ens3

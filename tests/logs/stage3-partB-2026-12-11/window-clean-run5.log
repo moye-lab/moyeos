@@ -1,0 +1,756 @@
+stage3 Part B phase=window start 2026-12-11 13:57:10 UTC image /home/hatch/workspace/moyeos/vm-tmp/stage3/MoyeOS-1.0.2-stage3-partB-amd64.qcow2
+               total        used        free      shared  buff/cache   available
+Mem:           7.8Gi       6.4Gi       1.4Gi        13Mi       294Mi       1.4Gi
+Swap:          1.0Gi       490Mi       533Mi
+
+root        6889 53.4  8.4 2577372 689904 ?      Sl   13:56   0:28 qemu-system-x86_64 -L /home/hatch/workspace/moyeos/qemu-root/usr/share/qemu -L /home/hatch/wo
+root        6939 98.6  6.3 3637680 516456 ?      Sl   13:56   0:22 qemu-system-x86_64 -L /home/hatch/workspace/moyeos/qemu-root/usr/share/qemu -L /home/hatch/wo
+ 13:57:10 up 44 min,  0 user,  load average: 1.10, 1.40, 1.38
+
+L2 hub listening 127.0.0.1:14770
+hub peer joined, peers: 1
+VM started window-upstream pid 6999 mem 256
+[window-upstream] $ mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev; mount -t tmpfs tmpfs /run
+mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmppfs dev /dev; mount -t tmpfs tmpfs /run; echo UMN$((40+2))
+UMN42
+
+[window-upstream] UMN OK
+[window-upstream] $ echo CmltcG9ydCBzb2NrZXQsIHRocmVhZGluZywgdGltZQpmcm9tIGh0dHAuc2VydmVyIGltcG9ydCBCYXNlSFRUUFJlcXVlc3RIYW5kbGVyLCBUaHJlYWRpbmdIVFRQU2VydmVyCkJJRyA9IGJ5dGVzKChpKjcrMTMpICUgMjUxIGZvciBpIGluIHJhbmdlKDY1NTM2KSkgKiA2NApkZWYgbm90ZShzKToKICAgIHdpdGggb3BlbigiL3RtcC9odHRwLmxvZyIsImEiKSBhcyBmOiBmLndyaXRlKHMrIlxuIikKY2xhc3MgSChCYXNlSFRUUFJlcXVlc3RIYW5kbGVyKToKICAgIGRlZiBkb19HRVQoc2VsZik6CiAgICAgICAgc3JjID0gc2V
+echo CmltcG9ydCBzb2NrZXQsIHRocmVhZGluZywgdGltZQpmcm9tIGh0dHAuc2Vydmroot@(none):/# echo CmltcG9ydCBzb2NrZXQsIHRocmVhZGluZywgdGltZQpmcm9tIGh0dHAuc2VyddmVyIGltcG9ydCBCYXNlSFRUUFJlcXVlc3RIYW5kbGVyLCBUaHJlYWRpbmdIVFRQU2VydmVyCkJJRyA9IIGJ5dGVzKChpKjcrMTMpICUgMjUxIGZvciBpIGluIHJhbmdlKDY1NTM2KSkgKiA2NApkZWYgbm90ZShzKKToKICAgIHdpdGggb3BlbigiL3RtcC9odHRwLmxvZyIsImEiKSBhcyBmOiBmLndyaXRlKHMrIlxuIikKYY2xhc3MgSChCYXNlSFRUUFJlcXVlc3RIYW5kbGVyKToKICAgIGRlZiBkb19HRVQoc2VsZik6CiAgICAgIICAgc3JjID0gc2VsZi5jbGllbnRfYWRkcmVzc1swXQogICAgICAgIG5vdGUoZiJSRVEgc3JjPXtzcmN9IIHBhdGg9e3NlbGYucGF0aH0iKQogICAgICAgIGlmIHNlbGYucGF0aCA9PSAiL2JpZyI6CiAgICAgICAgIICAgIHNlbGYuc2VuZF9yZXNwb25zZSgyMDApOyBzZWxmLnNlbmRfaGVhZGVyKCJDb250ZW50LUxlbmd0aaCIsc3RyKGxlbihCSUcpKSk7IHNlbGYuZW5kX2hlYWRlcnMoKQogICAgICAgICAgICBzZWxmLndmaWxlLLndyaXRlKEJJRyk7IHJldHVybgogICAgICAgIGlmIHNlbGYucGF0aCA9PSAiL3Nsb3ciOgogICAgICAgIICAgICBzZWxmLnNlbmRfcmVzcG9uc2UoMjAwKTsgc2VsZi5lbmRfaGVhZGVycygpCiAgICAgICAgICAgIIGZvciBpIGluIHJhbmdlKDQ1KToKICAgICAgICAgICAgICAgIHNlbGYud2ZpbGUud3JpdGUoZiJjaHVuaa3tpfSAiLmVuY29kZSgpKTsgc2VsZi53ZmlsZS5mbHVzaCgpOyB0aW1lLnNsZWVwKDEpCiAgICAgICAgIICAgIHNlbGYud2ZpbGUud3JpdGUoYiJTTE9XLURPTkVcbiIpOyBub3RlKGYiU0xPVy1ET05FIHNyYz17cc3JjfSIpOyByZXR1cm4KICAgICAgICBib2R5ID0gZiJNT1lFT1MtSU5FVC1PSyBzcmM9e3NyY31cbiIuZZW5jb2RlKCkKICAgICAgICBzZWxmLnNlbmRfcmVzcG9uc2UoMjAwKTsgc2VsZi5zZW5kX2hlYWRlcigiQQ29udGVudC1MZW5ndGgiLHN0cihsZW4oYm9keSkpKTsgc2VsZi5lbmRfaGVhZGVycygpCiAgICAgICAgcc2VsZi53ZmlsZS53cml0ZShib2R5KQogICAgZGVmIGxvZ19tZXNzYWdlKHNlbGYsKmEpOiBwYXNzCmNsYYXNzIFM2KFRocmVhZGluZ0hUVFBTZXJ2ZXIpOiBhZGRyZXNzX2ZhbWlseSA9IHNvY2tldC5BRl9JTkVUNNgp0aHJlYWRpbmcuVGhyZWFkKHRhcmdldD1sYW1iZGE6IFM2KCgiMjAwMTpkYjg6OjEwIiwxODA4MSksSSCkuc2VydmVfZm9yZXZlcigpLGRhZW1vbj1UcnVlKS5zdGFydCgpClRocmVhZGluZ0hUVFBTZXJ2ZXIoKKCIxOTguNTEuMTAwLjEwIiwxODA4MSksSCkuc2VydmVfZm9yZXZlcigpCg== | base64 -d > /tmp/uup.py; echo UPUT$((40+2))
+UPUT42
+root@(none):/# 
+[window-upstream] UPUT OK
+[window-upstream] $ ip link set lo up; ip link set ens3 up; ip addr add 192.168.31.1/24 dev ens3; ip addr add 198.51.100.10/32 dev lo; ip -6 addr add fd00:31::1/64 dev ens3; ip -6 addr add 2001:db8::10/128 dev lo; sysctl -w net.ipv4.ip_forward=1 net.ipv6.conf.all.forwarding=1; nohup python3 /tmp/up.py >/tmp/up.log 2>&1 & sleep 4; cat /tmp/up.log; dnsmasq -i ens3 --bind-interfaces --listen-address=192.168.31.1 --no-re
+ip link set lo up; ip link set ens3 up; ip addr add 192.168.31.1/224 dev ens3; ip addr add 198.51.100.10/32 dev lo; ip -6 addr add fd00:31::1/64 deev ens3; ip -6 addr add 2001:db8::10/128 dev lo; sysctl -w net.ipv4.ip_forward=1  net.ipv6.conf.all.forwarding=1; nohup python3 /tmp/up.py >/tmp/up.log 2>&1 & sleeep 4; cat /tmp/up.log; dnsmasq -i ens3 --bind-interfaces --listen-address=192.1668.31.1 --no-resolv --no-hosts --address=/moyeos.test/198.51.100.10 --address=/mooyeos.test/2001:db8::10 --dhcp-range=192.168.31.100,192.168.31.200,12h --dhcp-opttion=3,192.168.31.1 --dhcp-option=6,192.168.31.1 --dhcp-leasefile=/tmp/up.leases  --log-dhcp --log-facility=/tmp/dnsmasq.log; for i in $(seq 1 30); do curl -s -m  5 http://198.51.100.10:18081/ && break; sleep 3; done; ip -br addr; echo USET$(((40+2))
+net.ipv4.ip_forward = 1
+net.ipv6.conf.all.forwarding = 1
+[1] 232
+[   41.879478] random: crng init done
+MOYEOS-INET-OK src=198.51.100.10
+lo               UNKNOWN        127.0.0.1/8 198.51.100.10/32 2001:db8::10/128 ::1/128 
+ens3             UP             192.168.31.1/24 fd00:31::1/64 fe80::5054:ff:fe00:3101/64 
+USET42
+root@(none):/# 
+[window-upstream] USET OK
+RESULT upstream_ready: PASS 
+hub peer joined, peers: 2
+VM started window-client pid 7106 mem 256
+[window-client] $ mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev; mount -t tmpfs tmpfs /run
+mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmppfs dev /dev; mount -t tmpfs tmpfs /run; echo CMN$((40+2))
+CMN42
+root@(none):/# 
+[window-client] CMN OK
+[window-client] $ ip link set lo up; ip link set ens3 up; dhcpcd -4 -w -t 60 ens3; ip -br addr; ip route
+ip link set lo up; ip link set ens3 up; dhcpcd -4 -w -t 60 ens3; iip -br addr; ip route; echo CDHCP$((40+2))
+dhcpcd-10.1.0 starting
+[   50.331233] 8021q: 802.1Q VLAN Support v1.8
+[   50.335376] 8021q: adding VLAN 0 to HW filter on device ens3
+[   51.522729] cfg80211: Loading compiled-in X.509 certificates for regulatory database
+[   51.577406] Loaded X.509 cert 'benh@debian.org: 577e021cb980e0e820821ba7b54b4961b8b4fadf'
+[   51.579039] Loaded X.509 cert 'romain.perier@gmail.com: 3abbc6ec146e09d1b6016ab9d6cf71dd233f0328'
+[   51.580392] Loaded X.509 cert 'sforshee: 00b28ddf47aef9cea7'
+[   51.581371] Loaded X.509 cert 'wens: 61c038651aabdcf94bd0ac7ff06c7248db18c600'
+DUID 00:01:00:01:32:ae:be:2e:52:54:00:00:31:13
+ens3: IAID 00:00:31:13
+[   53.556864] random: crng init done
+ens3: soliciting a DHCP lease
+ens3: offered 192.168.31.200 from 192.168.31.1
+ens3: probing address 192.168.31.200/24
+ens3: leased 192.168.31.200 for 43200 seconds
+ens3: adding route to 192.168.31.0/24
+ens3: adding default route via 192.168.31.1
+/usr/lib/dhcpcd/dhcpcd-run-hooks: 132: /usr/lib/dhcpcd/dhcpcd-hooks/20-resolv.conf: cannot create /etc/resolv.conf: Directory nonexistent
+chmod: cannot operate on dangling symlink '/etc/resolv.conf'
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens3             UP             192.168.31.200/24 fe80::5054:ff:fe00:3113/64 
+default via 192.168.31.1 dev ens3 proto dhcp src 192.168.31.200 metric 1002 
+192.168.31.0/24 dev ens3 proto dhcp scope link src 192.168.31.200 metric 1002 
+CDHCP42
+root@(none):/# 
+[window-client] CDHCP OK
+client ip: 192.168.31.200
+RESULT client_dhcp_from_main: PASS 192.168.31.200
+hub peer joined, peers: 3
+VM started window-moyeos pid 7211 mem 768
+[window-moyeos] $ for i in $(seq 1 120); do curl -s -m 5 http://127.0.0.1:8090/api/v1/health | grep -q version && break; sleep 5; done; for i in $(seq 1 60); do ip -4 -br addr show ens3 | grep -q 192.168.31. && break; sleep 5; done; systemctl is-active moyeos-panel moyeos-netd NetworkManager docker lightdm; free -m; uptime
+for i in $(seq 1 120); do curl -s -m 5 http://127.0.0.1:8090/api/v1/health | grep -q version && break; sleep 5; done; for i in $(seq 1 60); do ip -4 -br addr show ens3 | grep -q 192.168.31. && break; sleep 5; done; systemctl is-active moyeos-panel moyeos-netd NetworkManager docker lightdm; free -m; uptime; echo WAITBOOT$((40+2))
+active
+active
+active
+activating
+active
+               total        used        free      shared  buff/cache   available
+内存：           715         286          67           0         463         428
+交换：             0           0           0
+ 22:08:28 up 8 min,  1 user,  load average: 6.59, 7.00, 3.71
+WAITBOOT42
+root@moyeos:~# 
+[window-moyeos] WAITBOOT OK
+[window-moyeos] $ cat /etc/moyeos-stage3-test-image; ip -br addr; ip route; systemctl is-enabled docker lightdm; ls /etc/moyeos-stage3-masked 2>&1; curl -s -m 10 http://127.0.0.1:8090/api/v1/health; echo
+cat /etc/moyeos-stage3-test-image; ip -br addr; ip route; systemctl is-enabled docker lightdm; ls /etc/moyeos-stage3-masked 2>&1; curl -s -m 10 http://127.0.0.1:8090/api/v1/health; echo; echo BOOT$((40+2))
+MoyeOS 1.0.2 stage3 TEST image (incremental, not a release)
+base=MoyeOS-1.0.1-amd64.qcow2 sha256=6cb7d1959141be630487934e38e5985db86115a6b042c3309a0a591518ed3785
+branch=v1.0.2 head=cd7551a+partB-fixes2
+panel sha256=d4844d88d16b5bff5a5fb3751024c56b680b9a28c340e42cdc2749c9526d3015
+netd sha256=d6f88bb6daae29cd07ce6ea6772b44a30a37fd7f0169b125c2d02e78bbce370a
+serial root autologin: TEST ONLY
+core_only=False
+test helper /opt/moyeos-stage3-test/ctrprobe sha256=c94361d3939b25fb68f2e90a9a6f366bdcca5c24a7a8b059eb8ad198cd6639ad
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens3             UP             192.168.31.183/24 fe80::4e9:4f39:1733:ee8c/64 
+default via 192.168.31.1 dev ens3 proto dhcp src 192.168.31.183 metric 100 
+192.168.31.0/24 dev ens3 proto kernel scope link src 192.168.31.183 metric 100 
+enabled
+enabled
+ls: 无法访问 '/etc/moyeos-stage3-masked': 没有那个文件或目录
+{"account_setup_done":false,"name":"MoyeOS","network":{"initialized":false,"interfaces_configured":false,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":false,"nftables_generated":false,"generated_files_verified":true,"reasons":["mode_unselected","interfaces_empty","wan_unassigned","lan_unassigned","dhcp_disabled","networkd_wan_not_generated","networkd_lan_not_generated","dnsmasq_not_generated","nftables_not_generated"],"mode":"","dns_service":"networkmanager","nat_configured":false,"forwarding_configured":false},"network_initialized":false,"setup_required":true,"status":"ok","time":"2026-12-11T22:08:34+08:00","version":"1.0.1"}
+
+BOOT42
+root@moyeos:~# 
+[window-moyeos] BOOT OK
+RESULT moyeos_boot_full_image: PASS 
+[window-moyeos] $ curl -s -X POST -H 'Content-Type: application/json' -d '{"password":"testpass123","confirm":"testpass123"}' http://127.0.0.1:8090/api/v1/setup; echo; curl -s -c /tmp/c.txt -X POST -H 'Content-Type: application/json' -d '{"password":"testpass123"}' http://127.0.0.1:8090/api/v1/login; echo
+curl -s -X POST -H 'Content-Type: application/json' -d '{"password":"testpass123","confirm":"testpass123"}' http://127.0.0.1:8090/api/v1/setup; echo; curl -s -c /tmp/c.txt -X POST -H 'Content-Type: application/json' -d '{"password":"testpass123"}' http://127.0.0.1:8090/api/v1/login; echo; echo SETUP$((40+2))
+{"account_setup_done":true,"autologin_removed":true,"network":{"initialized":false,"interfaces_configured":false,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":false,"nftables_generated":false,"generated_files_verified":true,"reasons":["mode_unselected","interfaces_empty","wan_unassigned","lan_unassigned","dhcp_disabled","networkd_wan_not_generated","networkd_lan_not_generated","dnsmasq_not_generated","nftables_not_generated"],"mode":"","dns_service":"networkmanager","nat_configured":false,"forwarding_configured":false},"network_initialized":false,"setup_done":true,"system_password_set":true}
+
+{"logged_in":true}
+
+SETUP42
+root@moyeos:~# 
+[window-moyeos] SETUP OK
+RESULT setup_login: PASS 
+[window-moyeos] $ echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAiYnlwYXNzIiwgImJ5cGFzcyI6IHsiaW50ZXJmYWNlIjogImVuczMiLCAiYWRkcmVzcyI6ICIxOTIuMTY4LjMxLjIvMjQiLCAiZ2F0ZXdheSI6ICIxOTIuMTY4LjMxLjEiLCAiZG5zX21vZGUiOiAibW95ZW9zIn0sICJpbnRlcmZhY2VzIjogW10sICJkaGNwIjogeyJlbmFibGVkIjogZmFsc2UsICJsZWFzZV9zZWNvbmRzIjogODY0MDB9LCAiZG5zIjogeyJ1cHN0cmVhbXMiOiBbIjE5Mi4xNjguMzEuMSJdfSwgIm5hdF9lbmFibGVkIjogdHJ1ZSwgImZpcmV3YWxsX2VuYWJsZWQiOiB
+echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAiYnlwYXNzIiwgImJ5cGFzcyI6IHsiaW50ZXJmYWNlIjogImVuczMiLCAiYWRkcmVzcyI6ICIxOTIuMTY4LjMxLjIvMjQiLCAiZ2F0ZXdheSI6ICIxOTIuMTY4LjMxLjEiLCAiZG5zX21vZGUiOiAibW95ZW9zIn0sICJpbnRlcmZhY2VzIjogW10sICJkaGNwIjogeyJlbmFibGVkIjogZmFsc2UsICJsZWFzZV9zZWNvbmRzIjogODY0MDB9LCAiZG5zIjogeyJ1cHN0cmVhbXMiOiBbIjE5Mi4xNjguMzEuMSJdfSwgIm5hdF9lbmFibGVkIjogdHJ1ZSwgImZpcmV3YWxsX2VuYWJsZWQiOiB0cnVlLCAiaXB2NiI6IHsiZW5hYmxlZCI6IGZhbHNlLCAicmFfZW5hYmxlZCI6IGZhbHNlfSwgImZhaWxvdmVyIjogeyJlbmFibGVkIjogZmFsc2V9fQ== | base64 -d > /tmp/APPLY1.json; echo APPLY1PUT$((40+2))
+APPLY1PUT42
+root@moyeos:~# 
+[window-moyeos] APPLY1PUT OK
+[window-moyeos] $ curl -s -b /tmp/c.txt -m 870 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLY1.json http://127.0.0.1:8090/api/v1/network/apply; echo
+curl -s -b /tmp/c.txt -m 870 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLY1.json http://127.0.0.1:8090/api/v1/network/apply; echo; echo APPLY1$((40+2))
+[  676.014870] systemd-ssh-generator[1276]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[  714.952871] systemd-ssh-generator[1383]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[  739.245135] systemd-ssh-generator[1470]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+{"backup_path":"/var/lib/moyeos-netd/backups/netd-20261211-221229.json.bak","applied_to_network":true,"config_persisted":true,"persist_verified":true,"network_initialized":true,"network":{"initialized":true,"interfaces_configured":true,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":true,"nftables_generated":true,"generated_files_verified":true,"reasons":[],"mode":"bypass","management_ip":"192.168.31.2","gateway":"192.168.31.1","bypass_interface":"ens3","dns_mode":"moyeos","dns_service":"moyeos-dnsmasq","nat_configured":true,"forwarding_configured":true},"health":"ok","note":"bypass config applied and verified on disk: systemd-networkd + nftables NAT (DNS: moyeos-dnsmasq, DHCP stays on the main router); network_initialized=true"}
+
+APPLY142
+root@moyeos:~# 
+[window-moyeos] APPLY1 OK
+RESULT bypass_apply_initial: PASS 
+[window-client] $ pkill dhcpcd; sleep 1; ip route replace default via 192.168.31.2 dev ens3; ip route; curl -s -m 20 http://198.51.100.10:18081/window-baseline
+pkill dhcpcd; sleep 1; ip route replace default via 192.168.31.2 ddev ens3; ip route; curl -s -m 20 http://198.51.100.10:18081/window-baseline; echho CGW$((40+2))
+default via 192.168.31.2 dev ens3 
+default via 192.168.31.1 dev ens3 proto dhcp src 192.168.31.200 metric 1002 
+192.168.31.0/24 dev ens3 proto dhcp scope link src 192.168.31.200 metric 1002 
+MOYEOS-INET-OK src=192.168.31.2
+CGW42
+root@(none):/# 
+[window-client] CGW OK
+[window-client] $ date +%s; curl -s -m 150 -c /tmp/cc-192.168.31.2.txt -X POST -H 'Content-Type: application/json' -d '{"password":"testpass123"}' http://192.168.31.2:8090/api/v1/login; echo login_rc:$?; date +%s
+date +%s; curl -s -m 150 -c /tmp/cc-192.168.31.2.txt -X POST -H 'CContent-Type: application/json' -d '{"password":"testpass123"}' http://192.168.311.2:8090/api/v1/login; echo login_rc:$?; date +%s; echo CLOGIN$((40+2))
+1796998356
+{"logged_in":true}
+login_rc:0
+1796998396
+CLOGIN42
+root@(none):/# 
+[window-client] CLOGIN OK
+RESULT client_remote_login: PASS 
+[window-client] $ echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAiYnlwYXNzIiwgImJ5cGFzcyI6IHsiaW50ZXJmYWNlIjogImVuczMiLCAiYWRkcmVzcyI6ICIxOTIuMTY4LjMxLjMvMjQiLCAiZ2F0ZXdheSI6ICIxOTIuMTY4LjMxLjEiLCAiZG5zX21vZGUiOiAibW95ZW9zIn0sICJpbnRlcmZhY2VzIjogW10sICJkaGNwIjogeyJlbmFibGVkIjogZmFsc2UsICJsZWFzZV9zZWNvbmRzIjogODY0MDB9LCAiZG5zIjogeyJ1cHN0cmVhbXMiOiBbIjE5Mi4xNjguMzEuMSJdfSwgIm5hdF9lbmFibGVkIjogdHJ1ZSwgImZpcmV3YWxsX2VuYWJsZWQiOiB
+echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAiYnlwYXNzIiwgImJ5cGFzcyI6IHsiaaW50ZXJmYWNlIjogImVuczMiLCAiYWRkcmVzcyI6ICIxOTIuMTY4LjMxLjMvMjQiLCAiZ2F0ZXdheSI6IICIxOTIuMTY4LjMxLjEiLCAiZG5zX21vZGUiOiAibW95ZW9zIn0sICJpbnRlcmZhY2VzIjogW10sICJkaaGNwIjogeyJlbmFibGVkIjogZmFsc2UsICJsZWFzZV9zZWNvbmRzIjogODY0MDB9LCAiZG5zIjogeyJ1ccHN0cmVhbXMiOiBbIjE5Mi4xNjguMzEuMSJdfSwgIm5hdF9lbmFibGVkIjogdHJ1ZSwgImZpcmV3YWxsXX2VuYWJsZWQiOiB0cnVlLCAiaXB2NiI6IHsiZW5hYmxlZCI6IGZhbHNlLCAicmFfZW5hYmxlZCI6IGZhbbHNlfSwgImZhaWxvdmVyIjogeyJlbmFibGVkIjogZmFsc2V9fQ== | base64 -d > /tmp/plain.jsoon; echo PLAINPUT$((40+2))
+PLAINPUT42
+root@(none):/# 
+[window-client] PLAINPUT OK
+[window-client] $ curl -s -m 90 -w '\nhttp:%{http_code}\n' -b /tmp/cc-192.168.31.2.txt -X POST -H 'Content-Type: application/json' -d @/tmp/plain.json http://192.168.31.2:8090/api/v1/network/apply
+curl -s -m 90 -w '\nhttp:%{http_code}\n' -b /tmp/cc-192.168.31.2.ttxt -X POST -H 'Content-Type: application/json' -d @/tmp/plain.json http://192.1668.31.2:8090/api/v1/network/apply; echo CPLAIN$((40+2))
+{"error":{"code":"guarded_apply_required","message":"远程应用可能改变管理入口可达性的配置，必须先预检、二次确认并走 180 秒确认窗口（/api/v1/network/apply-guarded）"}}
+
+http:409
+CPLAIN42
+root@(none):/# 
+[window-client] CPLAIN OK
+RESULT remote_plain_apply_refused: PASS 
+[window-moyeos] $ echo CmltcG9ydCBqc29uLCBvcywgc3lzLCB0aW1lCm91dCA9IG9wZW4oc3lzLmFyZ3ZbMV0sICJhIiwgYnVmZmVyaW5nPTEpCnNlZW4gPSBzZXQoKQplbmQgPSB0aW1lLnRpbWUoKSArIDI0MDAKd2hpbGUgdGltZS50aW1lKCkgPCBlbmQ6CiAgICB0cnk6CiAgICAgICAgcCA9IGpzb24ubG9hZChvcGVuKCIvdmFyL2xpYi9tb3llb3MtbmV0ZC9wZW5kaW5nLWFwcGx5Lmpzb24iKSkKICAgICAgICBrZXkgPSAocFsiaWQiXSwgcFsicGhhc2UiXSwgcFsiZGVhZGxpbmVfdW5peF9tcyJdKQogICAgICAgIGlmIGtleSBub3QgaW4gc2V
+echo CmltcG9ydCBqc29uLCBvcywgc3lzLCB0aW1lCm91dCA9IG9wZW4oc3lzLmFyZ3ZbMV0sICJhIiwgYnVmZmVyaW5nPTEpCnNlZW4gPSBzZXQoKQplbmQgPSB0aW1lLnRpbWUoKSArIDI0MDAKd2hpbGUgdGltZS50aW1lKCkgPCBlbmQ6CiAgICB0cnk6CiAgICAgICAgcCA9IGpzb24ubG9hZChvcGVuKCIvdmFyL2xpYi9tb3llb3MtbmV0ZC9wZW5kaW5nLWFwcGx5Lmpzb24iKSkKICAgICAgICBrZXkgPSAocFsiaWQiXSwgcFsicGhhc2UiXSwgcFsiZGVhZGxpbmVfdW5peF9tcyJdKQogICAgICAgIGlmIGtleSBub3QgaW4gc2VlbjoKICAgICAgICAgICAgc2Vlbi5hZGQoa2V5KQogICAgICAgICAgICBvdXQud3JpdGUoZiJ0PXt0aW1lLnRpbWUoKTouMWZ9IHBoYXNlPXtwWydwaGFzZSddfSBpZD17cFsnaWQnXX0gIgogICAgICAgICAgICAgICAgICAgICAgZiJkZWFkbGluZV9tcz17cFsnZGVhZGxpbmVfdW5peF9tcyddfSAiCiAgICAgICAgICAgICAgICAgICAgICBmIndpbmRvd19zPXsocFsnZGVhZGxpbmVfdW5peF9tcyddLzEwMDAgLSB0aW1lLnRpbWUoKSk6LjFmfVxuIikKICAgIGV4Y2VwdCBGaWxlTm90Rm91bmRFcnJvcjoKICAgICAgICBpZiBzZWVuIGFuZCAiZ29uZSIgbm90IGluIHNlZW46CiAgICAgICAgICAgIHNlZW4uYWRkKCJnb25lIik7IG91dC53cml0ZShmInQ9e3RpbWUudGltZSgpOi4xZn0gcGVuZGluZ19maWxlX2dvbmVcbiIpCiAgICBleGNlcHQgRXhjZXB0aW9uIGFzIGU6CiAgICAgICAgcGFzcwogICAgdGltZS5zbGVlcCgxKQo= | base64 -d > /tmp/watch.py; echo watch1PUT$((40+2))
+watch1PUT42
+root@moyeos:~# 
+[window-moyeos] watch1PUT OK
+[window-moyeos] $ rm -f /tmp/watch1.log; nohup python3 /tmp/watch.py /tmp/watch1.log >/tmp/watch1.err 2>&1 & echo watcher-started
+rm -f /tmp/watch1.log; nohup python3 /tmp/watch.py /tmp/watch1.log >/tmp/watch1.err 2>&1 & echo watcher-started; echo watch1START$((40+2))
+[1] 1545
+watcher-started
+watch1START42
+root@moyeos:~# 
+[window-moyeos] watch1START OK
+[window-client] $ echo eyJjb25maWciOiB7InZlcnNpb24iOiAxLCAibW9kZSI6ICJieXBhc3MiLCAiYnlwYXNzIjogeyJpbnRlcmZhY2UiOiAiZW5zMyIsICJhZGRyZXNzIjogIjE5Mi4xNjguMzEuMy8yNCIsICJnYXRld2F5IjogIjE5Mi4xNjguMzEuMSIsICJkbnNfbW9kZSI6ICJtb3llb3MifSwgImludGVyZmFjZXMiOiBbXSwgImRoY3AiOiB7ImVuYWJsZWQiOiBmYWxzZSwgImxlYXNlX3NlY29uZHMiOiA4NjQwMH0sICJkbnMiOiB7InVwc3RyZWFtcyI6IFsiMTkyLjE2OC4zMS4xIl19LCAibmF0X2VuYWJsZWQiOiB0cnVlLCAiZmlyZXdhbGx
+echo eyJjb25maWciOiB7InZlcnNpb24iOiAxLCAibW9kZSI6ICJieXBhc3MiLCAiYYnlwYXNzIjogeyJpbnRlcmZhY2UiOiAiZW5zMyIsICJhZGRyZXNzIjogIjE5Mi4xNjguMzEuMy8yNCIsIICJnYXRld2F5IjogIjE5Mi4xNjguMzEuMSIsICJkbnNfbW9kZSI6ICJtb3llb3MifSwgImludGVyZmFjZZXMiOiBbXSwgImRoY3AiOiB7ImVuYWJsZWQiOiBmYWxzZSwgImxlYXNlX3NlY29uZHMiOiA4NjQwMH0sIICJkbnMiOiB7InVwc3RyZWFtcyI6IFsiMTkyLjE2OC4zMS4xIl19LCAibmF0X2VuYWJsZWQiOiB0cnVlLLCAiZmlyZXdhbGxfZW5hYmxlZCI6IHRydWUsICJpcHY2IjogeyJlbmFibGVkIjogZmFsc2UsICJyYV9lbbmFibGVkIjogZmFsc2V9LCAiZmFpbG92ZXIiOiB7ImVuYWJsZWQiOiBmYWxzZX19LCAic2Vjb25kX2NvbbmZpcm1hdGlvbiI6IHRydWV9 | base64 -d > /tmp/GUARD1.json; echo GUARD1PUT$((40+2)) bmZpcm1hdGlvbiI6IHRydWV9 | base64 -d > /tmp/GUARD1.json; echo GUARD1PUT$((40+2))
+GUARD1PUT42
+root@(none):/# 
+[window-client] GUARD1PUT OK
+[window-client] $ date +%s; time curl -s -m 60 -b /tmp/cc-192.168.31.2.txt -X POST -H 'Content-Type: application/json' -d @/tmp/GUARD1.json http://192.168.31.2:8090/api/v1/network/apply-guarded; echo; echo guarded_curl_rc:$?; date +%s
+date +%s; time curl -s -m 60 -b /tmp/cc-192.168.31.2.txt -X POST --H 'Content-Type: application/json' -d @/tmp/GUARD1.json http://192.168.31.2:80900/api/v1/network/apply-guarded; echo; echo guarded_curl_rc:$?; date +%s; echo GUAARD1$((40+2))
+1796998403
+
+real	1m0.693s
+user	0m0.400s
+sys	0m0.374s
+
+guarded_curl_rc:0
+1796998464
+GUARD142
+root@(none):/# 
+[window-client] GUARD1 OK
+guarded request done (response expected lost), host elapsed 62.1
+[window-moyeos] $ date +%s; ip -4 -br addr show ens3; python3 -c "import json;p=json.load(open('/var/lib/moyeos-netd/pending-apply.json'));print('PENDING',p['id'],p['phase'],'deadline_unix_ms:',p['deadline_unix_ms'])" 2>&1
+date +%s; ip -4 -br addr show ens3; python3 -c "import json;p=json.load(open('/var/lib/moyeos-netd/pending-apply.json'));print('PENDING',p['id'],p['phase'],'deadline_unix_ms:',p['deadline_unix_ms'])" 2>&1; echo PEND1_0$((40+2))
+1796998466
+ens3             UP             192.168.31.2/24 
+PENDING 3b0f7c21570eefd6 applying deadline_unix_ms: 1796998585990
+PEND1_042
+
+[window-moyeos] PEND1_0 OK
+[window-moyeos] $ date +%s; ip -4 -br addr show ens3; python3 -c "import json;p=json.load(open('/var/lib/moyeos-netd/pending-apply.json'));print('PENDING',p['id'],p['phase'],'deadline_unix_ms:',p['deadline_unix_ms'])" 2>&1
+date +%s; ip -4 -br addr show ens3; python3 -c "import json;p=json.load(open('/var/lib/moyeos-netd/pending-apply.json'));print('PENDING',p['id'],p['phase'],'deadline_unix_ms:',p['deadline_unix_ms'])" 2>&1; echo PEND1_1$((40+2))
+1796998481
+ens3             UP             192.168.31.3/24 
+PENDING 3b0f7c21570eefd6 applying deadline_unix_ms: 1796998585990
+PEND1_142
+
+[window-moyeos] PEND1_1 OK
+[window-moyeos] $ date +%s; ip -4 -br addr show ens3; python3 -c "import json;p=json.load(open('/var/lib/moyeos-netd/pending-apply.json'));print('PENDING',p['id'],p['phase'],'deadline_unix_ms:',p['deadline_unix_ms'])" 2>&1
+date +%s; ip -4 -br addr show ens3; python3 -c "import json;p=json.load(open('/var/lib/moyeos-netd/pending-apply.json'));print('PENDING',p['id'],p['phase'],'deadline_unix_ms:',p['deadline_unix_ms'])" 2>&1; echo PEND1_2$((40+2))
+1796998492
+ens3             UP             192.168.31.3/24 
+PENDING 3b0f7c21570eefd6 applying deadline_unix_ms: 1796998585990
+PEND1_242
+
+[window-moyeos] PEND1_2 OK
+[window-moyeos] $ date +%s; ip -4 -br addr show ens3; python3 -c "import json;p=json.load(open('/var/lib/moyeos-netd/pending-apply.json'));print('PENDING',p['id'],p['phase'],'deadline_unix_ms:',p['deadline_unix_ms'])" 2>&1
+date +%s; ip -4 -br addr show ens3; python3 -c "import json;p=json.load(open('/var/lib/moyeos-netd/pending-apply.json'));print('PENDING',p['id'],p['phase'],'deadline_unix_ms:',p['deadline_unix_ms'])" 2>&1; echo PEND1_3$((40+2))
+1796998503
+ens3             UP             192.168.31.3/24 
+PENDING 3b0f7c21570eefd6 applying deadline_unix_ms: 1796998585990
+PEND1_342
+root@moyeos:~# 
+[window-moyeos] PEND1_3 OK
+[window-moyeos] $ date +%s; ip -4 -br addr show ens3; python3 -c "import json;p=json.load(open('/var/lib/moyeos-netd/pending-apply.json'));print('PENDING',p['id'],p['phase'],'deadline_unix_ms:',p['deadline_unix_ms'])" 2>&1
+date +%s; ip -4 -br addr show ens3; python3 -c "import json;p=json.load(open('/var/lib/moyeos-netd/pending-apply.json'));print('PENDING',p['id'],p['phase'],'deadline_unix_ms:',p['deadline_unix_ms'])" 2>&1; echo PEND1_4$((40+2))
+1796998515
+ens3             UP             192.168.31.3/24 
+PENDING 3b0f7c21570eefd6 applying deadline_unix_ms: 1796998585990
+PEND1_442
+root@moyeos:~# 
+[window-moyeos] PEND1_4 OK
+[window-moyeos] $ date +%s; ip -4 -br addr show ens3; python3 -c "import json;p=json.load(open('/var/lib/moyeos-netd/pending-apply.json'));print('PENDING',p['id'],p['phase'],'deadline_unix_ms:',p['deadline_unix_ms'])" 2>&1
+date +%s; ip -4 -br addr show ens3; python3 -c "import json;p=json.load(open('/var/lib/moyeos-netd/pending-apply.json'));print('PENDING',p['id'],p['phase'],'deadline_unix_ms:',p['deadline_unix_ms'])" 2>&1; echo PEND1_5$((40+2))
+1796998525
+ens3             UP             192.168.31.3/24 
+PENDING 3b0f7c21570eefd6 awaiting_confirm deadline_unix_ms: 1796998707528
+PEND1_542
+root@moyeos:~# 
+[window-moyeos] PEND1_5 OK
+pending1 id=3b0f7c21570eefd6 deadline=1796998707 host_now=1796998531 remaining=176
+RESULT guarded_applied_new_ip_pending: PASS 
+[window-moyeos] $ date +%s; systemctl restart moyeos-panel moyeos-netd; date +%s; systemctl is-active moyeos-panel moyeos-netd; for i in $(seq 1 40); do curl -s -m 5 http://127.0.0.1:8090/api/v1/health | grep -q version && break; sleep 3; done; curl -s -m 10 http://127.0.0.1:8090/api/v1/health; echo; date +%s
+date +%s; systemctl restart moyeos-panel moyeos-netd; date +%s; systemctl is-active moyeos-panel moyeos-netd; for i in $(seq 1 40); do curl -s -m 5 http://127.0.0.1:8090/api/v1/health | grep -q version && break; sleep 3; done; curl -s -m 10 http://127.0.0.1:8090/api/v1/health; echo; date +%s; echo RESTARTPN$((40+2))
+1796998531
+1796998536
+active
+active
+{"account_setup_done":true,"name":"MoyeOS","network":{"initialized":true,"interfaces_configured":true,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":true,"nftables_generated":true,"generated_files_verified":true,"reasons":[],"mode":"bypass","management_ip":"192.168.31.3","gateway":"192.168.31.1","bypass_interface":"ens3","dns_mode":"moyeos","dns_service":"moyeos-dnsmasq","nat_configured":true,"forwarding_configured":true},"network_initialized":true,"setup_required":false,"status":"ok","time":"2026-12-11T22:16:15+08:00","version":"1.0.1"}
+
+1796998577
+RESTARTPN42
+root@moyeos:~# 
+[window-moyeos] RESTARTPN OK
+[window-moyeos] $ date +%s; ip -4 -br addr show ens3; python3 -c "import json;p=json.load(open('/var/lib/moyeos-netd/pending-apply.json'));print('PENDING',p['id'],p['phase'],'deadline_unix_ms:',p['deadline_unix_ms'])" 2>&1
+date +%s; ip -4 -br addr show ens3; python3 -c "import json;p=json.load(open('/var/lib/moyeos-netd/pending-apply.json'));print('PENDING',p['id'],p['phase'],'deadline_unix_ms:',p['deadline_unix_ms'])" 2>&1; echo PEND1B$((40+2))
+1796998579
+ens3             UP             192.168.31.3/24 
+PENDING 3b0f7c21570eefd6 awaiting_confirm deadline_unix_ms: 1796998707528
+PEND1B42
+root@moyeos:~# 
+[window-moyeos] PEND1B OK
+after panel+netd restart: id=3b0f7c21570eefd6 deadline=1796998707 (was 1796998707) host_now=1796998592
+RESULT pending_survives_panel_netd_restart: PASS same id, same deadline (not re-granted 180s)
+[window-client] $ curl -s -m 10 http://192.168.31.3:8090/api/v1/health; echo new_rc:$?; curl -s -m 6 http://192.168.31.2:8090/api/v1/health; echo old_rc:$?; date +%s
+curl -s -m 10 http://192.168.31.3:8090/api/v1/health; echo new_rc::$?; curl -s -m 6 http://192.168.31.2:8090/api/v1/health; echo old_rc:$?; date +%%s; echo CNEW$((40+2))
+{"account_setup_done":true,"name":"MoyeOS","network":{"initialized":false,"interfaces_configured":false,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":false,"dnsmasq_generated":false,"nftables_generated":false,"generated_files_verified":false,"reasons":["netd_unavailable"],"mode":"","dns_service":"","nat_configured":false,"forwarding_configured":false},"network_initialized":false,"network_state_error":"read from netd: read unix @-\u003e/run/moyeos/netd.sock: i/o timeout","setup_required":false,"status":"ok","time":"2026-12-11T22:16:40+08:00","version":"1.0.1"}
+new_rc:0
+old_rc:28
+1796998608
+CNEW42
+root@(none):/# 
+[window-client] CNEW OK
+RESULT new_ip_live_old_gone: PASS 
+waiting 98s to deadline, then polling for auto-restore
+[window-moyeos] $ date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE)
+date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE); echo POLLRB$((40+2))
+1796998692
+ens3             UP             192.168.31.3/24 
+PENDING-FILE-PRESENT
+POLLRB42
+
+[window-moyeos] POLLRB OK
+[window-moyeos] $ date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE)
+date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE); echo POLLRB$((40+2))
+1796998703
+ens3             UP             192.168.31.3/24 
+PENDING-FILE-PRESENT
+POLLRB42
+root@moyeos:~# 
+[window-moyeos] POLLRB OK
+[window-moyeos] $ date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE)
+date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE); echo POLLRB$((40+2))
+1796998713
+ens3             UP             192.168.31.3/24 
+PENDING-FILE-PRESENT
+POLLRB42
+root@moyeos:~# 
+[window-moyeos] POLLRB OK
+[window-moyeos] $ date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE)
+date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE); echo POLLRB$((40+2))
+1796998723
+ens3             UP             192.168.31.3/24 
+PENDING-FILE-PRESENT
+POLLRB42
+root@moyeos:~# 
+[window-moyeos] POLLRB OK
+[window-moyeos] $ date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE)
+date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE); echo POLLRB$((40+2))
+1796998732
+ens3             UP             192.168.31.3/24 
+PENDING-FILE-PRESENT
+POLLRB42
+root@moyeos:~# 
+[window-moyeos] POLLRB OK
+[window-moyeos] $ date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE)
+date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE); echo POLLRB$((40+2))
+1796998743
+ens3             UP             192.168.31.3/24 
+PENDING-FILE-PRESENT
+POLLRB42
+
+[window-moyeos] POLLRB OK
+[window-moyeos] $ date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE)
+date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE); echo POLLRB$((40+2))
+1796998754
+ens3             UP             192.168.31.3/24 
+PENDING-FILE-PRESENT
+POLLRB42
+root@moyeos:~# 
+[window-moyeos] POLLRB OK
+[window-moyeos] $ date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE)
+date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE); echo POLLRB$((40+2))
+1796998765
+ens3             UP             192.168.31.3/24 
+PENDING-FILE-PRESENT
+POLLRB42
+root@moyeos:~# 
+[window-moyeos] POLLRB OK
+[window-moyeos] $ date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE)
+date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE); echo POLLRB$((40+2))
+1796998775
+ens3             UP             192.168.31.3/24 
+PENDING-FILE-PRESENT
+POLLRB42
+root@moyeos:~# 
+[window-moyeos] POLLRB OK
+[window-moyeos] $ date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE)
+date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE); echo POLLRB$((40+2))
+1796998785
+ens3             UP             192.168.31.3/24 
+PENDING-FILE-PRESENT
+POLLRB42
+
+[window-moyeos] POLLRB OK
+[window-moyeos] $ date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE)
+date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE); echo POLLRB$((40+2))
+1796998796
+ens3             UP             192.168.31.3/24 
+PENDING-FILE-PRESENT
+POLLRB42
+root@moyeos:~# 
+[window-moyeos] POLLRB OK
+[window-moyeos] $ date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE)
+date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE); echo POLLRB$((40+2))
+1796998806
+ens3             UP             192.168.31.3/24 
+PENDING-FILE-PRESENT
+POLLRB42
+root@moyeos:~# 
+[window-moyeos] POLLRB OK
+[window-moyeos] $ date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE)
+date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE); echo POLLRB$((40+2))
+1796998816
+ens3             UP             192.168.31.3/24 
+PENDING-FILE-PRESENT
+POLLRB42
+root@moyeos:~# 
+[window-moyeos] POLLRB OK
+[window-moyeos] $ date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE)
+date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE); echo POLLRB$((40+2))
+1796998826
+PENDING-FILE-PRESENT
+POLLRB42
+root@moyeos:~# 
+[window-moyeos] POLLRB OK
+[window-moyeos] $ date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE)
+date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE); echo POLLRB$((40+2))
+1796998837
+ens3             UP             192.168.31.2/24 
+PENDING-FILE-PRESENT
+POLLRB42
+root@moyeos:~# 
+[window-moyeos] POLLRB OK
+[window-moyeos] $ date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE)
+date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE); echo POLLRB$((40+2))
+1796998848
+ens3             UP             192.168.31.2/24 
+PENDING-FILE-PRESENT
+POLLRB42
+root@moyeos:~# 
+[window-moyeos] POLLRB OK
+[window-moyeos] $ date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE)
+date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE); echo POLLRB$((40+2))
+1796998858
+ens3             UP             192.168.31.2/24 
+PENDING-FILE-PRESENT
+POLLRB42
+root@moyeos:~# 
+[window-moyeos] POLLRB OK
+[window-moyeos] $ date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE)
+date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE); echo POLLRB$((40+2))
+1796998868
+ens3             UP             192.168.31.2/24 
+PENDING-FILE-PRESENT
+POLLRB42
+root@moyeos:~# 
+[window-moyeos] POLLRB OK
+[window-moyeos] $ date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE)
+date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE); echo POLLRB$((40+2))
+1796998878
+ens3             UP             192.168.31.2/24 
+PENDING-FILE-PRESENT
+POLLRB42
+
+[window-moyeos] POLLRB OK
+[window-moyeos] $ date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE)
+date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE); echo POLLRB$((40+2))
+[ 1290.195491] systemd-ssh-generator[2514]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+1796998889
+ens3             UP             192.168.31.2/24 
+PENDING-FILE-PRESENT
+POLLRB42
+root@moyeos:~# 
+[window-moyeos] POLLRB OK
+[window-moyeos] $ date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE)
+date +%s; ip -4 -br addr show ens3; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE); echo POLLRB$((40+2))
+1796998900
+ens3             UP             192.168.31.2/24 
+PENDING-FILE-GONE
+POLLRB42
+root@moyeos:~# 
+[window-moyeos] POLLRB OK
+auto-restore observed at 1796998903, deadline 1796998707, delta=196s
+RESULT timeout_auto_restore_old_ip: PASS restored 196s after deadline (rollback apply duration under TCG)
+[window-moyeos] $ cat /tmp/watch1.log; date +%s
+cat /tmp/watch1.log; date +%s; echo WATCH1$((40+2))
+t=1796998410.4 phase=applying id=3b0f7c21570eefd6 deadline_ms=1796998585990 window_s=175.6
+t=1796998527.7 phase=awaiting_confirm id=3b0f7c21570eefd6 deadline_ms=1796998707528 window_s=179.8
+t=1796998903.3 pending_file_gone
+1796998904
+WATCH142
+root@moyeos:~# 
+[window-moyeos] WATCH1 OK
+RESULT window_is_real_180s: PASS guest 1s watcher: awaiting_confirm with window_s=179.8
+[window-moyeos] $ ip -br addr; ip route; cat /etc/moyeos/netd.json; systemctl is-active moyeos-netd moyeos-panel moyeos-dnsmasq; nft list table inet moyeos | head -6; cat /etc/resolv.conf; journalctl -u moyeos-netd --no-pager -n 30
+ip -br addr; ip route; cat /etc/moyeos/netd.json; systemctl is-active moyeos-netd moyeos-panel moyeos-dnsmasq; nft list table inet moyeos | head -6; cat /etc/resolv.conf; journalctl -u moyeos-netd --no-pager -n 30; echo MRB$((40+2))
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens3             UP             192.168.31.2/24 fe80::5054:ff:fe00:3102/64 fe80::4e9:4f39:1733:ee8c/64 
+docker0          DOWN           172.17.0.1/16 
+default via 192.168.31.1 dev ens3 proto static 
+172.17.0.0/16 dev docker0 proto kernel scope link src 172.17.0.1 linkdown 
+192.168.31.0/24 dev ens3 proto kernel scope link src 192.168.31.2 
+{
+  "version": 1,
+  "mode": "bypass",
+  "bypass": {
+    "interface": "ens3",
+    "address": "192.168.31.2/24",
+    "gateway": "192.168.31.1",
+    "dns_mode": "moyeos"
+  },
+  "interfaces": [],
+  "dhcp": {
+    "enabled": false,
+    "lease_seconds": 86400
+  },
+  "dns": {
+    "upstreams": [
+      "192.168.31.1"
+    ]
+  },
+  "nat_enabled": true,
+  "firewall_enabled": true,
+  "ipv6": {
+    "enabled": false,
+    "ra_enabled": false
+  },
+  "failover": {
+    "enabled": false
+  }
+}
+active
+active
+active
+table inet moyeos {
+	chain input {
+		type filter hook input priority filter; policy drop;
+		iifname "lo" accept
+		ct state established,related accept
+		iifname "ens3" ip saddr 192.168.31.0/24 icmp type echo-request accept
+# Generated by moyeos-netd.
+nameserver 127.0.0.1
+nameserver 192.168.31.2
+12月 11 22:04:15 moyeos systemd[1]: Started moyeos-netd.service - MoyeOS network core daemon (netd).
+12月 11 22:04:30 moyeos (eos-netd)[555]: [0;1;38:5:185m[0;1;38:5:185mmoyeos-netd.service: ConfigurationDirectory 'moyeos' already exists but the mode is different. (File system: 770 ConfigurationDirectoryMode: 750)
+12月 11 22:05:10 moyeos moyeos-netd[555]: 2026/12/11 22:05:06 moyeos-netd 1.0.1 listening on /run/moyeos/netd.sock
+12月 11 22:09:49 moyeos chpasswd[1028]: pam_unix(chpasswd:chauthtok): password changed for moye
+12月 11 22:09:49 moyeos chpasswd[1028]: [0;1;38:5:185m[0;1;38:5:185mgkr-pam: couldn't update the login keyring password: no old password was entered
+12月 11 22:09:52 moyeos usermod[1050]: add 'moye' to shadow group 'docker'
+12月 11 22:09:56 moyeos usermod[1059]: add 'moye' to shadow group 'moyeos'
+12月 11 22:15:33 moyeos systemd[1]: Stopping moyeos-netd.service - MoyeOS network core daemon (netd)...
+12月 11 22:15:34 moyeos systemd[1]: moyeos-netd.service: Deactivated successfully.
+12月 11 22:15:34 moyeos systemd[1]: Stopped moyeos-netd.service - MoyeOS network core daemon (netd).
+12月 11 22:15:34 moyeos systemd[1]: moyeos-netd.service: Consumed 44.827s CPU time, 25.6M memory peak.
+12月 11 22:15:35 moyeos systemd[1]: Started moyeos-netd.service - MoyeOS network core daemon (netd).
+12月 11 22:15:42 moyeos moyeos-netd[1849]: 2026/12/11 22:15:42 moyeos-netd 1.0.1 listening on /run/moyeos/netd.sock
+12月 11 22:15:44 moyeos moyeos-netd[1849]: 2026/12/11 22:15:44 netd restart: confirm window for apply 3b0f7c21570eefd6 resumes with 162s left
+12月 11 22:18:27 moyeos moyeos-netd[1849]: 2026/12/11 22:18:27 confirm window expired for apply 3b0f7c21570eefd6; restoring previous network config
+12月 11 22:20:03 moyeos moyeos-netd[1849]: 2026/12/11 22:20:02 boot recovery: network config re-applied
+12月 11 22:21:41 moyeos moyeos-netd[1849]: 2026/12/11 22:21:41 previous network config restored (management IP "192.168.31.2")
+MRB42
+
+[window-moyeos] MRB OK
+RESULT restored_config_and_services: PASS 
+[window-client] $ date +%s; curl -s -m 150 -c /tmp/cc-192.168.31.2.txt -X POST -H 'Content-Type: application/json' -d '{"password":"testpass123"}' http://192.168.31.2:8090/api/v1/login; echo login_rc:$?; date +%s
+date +%s; curl -s -m 150 -c /tmp/cc-192.168.31.2.txt -X POST -H 'CContent-Type: application/json' -d '{"password":"testpass123"}' http://192.168.311.2:8090/api/v1/login; echo login_rc:$?; date +%s; echo CLOGIN2$((40+2))
+1796998909
+{"logged_in":true}
+login_rc:0
+1796998934
+CLOGIN242
+root@(none):/# 
+[window-client] CLOGIN2 OK
+[window-client] $ curl -s -m 15 http://192.168.31.2:8090/api/v1/health; echo; curl -s -m 20 -b /tmp/cc-192.168.31.2.txt http://192.168.31.2:8090/api/v1/network/status; echo; curl -s -m 20 http://198.51.100.10:18081/after-timeout-restore; busybox nslookup moyeos.test 192.168.31.2
+curl -s -m 15 http://192.168.31.2:8090/api/v1/health; echo; curl --s -m 20 -b /tmp/cc-192.168.31.2.txt http://192.168.31.2:8090/api/v1/network/stattus; echo; curl -s -m 20 http://198.51.100.10:18081/after-timeout-restore; busyboox nslookup moyeos.test 192.168.31.2; echo CRB$((40+2))
+{"account_setup_done":true,"name":"MoyeOS","network":{"initialized":true,"interfaces_configured":true,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":true,"nftables_generated":true,"generated_files_verified":true,"reasons":[],"mode":"bypass","management_ip":"192.168.31.2","gateway":"192.168.31.1","bypass_interface":"ens3","dns_mode":"moyeos","dns_service":"moyeos-dnsmasq","nat_configured":true,"forwarding_configured":true},"network_initialized":true,"setup_required":false,"status":"ok","time":"2026-12-11T22:22:17+08:00","version":"1.0.1"}
+
+{"version":"1.0.1","setup_done":true,"account_setup_done":true,"network_initialized":true,"network":{"initialized":true,"interfaces_configured":true,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":true,"nftables_generated":true,"generated_files_verified":true,"reasons":[],"mode":"bypass","management_ip":"192.168.31.2","gateway":"192.168.31.1","bypass_interface":"ens3","dns_mode":"moyeos","dns_service":"moyeos-dnsmasq","nat_configured":true,"forwarding_configured":true},"config_version":1,"uptime_seconds":397}
+
+MOYEOS-INET-OK src=192.168.31.2
+Server:		192.168.31.2
+Address:	192.168.31.2:53
+
+Name:	moyeos.test
+Address: 198.51.100.10
+
+Name:	moyeos.test
+Address: 2001:db8::10
+
+CRB42
+root@(none):/# 
+[window-client] CRB OK
+RESULT management_and_forwarding_at_old_ip: PASS 
+[window-moyeos] $ echo CmltcG9ydCBqc29uLCBvcywgc3lzLCB0aW1lCm91dCA9IG9wZW4oc3lzLmFyZ3ZbMV0sICJhIiwgYnVmZmVyaW5nPTEpCnNlZW4gPSBzZXQoKQplbmQgPSB0aW1lLnRpbWUoKSArIDI0MDAKd2hpbGUgdGltZS50aW1lKCkgPCBlbmQ6CiAgICB0cnk6CiAgICAgICAgcCA9IGpzb24ubG9hZChvcGVuKCIvdmFyL2xpYi9tb3llb3MtbmV0ZC9wZW5kaW5nLWFwcGx5Lmpzb24iKSkKICAgICAgICBrZXkgPSAocFsiaWQiXSwgcFsicGhhc2UiXSwgcFsiZGVhZGxpbmVfdW5peF9tcyJdKQogICAgICAgIGlmIGtleSBub3QgaW4gc2V
+echo CmltcG9ydCBqc29uLCBvcywgc3lzLCB0aW1lCm91dCA9IG9wZW4oc3lzLmFyZ3ZbMV0sICJhIiwgYnVmZmVyaW5nPTEpCnNlZW4gPSBzZXQoKQplbmQgPSB0aW1lLnRpbWUoKSArIDI0MDAKd2hpbGUgdGltZS50aW1lKCkgPCBlbmQ6CiAgICB0cnk6CiAgICAgICAgcCA9IGpzb24ubG9hZChvcGVuKCIvdmFyL2xpYi9tb3llb3MtbmV0ZC9wZW5kaW5nLWFwcGx5Lmpzb24iKSkKICAgICAgICBrZXkgPSAocFsiaWQiXSwgcFsicGhhc2UiXSwgcFsiZGVhZGxpbmVfdW5peF9tcyJdKQogICAgICAgIGlmIGtleSBub3QgaW4gc2VlbjoKICAgICAgICAgICAgc2Vlbi5hZGQoa2V5KQogICAgICAgICAgICBvdXQud3JpdGUoZiJ0PXt0aW1lLnRpbWUoKTouMWZ9IHBoYXNlPXtwWydwaGFzZSddfSBpZD17cFsnaWQnXX0gIgogICAgICAgICAgICAgICAgICAgICAgZiJkZWFkbGluZV9tcz17cFsnZGVhZGxpbmVfdW5peF9tcyddfSAiCiAgICAgICAgICAgICAgICAgICAgICBmIndpbmRvd19zPXsocFsnZGVhZGxpbmVfdW5peF9tcyddLzEwMDAgLSB0aW1lLnRpbWUoKSk6LjFmfVxuIikKICAgIGV4Y2VwdCBGaWxlTm90Rm91bmRFcnJvcjoKICAgICAgICBpZiBzZWVuIGFuZCAiZ29uZSIgbm90IGluIHNlZW46CiAgICAgICAgICAgIHNlZW4uYWRkKCJnb25lIik7IG91dC53cml0ZShmInQ9e3RpbWUudGltZSgpOi4xZn0gcGVuZGluZ19maWxlX2dvbmVcbiIpCiAgICBleGNlcHQgRXhjZXB0aW9uIGFzIGU6CiAgICAgICAgcGFzcwogICAgdGltZS5zbGVlcCgxKQo= | base64 -d > /tmp/watch.py; echo watch2PUT$((40+2))
+watch2PUT42
+
+[window-moyeos] watch2PUT OK
+[window-moyeos] $ rm -f /tmp/watch2.log; nohup python3 /tmp/watch.py /tmp/watch2.log >/tmp/watch2.err 2>&1 & echo watcher-started
+root@moyeos:~# rm -f /tmp/watch2.log; nohup python3 /tmp/watch.py /tmp/watch2.log >/tmp/watch2.err 2>&1 & echo watcher-started; echo watch2START$((40+2))
+[2] 2596
+watcher-started
+watch2START42
+
+[window-moyeos] watch2START OK
+[window-client] $ echo eyJjb25maWciOiB7InZlcnNpb24iOiAxLCAibW9kZSI6ICJieXBhc3MiLCAiYnlwYXNzIjogeyJpbnRlcmZhY2UiOiAiZW5zMyIsICJhZGRyZXNzIjogIjE5Mi4xNjguMzEuMy8yNCIsICJnYXRld2F5IjogIjE5Mi4xNjguMzEuMSIsICJkbnNfbW9kZSI6ICJtb3llb3MifSwgImludGVyZmFjZXMiOiBbXSwgImRoY3AiOiB7ImVuYWJsZWQiOiBmYWxzZSwgImxlYXNlX3NlY29uZHMiOiA4NjQwMH0sICJkbnMiOiB7InVwc3RyZWFtcyI6IFsiMTkyLjE2OC4zMS4xIl19LCAibmF0X2VuYWJsZWQiOiB0cnVlLCAiZmlyZXdhbGx
+echo eyJjb25maWciOiB7InZlcnNpb24iOiAxLCAibW9kZSI6ICJieXBhc3MiLCAiYYnlwYXNzIjogeyJpbnRlcmZhY2UiOiAiZW5zMyIsICJhZGRyZXNzIjogIjE5Mi4xNjguMzEuMy8yNCIsIICJnYXRld2F5IjogIjE5Mi4xNjguMzEuMSIsICJkbnNfbW9kZSI6ICJtb3llb3MifSwgImludGVyZmFjZZXMiOiBbXSwgImRoY3AiOiB7ImVuYWJsZWQiOiBmYWxzZSwgImxlYXNlX3NlY29uZHMiOiA4NjQwMH0sIICJkbnMiOiB7InVwc3RyZWFtcyI6IFsiMTkyLjE2OC4zMS4xIl19LCAibmF0X2VuYWJsZWQiOiB0cnVlLLCAiZmlyZXdhbGxfZW5hYmxlZCI6IHRydWUsICJpcHY2IjogeyJlbmFibGVkIjogZmFsc2UsICJyYV9lbbmFibGVkIjogZmFsc2V9LCAiZmFpbG92ZXIiOiB7ImVuYWJsZWQiOiBmYWxzZX19LCAic2Vjb25kX2NvbbmZpcm1hdGlvbiI6IHRydWV9 | base64 -d > /tmp/GUARD2.json; echo GUARD2PUT$((40+2)) bmZpcm1hdGlvbiI6IHRydWV9 | base64 -d > /tmp/GUARD2.json; echo GUARD2PUT$((40+2))
+GUARD2PUT42
+root@(none):/# 
+[window-client] GUARD2PUT OK
+[window-client] $ date +%s; time curl -s -m 60 -b /tmp/cc-192.168.31.2.txt -X POST -H 'Content-Type: application/json' -d @/tmp/GUARD2.json http://192.168.31.2:8090/api/v1/network/apply-guarded; echo; echo guarded_curl_rc:$?; date +%s
+date +%s; time curl -s -m 60 -b /tmp/cc-192.168.31.2.txt -X POST --H 'Content-Type: application/json' -d @/tmp/GUARD2.json http://192.168.31.2:80900/api/v1/network/apply-guarded; echo; echo guarded_curl_rc:$?; date +%s; echo GUAARD2$((40+2))
+1796998943
+
+real	1m0.572s
+user	0m0.468s
+sys	0m0.197s
+
+guarded_curl_rc:0
+1796999004
+GUARD242
+root@(none):/# 
+[window-client] GUARD2 OK
+[window-moyeos] $ date +%s; ip -4 -br addr show ens3; python3 -c "import json;p=json.load(open('/var/lib/moyeos-netd/pending-apply.json'));print('PENDING',p['id'],p['phase'],'deadline_unix_ms:',p['deadline_unix_ms'])" 2>&1
+date +%s; ip -4 -br addr show ens3; python3 -c "import json;p=json.load(open('/var/lib/moyeos-netd/pending-apply.json'));print('PENDING',p['id'],p['phase'],'deadline_unix_ms:',p['deadline_unix_ms'])" 2>&1; echo PEND2_0$((40+2))
+1796999005
+[ 1421.544513] systemd-ssh-generator[2803]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+PENDING 3195c303632b7152 applying deadline_unix_ms: 1796999126588
+PEND2_042
+root@moyeos:~# 
+[window-moyeos] PEND2_0 OK
+[window-moyeos] $ date +%s; ip -4 -br addr show ens3; python3 -c "import json;p=json.load(open('/var/lib/moyeos-netd/pending-apply.json'));print('PENDING',p['id'],p['phase'],'deadline_unix_ms:',p['deadline_unix_ms'])" 2>&1
+date +%s; ip -4 -br addr show ens3; python3 -c "import json;p=json.load(open('/var/lib/moyeos-netd/pending-apply.json'));print('PENDING',p['id'],p['phase'],'deadline_unix_ms:',p['deadline_unix_ms'])" 2>&1; echo PEND2_1$((40+2))
+1796999027
+ens3             UP             192.168.31.3/24 
+PENDING 3195c303632b7152 applying deadline_unix_ms: 1796999126588
+PEND2_142
+
+[window-moyeos] PEND2_1 OK
+[window-moyeos] $ date +%s; ip -4 -br addr show ens3; python3 -c "import json;p=json.load(open('/var/lib/moyeos-netd/pending-apply.json'));print('PENDING',p['id'],p['phase'],'deadline_unix_ms:',p['deadline_unix_ms'])" 2>&1
+date +%s; ip -4 -br addr show ens3; python3 -c "import json;p=json.load(open('/var/lib/moyeos-netd/pending-apply.json'));print('PENDING',p['id'],p['phase'],'deadline_unix_ms:',p['deadline_unix_ms'])" 2>&1; echo PEND2_2$((40+2))
+1796999044
+ens3             UP             192.168.31.3/24 
+PENDING 3195c303632b7152 applying deadline_unix_ms: 1796999126588
+PEND2_242
+
+[window-moyeos] PEND2_2 OK
+[window-moyeos] $ date +%s; ip -4 -br addr show ens3; python3 -c "import json;p=json.load(open('/var/lib/moyeos-netd/pending-apply.json'));print('PENDING',p['id'],p['phase'],'deadline_unix_ms:',p['deadline_unix_ms'])" 2>&1
+date +%s; ip -4 -br addr show ens3; python3 -c "import json;p=json.load(open('/var/lib/moyeos-netd/pending-apply.json'));print('PENDING',p['id'],p['phase'],'deadline_unix_ms:',p['deadline_unix_ms'])" 2>&1; echo PEND2_3$((40+2))
+1796999059
+ens3             UP             192.168.31.3/24 
+PENDING 3195c303632b7152 awaiting_confirm deadline_unix_ms: 1796999236623
+PEND2_342
+root@moyeos:~# 
+[window-moyeos] PEND2_3 OK
+pending2 id=3195c303632b7152 deadline=1796999236 host_now=1796999063 remaining=173
+RESULT guarded2_applied_pending: PASS 
+[window-client] $ date +%s; curl -s -m 140 -c /tmp/cc-192.168.31.3.txt -X POST -H 'Content-Type: application/json' -d '{"password":"testpass123"}' http://192.168.31.3:8090/api/v1/login; echo; date +%s; curl -s -m 30 -b /tmp/cc-192.168.31.3.txt http://192.168.31.3:8090/api/v1/network/status > /tmp/st.json; cat /tmp/st.json; echo; python3 -c "import json;d=json.load(open('/tmp/st.json'));p=d.get('pending_apply') or (
+date +%s; curl -s -m 140 -c /tmp/cc-192.168.31.3.txt -X POST -H 'CContent-Type: application/json' -d '{"password":"testpass123"}' http://192.168.311.3:8090/api/v1/login; echo; date +%s; curl -s -m 30 -b /tmp/cc-192.168.31.3.txt  http://192.168.31.3:8090/api/v1/network/status > /tmp/st.json; cat /tmp/st.json;; echo; python3 -c "import json;d=json.load(open('/tmp/st.json'));p=d.get('pendinng_apply') or (d.get('network') or {}).get('pending_apply') or {};print('PENDING__ID='+str(p.get('id')));print('REMAINING='+str(p.get('seconds_remaining')));open(('/tmp/pid.txt','w').write(str(p.get('id') or ''))"; date +%s; curl -s -m 90 -w ''\nhttp:%{http_code}\n' -b /tmp/cc-192.168.31.3.txt -X POST -H 'Content-Type: appplication/json' -d "{\"id\":\"$(cat /tmp/pid.txt)\"}" http://192.168.31.3:8090/appi/v1/network/pending/confirm; date +%s; echo CCONFIRM$((40+2))
+1796999063
+{"logged_in":true}
+
+1796999081
+{"version":"1.0.1","setup_done":true,"account_setup_done":true,"network_initialized":true,"network":{"initialized":true,"interfaces_configured":true,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":true,"nftables_generated":true,"generated_files_verified":true,"reasons":[],"mode":"bypass","management_ip":"192.168.31.3","gateway":"192.168.31.1","bypass_interface":"ens3","dns_mode":"moyeos","dns_service":"moyeos-dnsmasq","nat_configured":true,"forwarding_configured":true},"config_version":1,"uptime_seconds":540,"pending_apply":{"id":"3195c303632b7152","phase":"awaiting_confirm","deadline_unix":1796999236,"seconds_remaining":153,"old_mode":"bypass","new_mode":"bypass","old_management_ip":"192.168.31.2","new_management_ip":"192.168.31.3"}}
+
+PENDING_ID=3195c303632b7152
+REMAINING=153
+1796999087
+{"applied_to_network":false,"config_persisted":false,"persist_verified":false,"network_initialized":false,"network":{"initialized":false,"interfaces_configured":false,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":false,"dnsmasq_generated":false,"nftables_generated":false,"generated_files_verified":false,"reasons":null,"mode":"","dns_service":"","nat_configured":false,"forwarding_configured":false},"note":""}
+
+http:200
+1796999090
+CCONFIRM42
+root@(none):/# 
+[window-client] CCONFIRM OK
+RESULT pending_visible_via_new_address: PASS client saw 3195c303632b7152, netd has 3195c303632b7152
+RESULT confirm_via_new_address: PASS kd_lan_generated":false,"nm_unmanaged_generated":false,"dnsmasq_generated":false,"nftables_generated":false,"generated_files_verified":false,"reasons":null,"mode":"","dns_service":"","nat_configured":false,"forwarding_configured":false},"note":""}
+
+http:200
+1796999090
+CCONFIRM42
+root@(none):/# 
+[window-moyeos] $ date +%s; ip -4 -br addr show ens3; python3 -c "import json;p=json.load(open('/var/lib/moyeos-netd/pending-apply.json'));print('PENDING',p['id'],p['phase'],'deadline_unix_ms:',p['deadline_unix_ms'])" 2>&1
+date +%s; ip -4 -br addr show ens3; python3 -c "import json;p=json.load(open('/var/lib/moyeos-netd/pending-apply.json'));print('PENDING',p['id'],p['phase'],'deadline_unix_ms:',p['deadline_unix_ms'])" 2>&1; echo PEND2B$((40+2))
+1796999092
+ens3             UP             192.168.31.3/24 
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import json;p=json.load(open('/var/lib/moyeos-netd/pending-apply.json'));print('PENDING',p['id'],p['phase'],'deadline_unix_ms:',p['deadline_unix_ms'])
+                            ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/var/lib/moyeos-netd/pending-apply.json'
+PEND2B42
+root@moyeos:~# 
+[window-moyeos] PEND2B OK
+RESULT pending_cleared_after_confirm: PASS 
+holding 159s past deadline 1796999236 to prove no rollback
+[window-moyeos] $ date +%s; ip -br addr; ip route; cat /etc/moyeos/netd.json; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE); journalctl -u moyeos-netd --no-pager -n 20
+date +%s; ip -br addr; ip route; cat /etc/moyeos/netd.json; echo PENDING-FILE-$(test -f /var/lib/moyeos-netd/pending-apply.json && echo PRESENT || echo GONE); journalctl -u moyeos-netd --no-pager -n 20; echo MHOLD$((40+2))
+1796999260
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens3             UP             192.168.31.3/24 fe80::5054:ff:fe00:3102/64 fe80::4e9:4f39:1733:ee8c/64 
+docker0          DOWN           172.17.0.1/16 
+default via 192.168.31.1 dev ens3 proto static 
+172.17.0.0/16 dev docker0 proto kernel scope link src 172.17.0.1 linkdown 
+192.168.31.0/24 dev ens3 proto kernel scope link src 192.168.31.3 
+{
+  "version": 1,
+  "mode": "bypass",
+  "bypass": {
+    "interface": "ens3",
+    "address": "192.168.31.3/24",
+    "gateway": "192.168.31.1",
+    "dns_mode": "moyeos"
+  },
+  "interfaces": [],
+  "dhcp": {
+    "enabled": false,
+    "lease_seconds": 86400
+  },
+  "dns": {
+    "upstreams": [
+      "192.168.31.1"
+    ]
+  },
+  "nat_enabled": true,
+  "firewall_enabled": true,
+  "ipv6": {
+    "enabled": false,
+    "ra_enabled": false
+  },
+  "failover": {
+    "enabled": false
+  }
+}
+PENDING-FILE-GONE
+12月 11 22:04:15 moyeos systemd[1]: Started moyeos-netd.service - MoyeOS network core daemon (netd).
+12月 11 22:04:30 moyeos (eos-netd)[555]: [0;1;38:5:185m[0;1;38:5:185mmoyeos-netd.service: ConfigurationDirectory 'moyeos' already exists but the mode is different. (File system: 770 ConfigurationDirectoryMode: 750)
+12月 11 22:05:10 moyeos moyeos-netd[555]: 2026/12/11 22:05:06 moyeos-netd 1.0.1 listening on /run/moyeos/netd.sock
+12月 11 22:09:49 moyeos chpasswd[1028]: pam_unix(chpasswd:chauthtok): password changed for moye
+12月 11 22:09:49 moyeos chpasswd[1028]: [0;1;38:5:185m[0;1;38:5:185mgkr-pam: couldn't update the login keyring password: no old password was entered
+12月 11 22:09:52 moyeos usermod[1050]: add 'moye' to shadow group 'docker'
+12月 11 22:09:56 moyeos usermod[1059]: add 'moye' to shadow group 'moyeos'
+12月 11 22:15:33 moyeos systemd[1]: Stopping moyeos-netd.service - MoyeOS network core daemon (netd)...
+12月 11 22:15:34 moyeos systemd[1]: moyeos-netd.service: Deactivated successfully.
+12月 11 22:15:34 moyeos systemd[1]: Stopped moyeos-netd.service - MoyeOS network core daemon (netd).
+12月 11 22:15:34 moyeos systemd[1]: moyeos-netd.service: Consumed 44.827s CPU time, 25.6M memory peak.
+12月 11 22:15:35 moyeos systemd[1]: Started moyeos-netd.service - MoyeOS network core daemon (netd).
+12月 11 22:15:42 moyeos moyeos-netd[1849]: 2026/12/11 22:15:42 moyeos-netd 1.0.1 listening on /run/moyeos/netd.sock
+12月 11 22:15:44 moyeos moyeos-netd[1849]: 2026/12/11 22:15:44 netd restart: confirm window for apply 3b0f7c21570eefd6 resumes with 162s left
+12月 11 22:18:27 moyeos moyeos-netd[1849]: 2026/12/11 22:18:27 confirm window expired for apply 3b0f7c21570eefd6; restoring previous network config
+12月 11 22:20:03 moyeos moyeos-netd[1849]: 2026/12/11 22:20:02 boot recovery: network config re-applied
+12月 11 22:21:41 moyeos moyeos-netd[1849]: 2026/12/11 22:21:41 previous network config restored (management IP "192.168.31.2")
+MHOLD42
+root@moyeos:~# 
+[window-moyeos] MHOLD OK
+RESULT confirmed_config_held_past_deadline: PASS 
+[window-client] $ ip route replace default via 192.168.31.3 dev ens3; curl -s -m 15 http://192.168.31.3:8090/api/v1/health; echo; curl -s -m 20 http://198.51.100.10:18081/after-confirm; busybox nslookup moyeos.test 192.168.31.3
+ip route replace default via 192.168.31.3 dev ens3; curl -s -m 15  http://192.168.31.3:8090/api/v1/health; echo; curl -s -m 20 http://198.51.100.100:18081/after-confirm; busybox nslookup moyeos.test 192.168.31.3; echo CHOLD$((400+2))
+{"account_setup_done":true,"name":"MoyeOS","network":{"initialized":true,"interfaces_configured":true,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":true,"nftables_generated":true,"generated_files_verified":true,"reasons":[],"mode":"bypass","management_ip":"192.168.31.3","gateway":"192.168.31.1","bypass_interface":"ens3","dns_mode":"moyeos","dns_service":"moyeos-dnsmasq","nat_configured":true,"forwarding_configured":true},"network_initialized":true,"setup_required":false,"status":"ok","time":"2026-12-11T22:27:43+08:00","version":"1.0.1"}
+
+MOYEOS-INET-OK src=192.168.31.3
+Server:		192.168.31.3
+Address:	192.168.31.3:53
+
+Name:	moyeos.test
+Address: 198.51.100.10
+
+Name:	moyeos.test
+Address: 2001:db8::10
+
+CHOLD42
+root@(none):/# 
+[window-client] CHOLD OK
+RESULT forwarding_and_mgmt_at_new_ip: PASS 
+[window-upstream] $ cat /tmp/http.log
+cat /tmp/http.log; echo UFIN$((40+2))
+REQ src=198.51.100.10 path=/
+REQ src=192.168.31.2 path=/window-baseline
+REQ src=192.168.31.2 path=/after-timeout-restore
+REQ src=192.168.31.3 path=/after-confirm
+UFIN42
+root@(none):/# 
+[window-upstream] UFIN OK
+SUMMARY {"upstream_ready": "PASS", "client_dhcp_from_main": "PASS", "moyeos_boot_full_image": "PASS", "setup_login": "PASS", "bypass_apply_initial": "PASS", "client_remote_login": "PASS", "remote_plain_apply_refused": "PASS", "guarded_applied_new_ip_pending": "PASS", "pending_survives_panel_netd_restart": "PASS", "new_ip_live_old_gone": "PASS", "timeout_auto_restore_old_ip": "PASS", "window_is_real_180s": "PASS", "restored_config_and_services": "PASS", "management_and_forwarding_at_old_ip": "PASS", "guarded2_applied_pending": "PASS", "pending_visible_via_new_address": "PASS", "confirm_via_new_address": "PASS", "pending_cleared_after_confirm": "PASS", "confirmed_config_held_past_deadline": "PASS", "forwarding_and_mgmt_at_new_ip": "PASS"}
+counts PASS 20 FAIL 0 elapsed_s 1834
+PARTB_WINDOW_DONE VMs stopped

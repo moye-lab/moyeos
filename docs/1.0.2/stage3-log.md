@@ -136,3 +136,177 @@ masked 下未碰（Part B）。
   即可，约 2 分钟；内存按 72h 是否在跑调 mem=，核心版 896M 也
   能开机但慢）。端口 14770/18765，串口 sock 在 vm-tmp/stage3/。
 - 无合并/推送/发布；桌面未动。
+
+---
+
+## Part B：真 Docker 五项 + 180 秒真值 + 模式往返 + UI 截图（2026-12-11）
+
+**结论：Docker/往返 48/48、180 秒真值 20/20、UI 向导 11/11，
+QEMU TCG 虚拟机实测（非真机）。途中抓到并修掉 7 个真 bug（见下），
+每个都有发现轮原始日志 + 修复后干净轮。**
+
+### 镜像与拓扑
+
+- 全量测试镜像（不用 --core-only，Docker/lightdm/containerd/xrdp
+  全启用）：1.0.1 正式 qcow2（SHA256 6cb7d195…，构建前后校验）
+  + guest 自注入 1.0.2 panel/netd + 串口 root 自动登录（测试专用）。
+  按修复进度共建 5 版：Docker/窗口干净轮跑 fixes2
+  （84292fae…），UI 干净轮跑 fixes5（bc5185ef…，含其后三个
+  UI/回滚修复；Docker/窗口未在 fixes5 重跑——其后改动只碰
+  前端 refresh/CSS、回滚重启顺序与失败日志，回滚顺序由 UI
+  真机回滚 + 单测覆盖，如实标注）。
+- 拓扑同 Part A（L2 hub、上游 192.168.31.1 / MoyeOS .2 / 客户端
+  .200 / 网外 198.51.100.10:18081），MoyeOS 768M、辅机 256M、
+  oom_score_adj=800。UI 轮单机 user-net（10.0.2.15，hostfwd
+  18770）+ 无头 Chromium，浏览器在客机看是非回环远程连接。
+- 容器诚实标注：考试局域网离线、镜像不带容器镜像，容器是
+  `docker import` 的 scratch 等价静态 Go 探针
+  （tests/stage3_ctrprobe）。Docker 本体、docker0、iptables、
+  DNAT、发布端口、resolv.conf 注入全是真的；容器 userland 是
+  最小的。`-p 18088:8080 --restart unless-stopped`。
+
+### 真 Docker 五项 + 开机顺序（干净轮 run7，48/48，1760 秒）
+
+1. Docker 在跑时应用旁路由、同口转发：PASS（DOCKER-USER 两条
+   moyeos 标记规则、sysctl 全对）。
+2. 客户端回程：PASS（4MiB 校验和一致，整轮 AF_PACKET 无
+   ICMP Redirect）。
+3. 容器出站到上游、容器 DNS、发布端口（客户端访问）：PASS。
+4. `systemctl restart docker`：PASS（规则本身扛过重启、容器
+   回来、转发/DNS/发布端口全通）。**整机重启则抓到真 bug**
+   （下 #4），修后 PASS：20:55:53 netd boot recovery →
+   20:56:54 docker0 才建 → 20:57:12 journal
+   `docker reconciliation: DOCKER-USER moyeos rules restored`，
+   转发/容器/DNS 全通。
+5. 切桌面清理保 Docker：PASS（见往返审计），容器不重启出站/
+   发布端口照常。
+
+### 模式往返 bypass→desktop→bypass + 桌面模式（同 run7）
+
+桌面残留审计对开机基线逐项 PASS：sysctl 运行时值精确恢复
+（send_redirects all/ens3 回 1、rp_filter ens3=2/all=0、
+IPv6 转发 0；ip_forward=1 因 Docker 在跑——基线时 Docker 已
+开机即为 1，本轮证明「不破坏 Docker」，基线 0→例外保留的
+转换由单测覆盖，VM 未隔离）、MoyeOS nft 表消失、DOCKER-USER
+的 moyeos 规则消失但链与 Docker 规则保留、无 MoyeOS 的
+networkd/dnsmasq/nft/sysctl/resolved 文件、NM unmanaged 只剩
+Docker 模式、resolv.conf 回 NM 符号链接、NM 接管 ens3 DHCP
+拿到 .183、本机 DNS/上网通、面板在 DHCP 地址可达、状态
+desktop 且无转发配置。再回旁路由：状态/4MiB 转发/容器出站
+DNS 全 PASS。另测 dns_mode=upstream 本机解析 + upstream→桌面
+第二条腿（08 §6(b)4）：PASS。
+已知限制（Docker 本性，非 bug）：容器 resolv.conf 是启动时
+快照，切桌面/改管理 IP 后旧容器 DNS 指旧地址，容器重启才
+刷新（netd 不擅自重启用户容器）；出站与发布端口不受影响，
+harness 记录了旧快照并显式重启容器复测 PASS。
+
+### 180 秒真值（干净轮 run5，20/20，1834 秒，真 180 秒未注入）
+
+- 远程（客户端 .200，非回环）普通 apply 改 IP：409
+  guarded_apply_required，PASS。
+- 远程 guarded .2→.3，响应随地址切换丢失；客机 1 秒 watcher
+  实测 awaiting_confirm 窗口 **179.8 秒**。窗口内同时重启
+  Panel+netd：同一 pending id、同一 deadline（不重新发 180
+  秒），新 IP 活、旧 IP 没。到期自动恢复：deadline 后 196 秒
+  观察到恢复完成（TCG 下回滚 apply 本身的时长，含重启后 boot
+  recovery 重应用；窗口本身是 179.8 秒，两者分开记），旧
+  .2/配置/服务全回、pending 清、journal 有
+  `confirm window expired`，客户端在旧 IP 管理+转发+DNS 通。
+- 确认路径：再次远程 guarded .2→.3，客户端经新地址 .3 登录、
+  读 pending id、窗口内确认；越过原 deadline 后配置仍 .3、
+  无回滚，.3 上转发/管理/DNS 通。
+
+### UI 单网卡向导（干净轮 run6，11/11，真截图）
+
+无头 Chromium 经 hostfwd 走完整首次向导，截图+页面文本在
+tests/logs/stage3-partB-2026-12-11/ui/：建账号 → 单网卡模式卡
+（检测 1 个有线口、主路由卡禁用并说明、旁路由推荐选中）→
+旁路由表单预填 10.0.2.15/24·10.0.2.2·10.0.2.3 → 预检预览
+（ARP/网关正常、远程 180 秒横幅、非阻断）→ 勾二次确认应用
+→ 「旁路由已应用（等你确认）」+ 待确认横幅（截图时还剩 172
+秒）→ 点确认保留 → Center 显示旁路由。诚实边界：user-net
+证明向导/panel/netd 全流程，不证明转发（转发在三机轮）；
+沙箱里 QEMU slirp DNS 10.0.2.3 是死的（客机探针 6 秒超时
+实证），向导 DNS 上游改指客机内测试应答器 127.0.0.2:53——
+流程全真，只有上游解析器是测试替身，日志明记。截图逐张
+目检过（模式卡、完成卡）。
+
+### 真 bug（全部已修 + 回归单测，golden 未动）
+
+1. **Panel IPC 180 秒超时假报应用失败**（run1）：慢机器上
+   网络 apply 超 180 秒，UI 说失败而应用其实成功了；guarded
+   时更危险（确认窗口已在跑却报失败）。修：网络变更方法
+   Panel 端 600 秒，名单收进 ipc.NetworkMutationMethods。
+2. **netd 服务端 IPC 180 秒截止 → EOF**（run6 desktop_apply）：
+   同一病的另一端，响应写不回去。修：解码到网络变更方法后
+   连接截止放宽到 900 秒，两端共用同一份名单防再漂移。
+3. **容器 DNS 被 Docker 悄悄换成 8.8.8.8**（run5）：旁路由
+   resolv.conf 只有 127.0.0.1，Docker 剔回环后无剩余就塞
+   Google DNS——容器 DNS 绕过 MoyeOS、局域网名全挂。修：
+   resolv.conf 写 127.0.0.1+管理 IP，nft input 放行
+   docker0/br-* 的 53（moyeos-docker-dns）。修后容器
+   resolv.conf=192.168.31.2，重启/整机重启后都通。
+   **主路由模式大概率同病，未在 Part B 改**（golden 锁定 +
+   双网卡容器验收在 Part C；代码注释已标，Part C 必测必修）。
+4. **桌面切换后无 IPv4、NM 永不 DHCP**（run5）：restartServices
+   永远 NM 先重启，networkd 静态地址还在，NM 认成
+   "connected (externally)"，networkd 随后撤址。修：按目标
+   有无 networkd 接口定顺序（桌面 networkd 先撤址）。
+5. **整机重启丢 DOCKER-USER 规则**（run6）：netd boot
+   recovery 完成时 Docker 还没建链，规则无处可加且永不补；
+   那轮转发靠 FORWARD 恰好 ACCEPT 才活（首开机是 DROP），
+   不可依赖。修：netd 15 秒周期对账（只碰 moyeos 标记规则；
+   桌面/无链/已对时无操作；也覆盖 Docker 后装/链被 flush）。
+   不把 netd 排在 Docker 后面——路由不该等 Docker。
+6. **慢机器上向导被踢回 Center**（UI run1）：refresh() 一次
+   跑好几秒，3 秒定时器叠第二个，后完成的把人从向导踢出/
+   重置步骤，截图实证（向导卡可点、截图已是 Center）。修：
+   refresh 重入跳过 + 在向导时不许改 view。
+7. **回滚恢复路径同 #4 顺序病**（UI run2）：首次向导应用
+   失败（slirp DNS 死、健康检查 DNS 超时）回滚后 ens3 只剩
+   fe80、无 IPv4。修：restartServicesAfterRestore 按恢复后
+   有无 .network 文件定顺序；同时 apply 失败写 journal
+   （此前远程失败连接已断、journal 无据，run3 靠它定位：
+   `apply mode=bypass failed at health check: DNS server …`，
+   且回滚后 DHCP 正常回来、用户看到错误页）。另修 UI 完成卡
+   长文本 nowrap 叠字（run5 截图，.info dd 改换行，Center
+   内核行同病一并好）。
+
+观察（不拦）：pending confirm/rollback 的 HTTP 响应把 netd 的
+confirmed 等字段解码进 ApplyResult 丢掉了（200 + 近空结果），
+前端只看 HTTP 成功，功能无碍；guarded 应用时在飞的 fetch
+可能挂在死 TCP 上较久（UI run2 600 秒），真实用户重开页面
+即可见待确认横幅，是否加前端超时留后续决定；健康检查 DNS
+探针要求上游 2 秒内应答、总窗 15 秒，慢上游会回滚——设计上
+是「DNS 端到端通才算数」，如实记录不擅自放宽。
+
+### 环境事故（如实，非产品问题）
+
+主机多次重启（Docker run4、窗口 run2、UI run4 中途全灭重跑）；
+1408M 考试机被 OOM 杀一次（oom_score_adj=800 生效，72h 完好，
+此后 768M）；辅机 192M 开不了机（回 256M）；宿主 go1.27 工具链
+compile 被外部清理，fixes5 的 panel 用 go1.22 构建（go.mod 即
+1.22，测试镜像而已）。72h 全程未杀未碰（其间被其 operator
+正常停/复活数次）。harness 自身的坑修了三个：中文 locale 下
+"No such file" 永不匹配、串口回显命令含标记串导致假阳性、
+bcrypt 登录 curl 超时给太短。
+
+### 未测（Part C / 欠账）
+
+双网卡主路由回归（含**主路由容器出站/DNS 与 golden 裁定**——
+#3 的回环 DNS 病大概率同在，周期对账已覆盖主路由规则但双
+网卡真机证据还没有；#4/#7 顺序修复对 router→desktop 也要
+回归）、真机（EC-471G/宏碁）、Wi-Fi、IPv6 RA/SLAAC、
+ip_forward 基线 0 的 VM 隔离转换、桌面视觉（未动）。
+无合并/推送/发布。
+
+### 证据
+
+tests/logs/stage3-partB-2026-12-11/：三轮干净日志+results
+JSON、ui/ 截图与页面文本、discovery/ 发现轮日志（run1 IPC
+超时、run5 容器 DNS+桌面 DHCP、run6 重启丢规则+netd EOF、
+UI run1 向导被踢、run2 回滚无 IPv4、run5 叠字截图）、fixes5
+镜像构建日志。harness：tests/stage3_partb_vm.py（docker/window
+两相）、stage3_partb_ui_vm.py + stage3_partb_ui.js、
+stage3_ctrprobe/。go vet ./... + go test ./... 全过
+（netd 6.375s / panel 6.180s / internal 全过）。

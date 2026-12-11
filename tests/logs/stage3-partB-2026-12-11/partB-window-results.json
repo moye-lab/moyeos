@@ -1,0 +1,22 @@
+{
+ "upstream_ready": "PASS",
+ "client_dhcp_from_main": "PASS",
+ "moyeos_boot_full_image": "PASS",
+ "setup_login": "PASS",
+ "bypass_apply_initial": "PASS",
+ "client_remote_login": "PASS",
+ "remote_plain_apply_refused": "PASS",
+ "guarded_applied_new_ip_pending": "PASS",
+ "pending_survives_panel_netd_restart": "PASS",
+ "new_ip_live_old_gone": "PASS",
+ "timeout_auto_restore_old_ip": "PASS",
+ "window_is_real_180s": "PASS",
+ "restored_config_and_services": "PASS",
+ "management_and_forwarding_at_old_ip": "PASS",
+ "guarded2_applied_pending": "PASS",
+ "pending_visible_via_new_address": "PASS",
+ "confirm_via_new_address": "PASS",
+ "pending_cleared_after_confirm": "PASS",
+ "confirmed_config_held_past_deadline": "PASS",
+ "forwarding_and_mgmt_at_new_ip": "PASS"
+}

@@ -23,8 +23,13 @@ ModemManager/avahi/xrdp for the Part A network-core exam on a host
 shared with the 72h run (NM/networkd/netd/panel/dnsmasq/nft
 untouched). Part B Docker/desktop must rebuild WITHOUT it.
 
+--helper <file> (repeatable) additionally injects a TEST-ONLY file
+to /opt/moyeos-stage3-test/<basename> (Part B: the static container
+probe, since the exam LAN is offline and the image ships no
+container image). Recorded in the marker; never in a release.
+
 Usage: stage3_build_test_image.py <bin-dir> <work-dir> <out.qcow2>
-       <git-head> [--core-only]
+       <git-head> [--core-only] [--helper <file>]...
 """
 import hashlib, http.server, os, shutil, socket, subprocess, sys, threading, time
 
@@ -47,6 +52,7 @@ def sha(p):
 def main():
     bin_dir, work, out, head = sys.argv[1:5]
     core_only = "--core-only" in sys.argv
+    helpers = [sys.argv[i + 1] for i, a in enumerate(sys.argv) if a == "--helper"]
     os.makedirs(work, exist_ok=True)
     assert sha(SRC) == EXPECT, "base 1.0.1 qcow2 SHA256 mismatch BEFORE"
     print("base sha256 OK before:", EXPECT, flush=True)
@@ -58,11 +64,18 @@ def main():
     serve = f"{work}/serve"; os.makedirs(serve, exist_ok=True)
     for n in ("moyeos-panel", "moyeos-netd"):
         shutil.copyfile(f"{bin_dir}/{n}", f"{serve}/{n}")
+    helper_shas = {}
+    for h in helpers:
+        n = os.path.basename(h)
+        shutil.copyfile(h, f"{serve}/{n}")
+        helper_shas[n] = sha(h)
     open(f"{serve}/marker", "w").write(
         f"MoyeOS 1.0.2 stage3 TEST image (incremental, not a release)\n"
         f"base=MoyeOS-1.0.1-amd64.qcow2 sha256={EXPECT}\nbranch=v1.0.2 head={head}\n"
         f"panel sha256={panel_sha}\nnetd sha256={netd_sha}\n"
-        f"serial root autologin: TEST ONLY\ncore_only={core_only}\n")
+        f"serial root autologin: TEST ONLY\ncore_only={core_only}\n"
+        + "".join(f"test helper /opt/moyeos-stage3-test/{n} sha256={s}\n"
+                  for n, s in helper_shas.items()))
     open(f"{serve}/autologin.conf", "w").write(
         "[Service]\nExecStart=\nExecStart=-/sbin/agetty --autologin root "
         "--keep-baud 115200,57600,38400,9600 %I $TERM\n")
@@ -84,6 +97,10 @@ def main():
            "-netdev", "user,id=n0", "-device", "virtio-net-pci,netdev=n0,addr=0x3"]
     p = subprocess.Popen(cmd, stdout=subprocess.DEVNULL,
                          stderr=open(f"{work}/inject-qemu.err", "w"))
+    try:  # host OOM must kill us, never the 72h long-run
+        open(f"/proc/{p.pid}/oom_score_adj", "w").write("800")
+    except OSError:
+        pass
     for _ in range(150):
         if os.path.exists(ser): break
         time.sleep(0.2)
@@ -126,13 +143,20 @@ def main():
         "chmod 755 /usr/local/bin/moyeos-panel.new /usr/local/sbin/moyeos-netd.new && "
         "mv /usr/local/bin/moyeos-panel.new /usr/local/bin/moyeos-panel && "
         "mv /usr/local/sbin/moyeos-netd.new /usr/local/sbin/moyeos-netd; "
+        + ("mkdir -p /opt/moyeos-stage3-test; " + "".join(
+            f"curl -sf -m 120 http://10.0.2.2:{PORT}/{n} -o /opt/moyeos-stage3-test/{n} && "
+            f"chmod 755 /opt/moyeos-stage3-test/{n}; " for n in helper_shas)
+           if helper_shas else "")
         + mask +
-        "sha256sum /usr/local/bin/moyeos-panel /usr/local/sbin/moyeos-netd; "
+        "sha256sum /usr/local/bin/moyeos-panel /usr/local/sbin/moyeos-netd"
+        + "".join(f" /opt/moyeos-stage3-test/{n}" for n in helper_shas) + "; "
         "cat /etc/moyeos-stage3-test-image; sync; echo INJ$((40+2))\n")
     s.sendall(guest.encode())
     out_text = wait("INJ42", 600)
     print(out_text[-2000:])
     assert panel_sha in out_text and netd_sha in out_text, "in-guest SHA256 mismatch"
+    for n, hsha in helper_shas.items():  # not `s`: that is the serial socket
+        assert hsha in out_text, f"in-guest helper {n} SHA256 mismatch"
     s.sendall(b"sync; echo o > /proc/sysrq-trigger\n")
     time.sleep(4); p.kill(); httpd.shutdown()
     assert sha(SRC) == EXPECT, "base 1.0.1 qcow2 SHA256 mismatch AFTER"

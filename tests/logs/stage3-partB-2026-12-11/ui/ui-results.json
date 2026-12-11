@@ -1,0 +1,13 @@
+{
+ "ui_setup_screen": "PASS",
+ "ui_single_nic_cards": "PASS",
+ "ui_bypass_recommended": "PASS",
+ "ui_bypass_form_prefilled": "PASS",
+ "ui_preflight_preview": "PASS",
+ "ui_remote_guarded_banner": "PASS",
+ "ui_preflight_not_blocking": "PASS",
+ "ui_apply_guarded": "PASS",
+ "ui_pending_banner_or_done": "PASS",
+ "ui_confirm_clicked": "PASS",
+ "ui_center_shows_bypass": "PASS"
+}

@@ -1,0 +1,22 @@
+网络模式
+
+已确认保留新配置，自动恢复取消。
+
+旁路由已应用
+
+applied under 180s confirmation window: reconnect via "10.0.2.15" and confirm, or the previous config (management IP "") is restored automatically
+
+想经 MoyeOS 上网的设备，这样填
+网关 / 路由器
+10.0.2.15
+DNS
+10.0.2.15
+IP 地址
+保持主路由自动发的，或手动填 10.0.2.15/24 同网段里没人用的地址
+MoyeOS 管理页
+http://10.0.2.15:8090
+没改网关的设备不受任何影响，照旧直连主路由。主路由的 DHCP 没有被动过。
+DNS 填 MoyeOS：解析和流量走同一条路。
+IPv6 不经旁路由：设备的 IPv6 仍直达主路由。需要 IPv6 也受控的话，在主路由关掉 IPv6 或改用双网卡主路由。
+建议在主路由里把 MoyeOS 的地址排除在 DHCP 地址池外（或做静态绑定），免得以后发给别的设备撞地址。
+进入 Center
