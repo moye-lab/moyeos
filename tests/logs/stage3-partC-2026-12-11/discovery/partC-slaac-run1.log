@@ -1,0 +1,328 @@
+stage3 Part C phase=slaac start 2026-12-11 17:15:35 UTC image /home/hatch/workspace/moyeos/vm-tmp/stage3/MoyeOS-1.0.2-stage3-partC2-amd64.qcow2
+               total        used        free      shared  buff/cache   available
+Mem:           7.8Gi       6.2Gi       404Mi       103Mi       1.6Gi       1.6Gi
+Swap:          1.0Gi          0B       1.0Gi
+
+ 17:15:35 up 0 min,  0 user,  load average: 3.24, 0.96, 0.34
+
+VM started pcslaa-upstream pid 1937 mem 256
+[pcslaa-upstream] $ mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev; mount -t tmpfs tmpfs /run
+mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmppfs dev /dev; mount -t tmpfs tmpfs /run; echo UMN$((40+2))
+UMN42
+root@(none):/# 
+[pcslaa-upstream] UMN OK
+[pcslaa-upstream] $ echo CmltcG9ydCBzb2NrZXQsIHRocmVhZGluZywgdGltZQpmcm9tIGh0dHAuc2VydmVyIGltcG9ydCBCYXNlSFRUUFJlcXVlc3RIYW5kbGVyLCBUaHJlYWRpbmdIVFRQU2VydmVyCkJJRyA9IGJ5dGVzKChpKjcrMTMpICUgMjUxIGZvciBpIGluIHJhbmdlKDY1NTM2KSkgKiA2NApkZWYgbm90ZShzKToKICAgIHdpdGggb3BlbigiL3RtcC9odHRwLmxvZyIsImEiKSBhcyBmOiBmLndyaXRlKHMrIlxuIikKY2xhc3MgSChCYXNlSFRUUFJlcXVlc3RIYW5kbGVyKToKICAgIGRlZiBkb19HRVQoc2VsZik6CiAgICAgICAgc3JjID0gc2V
+echo CmltcG9ydCBzb2NrZXQsIHRocmVhZGluZywgdGltZQpmcm9tIGh0dHAuc2VyddmVyIGltcG9ydCBCYXNlSFRUUFJlcXVlc3RIYW5kbGVyLCBUaHJlYWRpbmdIVFRQU2VydmVyCkJJRyA9IIGJ5dGVzKChpKjcrMTMpICUgMjUxIGZvciBpIGluIHJhbmdlKDY1NTM2KSkgKiA2NApkZWYgbm90ZShzKKToKICAgIHdpdGggb3BlbigiL3RtcC9odHRwLmxvZyIsImEiKSBhcyBmOiBmLndyaXRlKHMrIlxuIikKYY2xhc3MgSChCYXNlSFRUUFJlcXVlc3RIYW5kbGVyKToKICAgIGRlZiBkb19HRVQoc2VsZik6CiAgICAgIICAgc3JjID0gc2VsZi5jbGllbnRfYWRkcmVzc1swXQogICAgICAgIG5vdGUoZiJSRVEgc3JjPXtzcmN9IIHBhdGg9e3NlbGYucGF0aH0iKQogICAgICAgIGlmIHNlbGYucGF0aCA9PSAiL2JpZyI6CiAgICAgICAgIICAgIHNlbGYuc2VuZF9yZXNwb25zZSgyMDApOyBzZWxmLnNlbmRfaGVhZGVyKCJDb250ZW50LUxlbmd0aaCIsc3RyKGxlbihCSUcpKSk7IHNlbGYuZW5kX2hlYWRlcnMoKQogICAgICAgICAgICBzZWxmLndmaWxlLLndyaXRlKEJJRyk7IHJldHVybgogICAgICAgIGlmIHNlbGYucGF0aCA9PSAiL3Nsb3ciOgogICAgICAgIICAgICBzZWxmLnNlbmRfcmVzcG9uc2UoMjAwKTsgc2VsZi5lbmRfaGVhZGVycygpCiAgICAgICAgICAgIIGZvciBpIGluIHJhbmdlKDQ1KToKICAgICAgICAgICAgICAgIHNlbGYud2ZpbGUud3JpdGUoZiJjaHVuaa3tpfSAiLmVuY29kZSgpKTsgc2VsZi53ZmlsZS5mbHVzaCgpOyB0aW1lLnNsZWVwKDEpCiAgICAgICAgIICAgIHNlbGYud2ZpbGUud3JpdGUoYiJTTE9XLURPTkVcbiIpOyBub3RlKGYiU0xPVy1ET05FIHNyYz17cc3JjfSIpOyByZXR1cm4KICAgICAgICBib2R5ID0gZiJNT1lFT1MtSU5FVC1PSyBzcmM9e3NyY31cbiIuZZW5jb2RlKCkKICAgICAgICBzZWxmLnNlbmRfcmVzcG9uc2UoMjAwKTsgc2VsZi5zZW5kX2hlYWRlcigiQQ29udGVudC1MZW5ndGgiLHN0cihsZW4oYm9keSkpKTsgc2VsZi5lbmRfaGVhZGVycygpCiAgICAgICAgcc2VsZi53ZmlsZS53cml0ZShib2R5KQogICAgZGVmIGxvZ19tZXNzYWdlKHNlbGYsKmEpOiBwYXNzCmNsYYXNzIFM2KFRocmVhZGluZ0hUVFBTZXJ2ZXIpOiBhZGRyZXNzX2ZhbWlseSA9IHNvY2tldC5BRl9JTkVUNNgp0aHJlYWRpbmcuVGhyZWFkKHRhcmdldD1sYW1iZGE6IFM2KCgiMjAwMTpkYjg6OjEwIiwxODA4MSksSSCkuc2VydmVfZm9yZXZlcigpLGRhZW1vbj1UcnVlKS5zdGFydCgpClRocmVhZGluZ0hUVFBTZXJ2ZXIoKKCIxOTguNTEuMTAwLjEwIiwxODA4MSksSCkuc2VydmVfZm9yZXZlcigpCg== | base64 -d > /tmp/uup.py; echo UPUT$((40+2))
+UPUT42
+root@(none):/# 
+[pcslaa-upstream] UPUT OK
+[pcslaa-upstream] $ ip link set lo up; ip link set ens3 up; ip addr add 10.0.2.2/24 dev ens3; ip addr add 198.51.100.10/32 dev lo; ip -6 addr add 2001:db8::10/128 dev lo; sysctl -w net.ipv4.ip_forward=1 net.ipv6.conf.all.forwarding=1; nohup python3 /tmp/up.py >/tmp/up.log 2>&1 & sleep 4; cat /tmp/up.log; dnsmasq -i ens3 --bind-interfaces --listen-address=10.0.2.2 --no-resolv --no-hosts --address=/moyeos.test/198.51.1
+ip link set lo up; ip link set ens3 up; ip addr add 10.0.2.2/24 deev ens3; ip addr add 198.51.100.10/32 dev lo; ip -6 addr add 2001:db8::10/128 devv lo; sysctl -w net.ipv4.ip_forward=1 net.ipv6.conf.all.forwarding=1; nohup pythoon3 /tmp/up.py >/tmp/up.log 2>&1 & sleep 4; cat /tmp/up.log; dnsmasq -i ens3 --biind-interfaces --listen-address=10.0.2.2 --no-resolv --no-hosts --address=/moyeoss.test/198.51.100.10 --dhcp-range=10.0.2.100,10.0.2.200,12h --dhcp-option=3,10.0 .2.2 --dhcp-option=6,10.0.2.2 --dhcp-leasefile=/tmp/up.leases --log-dhcp --log-faacility=/tmp/dnsmasq.log; for i in $(seq 1 30); do curl -s -m 5 http://198.51.10 0.10:18081/ && break; sleep 3; done; ip -br addr; echo USET$((40+2))
+net.ipv4.ip_forward = 1
+net.ipv6.conf.all.forwarding = 1
+[1] 230
+[   30.012778] random: crng init done
+MOYEOS-INET-OK src=198.51.100.10
+lo               UNKNOWN        127.0.0.1/8 198.51.100.10/32 2001:db8::10/128 ::1/128 
+ens3             UP             10.0.2.2/24 fe80::5054:ff:fe00:5001/64 
+USET42
+root@(none):/# 
+[pcslaa-upstream] USET OK
+RESULT upstream_ready: PASS 
+VM started pcslaa-moyeos pid 2424 mem 768
+VM started pcslaa-client pid 2463 mem 256
+[pcslaa-client] $ mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev; mount -t tmpfs tmpfs /run; ip link set lo up; ip link set ens3 up
+mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmppfs dev /dev; mount -t tmpfs tmpfs /run; ip link set lo up; ip link set ens3 up;  echo CMN$((40+2))
+CMN42
+root@(none):/# 
+[pcslaa-client] CMN OK
+[pcslaa-moyeos] $ for i in $(seq 1 120); do curl -s -m 5 http://127.0.0.1:8090/api/v1/health | grep -q version && break; sleep 5; done; for i in $(seq 1 120); do systemctl is-active docker | grep -q '^active' && break; sleep 5; done; systemctl is-active moyeos-panel moyeos-netd NetworkManager docker; free -m; uptime
+for i in $(seq 1 120); do curl -s -m 5 http://127.0.0.1:8090/api/v1/health | grep -q version && break; sleep 5; done; for i in $(seq 1 120); do systemctl is-active docker | grep -q '^active' && break; sleep 5; done; systemctl is-active moyeos-panel moyeos-netd NetworkManager docker; free -m; uptime; echo WAITBOOT$((40+2))
+active
+active
+active
+active
+               total        used        free      shared  buff/cache   available
+内存：           715         349          56           1         412         365
+交换：             0           0           0
+ 01:24:15 up 7 min,  2 users,  load average: 7.80, 6.07, 3.03
+WAITBOOT42
+root@moyeos:~# 
+[pcslaa-moyeos] WAITBOOT OK
+[pcslaa-moyeos] $ cat /etc/moyeos-stage3-test-image; ip -br addr; ip route; curl -s -m 10 http://127.0.0.1:8090/api/v1/health; echo
+cat /etc/moyeos-stage3-test-image; ip -br addr; ip route; curl -s -m 10 http://127.0.0.1:8090/api/v1/health; echo; echo BOOT$((40+2))
+MoyeOS 1.0.2 stage3 TEST image (incremental, not a release)
+base=MoyeOS-1.0.1-amd64.qcow2 sha256=6cb7d1959141be630487934e38e5985db86115a6b042c3309a0a591518ed3785
+branch=v1.0.2 head=a44548a+partC-all-fixes
+panel sha256=c10a5fef97ec2e0514d3ae1926552c8ce3abedd286c702eb1fe2d7c40ec2030e
+netd sha256=135ab1e073e769cd2738c12f023dc4f31848b0ca26d85faedaa53152c72e2377
+serial root autologin: TEST ONLY
+core_only=False
+test helper /opt/moyeos-stage3-test/ctrprobe sha256=058fbc1dedeb0d85c02618755db040cb76eb3bd9c641546715514b009f835690
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens3             UP             10.0.2.117/24 fe80::eaec:e7a0:31cc:3936/64 
+ens4             UP             
+docker0          DOWN           172.17.0.1/16 
+default via 10.0.2.2 dev ens3 proto dhcp src 10.0.2.117 metric 100 
+10.0.2.0/24 dev ens3 proto kernel scope link src 10.0.2.117 metric 100 
+172.17.0.0/16 dev docker0 proto kernel scope link src 172.17.0.1 linkdown 
+{"account_setup_done":false,"name":"MoyeOS","network":{"initialized":false,"interfaces_configured":false,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":false,"nftables_generated":false,"generated_files_verified":true,"reasons":["mode_unselected","interfaces_empty","wan_unassigned","lan_unassigned","dhcp_disabled","networkd_wan_not_generated","networkd_lan_not_generated","dnsmasq_not_generated","nftables_not_generated"],"mode":"","dns_service":"networkmanager","nat_configured":false,"forwarding_configured":false},"network_initialized":false,"setup_required":true,"status":"ok","time":"2026-12-12T01:24:21+08:00","version":"1.0.1"}
+
+BOOT42
+root@moyeos:~# 
+[pcslaa-moyeos] BOOT OK
+RESULT router_boot: PASS 
+RESULT panel_1_0_1: PASS appVersion still 1.0.1 until release bump (test image, as Part A/B)
+[pcslaa-moyeos] $ curl -s -X POST -H 'Content-Type: application/json' -d '{"password":"testpass123","confirm":"testpass123"}' http://127.0.0.1:8090/api/v1/setup; echo; curl -s -c /tmp/c.txt -X POST -H 'Content-Type: application/json' -d '{"password":"testpass123"}' http://127.0.0.1:8090/api/v1/login; echo
+curl -s -X POST -H 'Content-Type: application/json' -d '{"password":"testpass123","confirm":"testpass123"}' http://127.0.0.1:8090/api/v1/setup; echo; curl -s -c /tmp/c.txt -X POST -H 'Content-Type: application/json' -d '{"password":"testpass123"}' http://127.0.0.1:8090/api/v1/login; echo; echo SETUP$((40+2))
+{"account_setup_done":true,"autologin_removed":true,"network":{"initialized":false,"interfaces_configured":false,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":false,"nftables_generated":false,"generated_files_verified":true,"reasons":["mode_unselected","interfaces_empty","wan_unassigned","lan_unassigned","dhcp_disabled","networkd_wan_not_generated","networkd_lan_not_generated","dnsmasq_not_generated","nftables_not_generated"],"mode":"","dns_service":"networkmanager","nat_configured":false,"forwarding_configured":false},"network_initialized":false,"setup_done":true,"system_password_set":true}
+
+{"logged_in":true}
+
+SETUP42
+root@moyeos:~# 
+[pcslaa-moyeos] SETUP OK
+RESULT setup: PASS 
+[pcslaa-moyeos] $ echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAicm91dGVyIiwgImludGVyZmFjZXMiOiBbeyJuYW1lIjogImVuczMiLCAicm9sZSI6ICJ3YW4iLCAiaXB2NCI6IHsibW9kZSI6ICJkaGNwIn19LCB7Im5hbWUiOiAiZW5zNCIsICJyb2xlIjogImxhbiIsICJpcHY0IjogeyJtb2RlIjogInN0YXRpYyIsICJhZGRyZXNzIjogIjE5Mi4xNjguNTAuMS8yNCJ9fV0sICJkaGNwIjogeyJlbmFibGVkIjogdHJ1ZSwgInBvb2xfc3RhcnQiOiAiMTkyLjE2OC41MC4xMDAiLCAicG9vbF9lbmQiOiAiMTkyLjE2OC41MC4yMDAiLCAibGVhc2Vfc2V
+echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAicm91dGVyIiwgImludGVyZmFjZXMiOiBbeyJuYW1lIjogImVuczMiLCAicm9sZSI6ICJ3YW4iLCAiaXB2NCI6IHsibW9kZSI6ICJkaGNwIn19LCB7Im5hbWUiOiAiZW5zNCIsICJyb2xlIjogImxhbiIsICJpcHY0IjogeyJtb2RlIjogInN0YXRpYyIsICJhZGRyZXNzIjogIjE5Mi4xNjguNTAuMS8yNCJ9fV0sICJkaGNwIjogeyJlbmFibGVkIjogdHJ1ZSwgInBvb2xfc3RhcnQiOiAiMTkyLjE2OC41MC4xMDAiLCAicG9vbF9lbmQiOiAiMTkyLjE2OC41MC4yMDAiLCAibGVhc2Vfc2Vjb25kcyI6IDg2NDAwfSwgImRucyI6IHsidXBzdHJlYW1zIjogWyIxMC4wLjIuMiJdfSwgIm5hdF9lbmFibGVkIjogdHJ1ZSwgImZpcmV3YWxsX2VuYWJsZWQiOiB0cnVlLCAiaXB2NiI6IHsiZW5hYmxlZCI6IHRydWUsICJsYW5fcHJlZml4IjogImZkMDA6NTA6Oi82NCIsICJyYV9lbmFibGVkIjogdHJ1ZX0sICJzdGF0aWNfcm91dGVzIjogW3siZGVzdGluYXRpb24iOiAiMTAuMTAuMC4wLzE2IiwgImdhdGV3YXkiOiAiMTkyLjE2OC41MC4yNTQifV0sICJmaXJld2FsbF9ydWxlcyI6IFt7Im5hbWUiOiAic3NoLWxhbiIsICJkaXJlY3Rpb24iOiAiaW5wdXQiLCAiYWN0aW9uIjogImFjY2VwdCIsICJwcm90byI6ICJ0Y3AiLCAic3JjX2lwIjogIjE5Mi4xNjguNTAuMC8yNCIsICJkc3RfcG9ydCI6IDIyLCAiZW5hYmxlZCI6IHRydWV9XSwgInZsYW5zIjogW3sicGFyZW50IjogImVuczQiLCAiaWQiOiAxMCwgImFkZHJlc3MiOiAiMTkyLjE2OC42MC4xLzI0In1dLCAiZmFpbG92ZXIiOiB7ImVuYWJsZWQiOiBmYWxzZX19 | base64 -d > /tmp/APPLY1.json; echo APPLY1PUT$((40+2))
+APPLY1PUT42
+root@moyeos:~# 
+[pcslaa-moyeos] APPLY1PUT OK
+[pcslaa-moyeos] $ curl -s -b /tmp/c.txt -m 870 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLY1.json http://127.0.0.1:8090/api/v1/network/apply; echo
+curl -s -b /tmp/c.txt -m 870 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLY1.json http://127.0.0.1:8090/api/v1/network/apply; echo; echo APPLY1$((40+2))
+[  548.362933] systemd-ssh-generator[1355]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[  594.047880] systemd-ssh-generator[1472]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[  628.339370] systemd-ssh-generator[1564]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+{"backup_path":"/var/lib/moyeos-netd/backups/netd-20261212-012731.json.bak","applied_to_network":true,"config_persisted":true,"persist_verified":true,"network_initialized":true,"network":{"initialized":true,"interfaces_configured":true,"wan_assigned":true,"lan_assigned":true,"dhcp_enabled":true,"networkd_wan_generated":true,"networkd_lan_generated":true,"nm_unmanaged_generated":true,"dnsmasq_generated":true,"nftables_generated":true,"generated_files_verified":true,"reasons":[],"mode":"router","management_ip":"192.168.50.1","dns_service":"moyeos-dnsmasq","nat_configured":true,"forwarding_configured":true},"health":"ok","note":"network config applied and verified on disk: systemd-networkd + dnsmasq + nftables; network_initialized=true"}
+
+APPLY142
+root@moyeos:~# 
+[pcslaa-moyeos] APPLY1 OK
+RESULT apply_phase4_config: PASS 
+[pcslaa-moyeos] $ cat /etc/systemd/network/10-moyeos-lan.network; networkctl status ens4 --no-pager; sysctl net.ipv6.conf.all.forwarding net.ipv6.conf.ens4.forwarding net.ipv6.conf.ens4.accept_ra net.ipv6.conf.ens3.accept_ra; ip -6 addr show ens4; journalctl -b -u systemd-networkd --no-pager | tail -30
+cat /etc/systemd/network/10-moyeos-lan.network; networkctl status ens4 --no-pager; sysctl net.ipv6.conf.all.forwarding net.ipv6.conf.ens4.forwarding net.ipv6.conf.ens4.accept_ra net.ipv6.conf.ens3.accept_ra; ip -6 addr show ens4; journalctl -b -u systemd-networkd --no-pager | tail -30; echo RADIAG$((40+2))
+# Generated by moyeos-netd. Do not edit.
+[Match]
+Name=ens4
+
+[Network]
+Address=192.168.50.1/24
+Address=fd00:50::1/64
+VLAN=ens4.10
+ConfigureWithoutCarrier=yes
+LinkLocalAddressing=ipv6
+IPv6AcceptRA=no
+IPv6SendRA=yes
+
+[IPv6SendRA]
+ManagedAddressConfiguration=no
+OtherInformationConfiguration=no
+RouterLifetimeSec=1800
+EmitDNS=yes
+DNS=fd00:50::1
+
+[IPv6Prefix]
+Prefix=fd00:50::/64
+OnLink=yes
+AddressAutoconfiguration=yes
+Assign=no
+PreferredLifetimeSec=3600
+ValidLifetimeSec=7200
+
+[Route]
+Destination=10.10.0.0/16
+Gateway=192.168.50.254
+● 3: ens4
+                   Link File: /usr/lib/systemd/network/99-default.link
+                Network File: /etc/systemd/network/10-moyeos-lan.network
+                       State: routable (configured)
+                Online state: online                                         
+                        Type: ether
+                        Path: pci-0000:00:04.0
+                      Driver: virtio_net
+                      Vendor: Red Hat, Inc.
+                       Model: Virtio network device
+           Alternative Names: enp0s4
+                              enx525400005003
+            Hardware Address: 52:54:00:00:50:03
+                         MTU: 1500 (min: 68, max: 65535)
+                       QDisc: fq_codel
+IPv6 Address Generation Mode: eui64
+    Number of Queues (Tx/Rx): 1/1
+            Auto negotiation: no
+                     Address: 192.168.50.1
+                              fd00:50::1
+           Activation Policy: up
+         Required For Online: yes
+
+12月 12 01:20:37 moyeos systemd-networkd[335]: ens4: Link UP
+12月 12 01:20:37 moyeos systemd-networkd[335]: ens4: Gained carrier
+12月 12 01:20:48 moyeos systemd-networkd[335]: ens4: Gained IPv6LL
+12月 12 01:21:35 moyeos systemd-networkd[335]: ens4: Gained IPv6LL
+12月 12 01:22:27 moyeos systemd-networkd[335]: ens4: Gained IPv6LL
+12月 12 01:23:22 moyeos systemd-networkd[335]: ens4: Gained IPv6LL
+12月 12 01:26:12 moyeos systemd-networkd[1385]: ens4: Link UP
+12月 12 01:26:12 moyeos systemd-networkd[1385]: ens4: Gained carrier
+12月 12 01:26:16 moyeos systemd-networkd[1385]: ens4: Configuring with /etc…rk.
+net.ipv6.conf.all.forwarding = 1
+net.ipv6.conf.ens4.forwarding = 1
+net.ipv6.conf.ens4.accept_ra = 0
+net.ipv6.conf.ens3.accept_ra = 2
+3: ens4: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000
+    altname enp0s4
+    altname enx525400005003
+    inet6 fd00:50::1/64 scope global 
+       valid_lft forever preferred_lft forever
+12月 12 01:21:35 moyeos systemd-networkd[335]: ens4: Gained IPv6LL
+12月 12 01:22:27 moyeos systemd-networkd[335]: ens4: Gained IPv6LL
+12月 12 01:23:22 moyeos systemd-networkd[335]: ens4: Gained IPv6LL
+12月 12 01:23:40 moyeos systemd-networkd[335]: docker0: Link UP
+12月 12 01:26:06 moyeos systemd[1]: Stopping systemd-networkd.service - Network Configuration...
+12月 12 01:26:07 moyeos systemd[1]: systemd-networkd.service: Deactivated successfully.
+12月 12 01:26:07 moyeos systemd[1]: Stopped systemd-networkd.service - Network Configuration.
+12月 12 01:26:07 moyeos systemd[1]: systemd-networkd.service: Consumed 8.247s CPU time, 13.5M memory peak.
+12月 12 01:26:08 moyeos systemd[1]: Starting systemd-networkd.service - Network Configuration...
+12月 12 01:26:12 moyeos systemd-networkd[1385]: /etc/systemd/network/10-moyeos-lan.network:15: Unknown key 'ManagedAddressConfiguration' in section [IPv6SendRA], ignoring.
+12月 12 01:26:12 moyeos systemd-networkd[1385]: /etc/systemd/network/10-moyeos-lan.network:16: Unknown key 'OtherInformationConfiguration' in section [IPv6SendRA], ignoring.
+12月 12 01:26:12 moyeos systemd-networkd[1385]: lo: Link UP
+12月 12 01:26:12 moyeos systemd-networkd[1385]: lo: Gained carrier
+12月 12 01:26:12 moyeos systemd-networkd[1385]: ens3: Link UP
+12月 12 01:26:12 moyeos systemd-networkd[1385]: ens3: Gained carrier
+12月 12 01:26:12 moyeos systemd-networkd[1385]: ens4: Link UP
+12月 12 01:26:12 moyeos systemd-networkd[1385]: ens4: Gained carrier
+12月 12 01:26:12 moyeos systemd-networkd[1385]: docker0: Link UP
+12月 12 01:26:12 moyeos systemd-networkd[1385]: ens3: Gained IPv6LL
+12月 12 01:26:13 moyeos systemd[1]: Started systemd-networkd.service - Network Configuration.
+12月 12 01:26:13 moyeos systemd-networkd[1385]: ens3: Configuring with /etc/systemd/network/10-moyeos-wan.network.
+12月 12 01:26:16 moyeos systemd-networkd[1385]: ens4: Configuring with /etc/systemd/network/10-moyeos-lan.network.
+12月 12 01:26:22 moyeos systemd-networkd[1385]: ens4.10: netdev ready
+12月 12 01:26:24 moyeos systemd-networkd[1385]: ens3: DHCPv4 address 10.0.2.118/24, gateway 10.0.2.2 acquired from 10.0.2.2
+12月 12 01:26:28 moyeos systemd-networkd[1385]: Foreign process 'sysctl[1419]' changed sysctl '/proc/sys/net/ipv6/conf/ens3/accept_ra' from '0' to '2', conflicting with our setting to '0'.
+12月 12 01:26:31 moyeos systemd-networkd[1385]: ens4.10: Configuring with /etc/systemd/network/20-moyeos-vlan-ens4-10.network.
+12月 12 01:26:33 moyeos systemd-networkd[1385]: ens4.10: Link UP
+12月 12 01:26:33 moyeos systemd-networkd[1385]: ens4.10: Gained carrier
+12月 12 01:26:49 moyeos systemd-networkd[1385]: Could not set hostname: Method call timed out
+12月 12 01:26:52 moyeos systemd-networkd[1385]: Could not set hostname: Method call timed out
+RADIAG42
+root@moyeos:~# 
+[pcslaa-moyeos] RADIAG OK
+[pcslaa-client] $ echo CmltcG9ydCBzb2NrZXQsIHN0cnVjdCwgdGltZQpzID0gc29ja2V0LnNvY2tldChzb2NrZXQuQUZfUEFDS0VULCBzb2NrZXQuU09DS19SQVcsIHNvY2tldC5odG9ucygzKSkKcy5iaW5kKCgiZW5zMyIsIDApKQpvdXQgPSBvcGVuKCIvdG1wL2NhcDYubG9nIiwgImEiLCBidWZmZXJpbmc9MSkKb3V0LndyaXRlKCJDQVA2LVNUQVJUCiIpCndoaWxlIFRydWU6CiAgICBmID0gcy5yZWN2KDY1NTM2KQogICAgaWYgbGVuKGYpIDwgNTQ6IGNvbnRpbnVlCiAgICBpZiBzdHJ1Y3QudW5wYWNrKCI+SCIsIGZbMTI6MTRdKVswXSAhPSA
+echo CmltcG9ydCBzb2NrZXQsIHN0cnVjdCwgdGltZQpzID0gc29ja2V0LnNvY2tlddChzb2NrZXQuQUZfUEFDS0VULCBzb2NrZXQuU09DS19SQVcsIHNvY2tldC5odG9ucygzKSkKcy5iaW5kKKCgiZW5zMyIsIDApKQpvdXQgPSBvcGVuKCIvdG1wL2NhcDYubG9nIiwgImEiLCBidWZmZXJpbmc9MSkKbb3V0LndyaXRlKCJDQVA2LVNUQVJUCiIpCndoaWxlIFRydWU6CiAgICBmID0gcy5yZWN2KDY1NTM2KQogIICAgaWYgbGVuKGYpIDwgNTQ6IGNvbnRpbnVlCiAgICBpZiBzdHJ1Y3QudW5wYWNrKCI+SCIsIGZbMTI6MMTRdKVswXSAhPSAweDg2ZGQ6IGNvbnRpbnVlCiAgICBpZiBmWzIwXSAhPSA1ODogY29udGludWUgICMgSSUNNUHY2IChubyBleHQgaGVhZGVycyBpbiBORCkKICAgIHNyYyA9IHNvY2tldC5pbmV0X250b3Aoc29jaa2V0LkFGX0lORVQ2LCBmWzIyOjM4XSkKICAgIGRzdCA9IHNvY2tldC5pbmV0X250b3Aoc29ja2V0LkFGXX0lORVQ2LCBmWzM4OjU0XSkKICAgIG91dC53cml0ZShmInQ9e3RpbWUuc3RyZnRpbWUoY2hyKDM3KStjaaHIoODQpKX0gSUNNUHY2IHR5cGU9e2ZbNTRdfSBzcmM9e3NyY30gZHN0PXtkc3R9IGxlbj17bGVuKGYpffQoiKQo= | base64 -d > /tmp/cap6.py; echo CAPPUT$((40+2))
+CAPPUT42
+root@(none):/# 
+[pcslaa-client] CAPPUT OK
+[pcslaa-client] $ sysctl net.ipv6.conf.ens3.accept_ra net.ipv6.conf.all.forwarding; nohup python3 /tmp/cap6.py >/tmp/cap6.err 2>&1 & sleep 2; cat /tmp/cap6.log
+sysctl net.ipv6.conf.ens3.accept_ra net.ipv6.conf.all.forwarding;  nohup python3 /tmp/cap6.py >/tmp/cap6.err 2>&1 & sleep 2; cat /tmp/cap6.log; echho CAPON$((40+2))
+net.ipv6.conf.ens3.accept_ra = 1
+net.ipv6.conf.all.forwarding = 0
+[1] 230
+cat: /tmp/cap6.log: No such file or directory
+CAPON42
+root@(none):/# 
+[pcslaa-client] CAPON OK
+[pcslaa-client] $ sysctl -w net.ipv6.conf.ens3.accept_ra=2; ip link set ens3 down; sleep 2; ip link set ens3 up; for i in $(seq 1 36); do ip -6 -br addr show ens3 | grep -q 'fd00:50:' && break; sleep 5; done; ip -6 -br addr; ip -6 route; sysctl net.ipv6.conf.ens3.accept_ra; cat /tmp/cap6.log
+sysctl -w net.ipv6.conf.ens3.accept_ra=2; ip link set ens3 down; ssleep 2; ip link set ens3 up; for i in $(seq 1 36); do ip -6 -br addr show ens3 || grep -q 'fd00:50:' && break; sleep 5; done; ip -6 -br addr; ip -6 route; sysctll net.ipv6.conf.ens3.accept_ra; cat /tmp/cap6.log; echo CSLAAC1$((40+2))
+net.ipv6.conf.ens3.accept_ra = 2
+lo               UNKNOWN        ::1/128 
+ens3             UP             fe80::5054:ff:fe00:5013/64 
+fe80::/64 dev ens3 proto kernel metric 256 pref medium
+net.ipv6.conf.ens3.accept_ra = 2
+cat: /tmp/cap6.log: No such file or directory
+CSLAAC142
+root@(none):/# 
+[pcslaa-client] CSLAAC1 OK
+SLAAC after clean join (no dhcpcd): True
+RESULT client_ipv6_slaac: FAIL capture in log: RA type=134 presence decides product vs harness
+RESULT ra_on_wire: FAIL AF_PACKET capture, client side
+[pcslaa-client] $ dhcpcd -4 -w -t 60 ens3; ip -br addr; ip route; cat /etc/resolv.conf
+dhcpcd -4 -w -t 60 ens3; ip -br addr; ip route; cat /etc/resolv.coonf; echo CDHCP$((40+2))
+dhcpcd-10.1.0 starting
+[  886.896800] 8021q: 802.1Q VLAN Support v1.8
+[  886.902357] 8021q: adding VLAN 0 to HW filter on device ens3
+[  888.710296] cfg80211: Loading compiled-in X.509 certificates for regulatory database
+[  888.890413] Loaded X.509 cert 'benh@debian.org: 577e021cb980e0e820821ba7b54b4961b8b4fadf'
+[  888.893871] Loaded X.509 cert 'romain.perier@gmail.com: 3abbc6ec146e09d1b6016ab9d6cf71dd233f0328'
+[  888.895986] Loaded X.509 cert 'sforshee: 00b28ddf47aef9cea7'
+[  888.897514] Loaded X.509 cert 'wens: 61c038651aabdcf94bd0ac7ff06c7248db18c600'
+DUID 00:01:00:01:32:ae:ef:dc:52:54:00:00:50:13
+ens3: IAID 00:00:50:13
+ens3: soliciting a DHCP lease
+ens3: offered 192.168.50.134 from 192.168.50.1
+ens3: probing address 192.168.50.134/24
+ens3: leased 192.168.50.134 for 86400 seconds
+ens3: adding route to 192.168.50.0/24
+ens3: adding default route via 192.168.50.1
+/usr/lib/dhcpcd/dhcpcd-run-hooks: 132: /usr/lib/dhcpcd/dhcpcd-hooks/20-resolv.conf: cannot create /etc/resolv.conf: Directory nonexistent
+chmod: cannot operate on dangling symlink '/etc/resolv.conf'
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens3             UP             192.168.50.134/24 fe80::5054:ff:fe00:5013/64 
+default via 192.168.50.1 dev ens3 proto dhcp src 192.168.50.134 metric 1002 
+192.168.50.0/24 dev ens3 proto dhcp scope link src 192.168.50.134 metric 1002 
+cat: /etc/resolv.conf: No such file or directory
+CDHCP42
+root@(none):/# 
+[pcslaa-client] CDHCP OK
+[pcslaa-client] $ curl -s -m 20 http://198.51.100.10:18081/slaac-phase; ip -6 -br addr; sysctl net.ipv6.conf.ens3.accept_ra; cat /tmp/cap6.log
+curl -s -m 20 http://198.51.100.10:18081/slaac-phase; ip -6 -br adddr; sysctl net.ipv6.conf.ens3.accept_ra; cat /tmp/cap6.log; echo CFIN6$((40+2)) ddr; sysctl net.ipv6.conf.ens3.accept_ra; cat /tmp/cap6.log; echo CFIN6$((40+2))
+MOYEOS-INET-OK src=10.0.2.118
+lo               UNKNOWN        ::1/128 
+ens3             UP             fe80::5054:ff:fe00:5013/64 
+net.ipv6.conf.ens3.accept_ra = 2
+cat: /tmp/cap6.log: No such file or directory
+CFIN642
+root@(none):/# 
+[pcslaa-client] CFIN6 OK
+RESULT client_dhcp_after_slaac: PASS 192.168.50.134
+[pcslaa-moyeos] $ journalctl -b -u systemd-networkd --no-pager | tail -20; networkctl status ens4 --no-pager | head -25
+journalctl -b -u systemd-networkd --no-pager | tail -20; networkctl status ens4 --no-pager | head -25; echo MFIN6$((40+2))
+12月 12 01:26:12 moyeos systemd-networkd[1385]: /etc/systemd/network/10-moyeos-lan.network:16: Unknown key 'OtherInformationConfiguration' in section [IPv6SendRA], ignoring.
+12月 12 01:26:12 moyeos systemd-networkd[1385]: lo: Link UP
+12月 12 01:26:12 moyeos systemd-networkd[1385]: lo: Gained carrier
+12月 12 01:26:12 moyeos systemd-networkd[1385]: ens3: Link UP
+12月 12 01:26:12 moyeos systemd-networkd[1385]: ens3: Gained carrier
+12月 12 01:26:12 moyeos systemd-networkd[1385]: ens4: Link UP
+12月 12 01:26:12 moyeos systemd-networkd[1385]: ens4: Gained carrier
+12月 12 01:26:12 moyeos systemd-networkd[1385]: docker0: Link UP
+12月 12 01:26:12 moyeos systemd-networkd[1385]: ens3: Gained IPv6LL
+12月 12 01:26:13 moyeos systemd[1]: Started systemd-networkd.service - Network Configuration.
+12月 12 01:26:13 moyeos systemd-networkd[1385]: ens3: Configuring with /etc/systemd/network/10-moyeos-wan.network.
+12月 12 01:26:16 moyeos systemd-networkd[1385]: ens4: Configuring with /etc/systemd/network/10-moyeos-lan.network.
+12月 12 01:26:22 moyeos systemd-networkd[1385]: ens4.10: netdev ready
+12月 12 01:26:24 moyeos systemd-networkd[1385]: ens3: DHCPv4 address 10.0.2.118/24, gateway 10.0.2.2 acquired from 10.0.2.2
+12月 12 01:26:28 moyeos systemd-networkd[1385]: Foreign process 'sysctl[1419]' changed sysctl '/proc/sys/net/ipv6/conf/ens3/accept_ra' from '0' to '2', conflicting with our setting to '0'.
+12月 12 01:26:31 moyeos systemd-networkd[1385]: ens4.10: Configuring with /etc/systemd/network/20-moyeos-vlan-ens4-10.network.
+12月 12 01:26:33 moyeos systemd-networkd[1385]: ens4.10: Link UP
+12月 12 01:26:33 moyeos systemd-networkd[1385]: ens4.10: Gained carrier
+12月 12 01:26:49 moyeos systemd-networkd[1385]: Could not set hostname: Method call timed out
+12月 12 01:26:52 moyeos systemd-networkd[1385]: Could not set hostname: Method call timed out
+● 3: ens4
+                   Link File: /usr/lib/systemd/network/99-default.link
+                Network File: /etc/systemd/network/10-moyeos-lan.network
+                       State: routable (configured)
+                Online state: online
+                        Type: ether
+                        Path: pci-0000:00:04.0
+                      Driver: virtio_net
+                      Vendor: Red Hat, Inc.
+                       Model: Virtio network device
+           Alternative Names: enp0s4
+                              enx525400005003
+            Hardware Address: 52:54:00:00:50:03
+                         MTU: 1500 (min: 68, max: 65535)
+                       QDisc: fq_codel
+IPv6 Address Generation Mode: eui64
+    Number of Queues (Tx/Rx): 1/1
+            Auto negotiation: no
+                     Address: 192.168.50.1
+                              fd00:50::1
+           Activation Policy: up
+         Required For Online: yes
+
+12月 12 01:20:37 moyeos systemd-networkd[335]: ens4: Link UP
+12月 12 01:20:37 moyeos systemd-networkd[335]: ens4: Gained carrier
+MFIN642
+
+[pcslaa-moyeos] MFIN6 OK
+SUMMARY {"upstream_ready": "PASS", "router_boot": "PASS", "panel_1_0_1": "PASS", "setup": "PASS", "apply_phase4_config": "PASS", "client_ipv6_slaac": "FAIL", "ra_on_wire": "FAIL", "client_dhcp_after_slaac": "PASS"}
+counts PASS 6 FAIL 2 other {} elapsed_s 952
+PARTC_SLAAC_DONE VMs stopped

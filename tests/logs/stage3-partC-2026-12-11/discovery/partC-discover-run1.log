@@ -1,0 +1,329 @@
+stage3 Part C phase=discover start 2026-12-11 15:40:14 UTC image /home/hatch/workspace/moyeos/vm-tmp/stage3/MoyeOS-1.0.2-stage3-partB-amd64.qcow2
+               total        used        free      shared  buff/cache   available
+Mem:           7.8Gi       7.1Gi       129Mi        52Mi       910Mi       690Mi
+Swap:          1.0Gi       441Mi       582Mi
+
+ 15:40:14 up 27 min,  0 user,  load average: 0.27, 1.14, 1.59
+
+VM started pcdisc-upstream pid 19052 mem 256
+[pcdisc-upstream] $ mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev; mount -t tmpfs tmpfs /run
+mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmppfs dev /dev; mount -t tmpfs tmpfs /run; echo UMN$((40+2))
+UMN42
+root@(none):/# 
+[pcdisc-upstream] UMN OK
+[pcdisc-upstream] $ echo CmltcG9ydCBzb2NrZXQsIHRocmVhZGluZywgdGltZQpmcm9tIGh0dHAuc2VydmVyIGltcG9ydCBCYXNlSFRUUFJlcXVlc3RIYW5kbGVyLCBUaHJlYWRpbmdIVFRQU2VydmVyCkJJRyA9IGJ5dGVzKChpKjcrMTMpICUgMjUxIGZvciBpIGluIHJhbmdlKDY1NTM2KSkgKiA2NApkZWYgbm90ZShzKToKICAgIHdpdGggb3BlbigiL3RtcC9odHRwLmxvZyIsImEiKSBhcyBmOiBmLndyaXRlKHMrIlxuIikKY2xhc3MgSChCYXNlSFRUUFJlcXVlc3RIYW5kbGVyKToKICAgIGRlZiBkb19HRVQoc2VsZik6CiAgICAgICAgc3JjID0gc2V
+echo CmltcG9ydCBzb2NrZXQsIHRocmVhZGluZywgdGltZQpmcm9tIGh0dHAuc2VyddmVyIGltcG9ydCBCYXNlSFRUUFJlcXVlc3RIYW5kbGVyLCBUaHJlYWRpbmdIVFRQU2VydmVyCkJJRyA9IIGJ5dGVzKChpKjcrMTMpICUgMjUxIGZvciBpIGluIHJhbmdlKDY1NTM2KSkgKiA2NApkZWYgbm90ZShzKKToKICAgIHdpdGggb3BlbigiL3RtcC9odHRwLmxvZyIsImEiKSBhcyBmOiBmLndyaXRlKHMrIlxuIikKYY2xhc3MgSChCYXNlSFRUUFJlcXVlc3RIYW5kbGVyKToKICAgIGRlZiBkb19HRVQoc2VsZik6CiAgICAgIICAgc3JjID0gc2VsZi5jbGllbnRfYWRkcmVzc1swXQogICAgICAgIG5vdGUoZiJSRVEgc3JjPXtzcmN9IIHBhdGg9e3NlbGYucGF0aH0iKQogICAgICAgIGlmIHNlbGYucGF0aCA9PSAiL2JpZyI6CiAgICAgICAgIICAgIHNlbGYuc2VuZF9yZXNwb25zZSgyMDApOyBzZWxmLnNlbmRfaGVhZGVyKCJDb250ZW50LUxlbmd0aaCIsc3RyKGxlbihCSUcpKSk7IHNlbGYuZW5kX2hlYWRlcnMoKQogICAgICAgICAgICBzZWxmLndmaWxlLLndyaXRlKEJJRyk7IHJldHVybgogICAgICAgIGlmIHNlbGYucGF0aCA9PSAiL3Nsb3ciOgogICAgICAgIICAgICBzZWxmLnNlbmRfcmVzcG9uc2UoMjAwKTsgc2VsZi5lbmRfaGVhZGVycygpCiAgICAgICAgICAgIIGZvciBpIGluIHJhbmdlKDQ1KToKICAgICAgICAgICAgICAgIHNlbGYud2ZpbGUud3JpdGUoZiJjaHVuaa3tpfSAiLmVuY29kZSgpKTsgc2VsZi53ZmlsZS5mbHVzaCgpOyB0aW1lLnNsZWVwKDEpCiAgICAgICAgIICAgIHNlbGYud2ZpbGUud3JpdGUoYiJTTE9XLURPTkVcbiIpOyBub3RlKGYiU0xPVy1ET05FIHNyYz17cc3JjfSIpOyByZXR1cm4KICAgICAgICBib2R5ID0gZiJNT1lFT1MtSU5FVC1PSyBzcmM9e3NyY31cbiIuZZW5jb2RlKCkKICAgICAgICBzZWxmLnNlbmRfcmVzcG9uc2UoMjAwKTsgc2VsZi5zZW5kX2hlYWRlcigiQQ29udGVudC1MZW5ndGgiLHN0cihsZW4oYm9keSkpKTsgc2VsZi5lbmRfaGVhZGVycygpCiAgICAgICAgcc2VsZi53ZmlsZS53cml0ZShib2R5KQogICAgZGVmIGxvZ19tZXNzYWdlKHNlbGYsKmEpOiBwYXNzCmNsYYXNzIFM2KFRocmVhZGluZ0hUVFBTZXJ2ZXIpOiBhZGRyZXNzX2ZhbWlseSA9IHNvY2tldC5BRl9JTkVUNNgp0aHJlYWRpbmcuVGhyZWFkKHRhcmdldD1sYW1iZGE6IFM2KCgiMjAwMTpkYjg6OjEwIiwxODA4MSksSSCkuc2VydmVfZm9yZXZlcigpLGRhZW1vbj1UcnVlKS5zdGFydCgpClRocmVhZGluZ0hUVFBTZXJ2ZXIoKKCIxOTguNTEuMTAwLjEwIiwxODA4MSksSCkuc2VydmVfZm9yZXZlcigpCg== | base64 -d > /tmp/uup.py; echo UPUT$((40+2))
+UPUT42
+root@(none):/# 
+[pcdisc-upstream] UPUT OK
+[pcdisc-upstream] $ ip link set lo up; ip link set ens3 up; ip addr add 10.0.2.2/24 dev ens3; ip addr add 198.51.100.10/32 dev lo; ip -6 addr add 2001:db8::10/128 dev lo; sysctl -w net.ipv4.ip_forward=1 net.ipv6.conf.all.forwarding=1; nohup python3 /tmp/up.py >/tmp/up.log 2>&1 & sleep 4; cat /tmp/up.log; dnsmasq -i ens3 --bind-interfaces --listen-address=10.0.2.2 --no-resolv --no-hosts --address=/moyeos.test/198.51.1
+ip link set lo up; ip link set ens3 up; ip addr add 10.0.2.2/24 deev ens3; ip addr add 198.51.100.10/32 dev lo; ip -6 addr add 2001:db8::10/128 devv lo; sysctl -w net.ipv4.ip_forward=1 net.ipv6.conf.all.forwarding=1; nohup pythoon3 /tmp/up.py >/tmp/up.log 2>&1 & sleep 4; cat /tmp/up.log; dnsmasq -i ens3 --biind-interfaces --listen-address=10.0.2.2 --no-resolv --no-hosts --address=/moyeoss.test/198.51.100.10 --dhcp-range=10.0.2.100,10.0.2.200,12h --dhcp-option=3,10.0..2.2 --dhcp-option=6,10.0.2.2 --dhcp-leasefile=/tmp/up.leases --log-dhcp --log-faacility=/tmp/dnsmasq.log; for i in $(seq 1 30); do curl -s -m 5 http://198.51.1000.10:18081/ && break; sleep 3; done; ip -br addr; echo USET$((40+2))
+net.ipv4.ip_forward = 1
+net.ipv6.conf.all.forwarding = 1
+[1] 230
+[   22.458707] random: crng init done
+MOYEOS-INET-OK src=198.51.100.10
+lo               UNKNOWN        127.0.0.1/8 198.51.100.10/32 2001:db8::10/128 ::1/128 
+ens3             UP             10.0.2.2/24 fe80::5054:ff:fe00:5001/64 
+USET42
+root@(none):/# 
+[pcdisc-upstream] USET OK
+RESULT upstream_ready: PASS 
+VM started pcdisc-moyeos pid 19097 mem 768
+VM started pcdisc-client pid 19103 mem 256
+[pcdisc-client] $ mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev; mount -t tmpfs tmpfs /run; ip link set lo up; ip link set ens3 up
+mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmppfs dev /dev; mount -t tmpfs tmpfs /run; ip link set lo up; ip link set ens3 up;  echo CMN$((40+2))
+CMN42
+root@(none):/# 
+[pcdisc-client] CMN OK
+[pcdisc-moyeos] $ for i in $(seq 1 120); do curl -s -m 5 http://127.0.0.1:8090/api/v1/health | grep -q version && break; sleep 5; done; for i in $(seq 1 120); do systemctl is-active docker | grep -q '^active' && break; sleep 5; done; systemctl is-active moyeos-panel moyeos-netd NetworkManager docker; free -m; uptime
+for i in $(seq 1 120); do curl -s -m 5 http://127.0.0.1:8090/api/v1/health | grep -q version && break; sleep 5; done; for i in $(seq 1 120); do systemctl is-active docker | grep -q '^active' && break; sleep 5; done; systemctl is-active moyeos-panel moyeos-netd NetworkManager docker; free -m; uptime; echo WAITBOOT$((40+2))
+active
+active
+active
+active
+               total        used        free      shared  buff/cache   available
+内存：           715         358          52           1         407         356
+交换：             0           0           0
+ 23:46:01 up 4 min,  2 users,  load average: 7.70, 5.05, 2.23
+WAITBOOT42
+root@moyeos:~# 
+[pcdisc-moyeos] WAITBOOT OK
+[pcdisc-moyeos] $ cat /etc/moyeos-stage3-test-image; ip -br addr; ip route; curl -s -m 10 http://127.0.0.1:8090/api/v1/health; echo
+cat /etc/moyeos-stage3-test-image; ip -br addr; ip route; curl -s -m 10 http://127.0.0.1:8090/api/v1/health; echo; echo BOOT$((40+2))
+MoyeOS 1.0.2 stage3 TEST image (incremental, not a release)
+base=MoyeOS-1.0.1-amd64.qcow2 sha256=6cb7d1959141be630487934e38e5985db86115a6b042c3309a0a591518ed3785
+branch=v1.0.2 head=cd7551a+partB-fixes5
+panel sha256=fff021e702325a067903d4252fb554eb7dbbaa229a1a246d82facb7ccc7690c5
+netd sha256=888c68b5091e24a9af8debc6b486d4609bcf1144fa969a81d3122e3993f4bde6
+serial root autologin: TEST ONLY
+core_only=False
+test helper /opt/moyeos-stage3-test/ctrprobe sha256=c94361d3939b25fb68f2e90a9a6f366bdcca5c24a7a8b059eb8ad198cd6639ad
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens3             UP             10.0.2.117/24 fe80::62c3:7340:2cdb:8e44/64 
+ens4             UP             fe80::dc37:5c4b:75a5:6e4c/64 
+docker0          DOWN           172.17.0.1/16 
+default via 10.0.2.2 dev ens3 proto dhcp src 10.0.2.117 metric 100 
+10.0.2.0/24 dev ens3 proto kernel scope link src 10.0.2.117 metric 100 
+172.17.0.0/16 dev docker0 proto kernel scope link src 172.17.0.1 linkdown 
+{"account_setup_done":false,"name":"MoyeOS","network":{"initialized":false,"interfaces_configured":false,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":false,"nftables_generated":false,"generated_files_verified":true,"reasons":["mode_unselected","interfaces_empty","wan_unassigned","lan_unassigned","dhcp_disabled","networkd_wan_not_generated","networkd_lan_not_generated","dnsmasq_not_generated","nftables_not_generated"],"mode":"","dns_service":"networkmanager","nat_configured":false,"forwarding_configured":false},"network_initialized":false,"setup_required":true,"status":"ok","time":"2026-12-11T23:46:07+08:00","version":"1.0.1"}
+
+BOOT42
+root@moyeos:~# 
+[pcdisc-moyeos] BOOT OK
+RESULT router_boot: PASS 
+RESULT panel_1_0_1: PASS appVersion still 1.0.1 until release bump (test image, as Part A/B)
+[pcdisc-moyeos] $ curl -s -X POST -H 'Content-Type: application/json' -d '{"password":"testpass123","confirm":"testpass123"}' http://127.0.0.1:8090/api/v1/setup; echo; curl -s -c /tmp/c.txt -X POST -H 'Content-Type: application/json' -d '{"password":"testpass123"}' http://127.0.0.1:8090/api/v1/login; echo
+curl -s -X POST -H 'Content-Type: application/json' -d '{"password":"testpass123","confirm":"testpass123"}' http://127.0.0.1:8090/api/v1/setup; echo; curl -s -c /tmp/c.txt -X POST -H 'Content-Type: application/json' -d '{"password":"testpass123"}' http://127.0.0.1:8090/api/v1/login; echo; echo SETUP$((40+2))
+{"account_setup_done":true,"autologin_removed":true,"network":{"initialized":false,"interfaces_configured":false,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":false,"nftables_generated":false,"generated_files_verified":true,"reasons":["mode_unselected","interfaces_empty","wan_unassigned","lan_unassigned","dhcp_disabled","networkd_wan_not_generated","networkd_lan_not_generated","dnsmasq_not_generated","nftables_not_generated"],"mode":"","dns_service":"networkmanager","nat_configured":false,"forwarding_configured":false},"network_initialized":false,"setup_done":true,"system_password_set":true}
+
+{"logged_in":true}
+
+SETUP42
+root@moyeos:~# 
+[pcdisc-moyeos] SETUP OK
+RESULT setup: PASS 
+[pcdisc-moyeos] $ echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAicm91dGVyIiwgImludGVyZmFjZXMiOiBbeyJuYW1lIjogImVuczMiLCAicm9sZSI6ICJ3YW4iLCAiaXB2NCI6IHsibW9kZSI6ICJkaGNwIn19LCB7Im5hbWUiOiAiZW5zNCIsICJyb2xlIjogImxhbiIsICJpcHY0IjogeyJtb2RlIjogInN0YXRpYyIsICJhZGRyZXNzIjogIjE5Mi4xNjguNTAuMS8yNCJ9fV0sICJkaGNwIjogeyJlbmFibGVkIjogdHJ1ZSwgInBvb2xfc3RhcnQiOiAiMTkyLjE2OC41MC4xMDAiLCAicG9vbF9lbmQiOiAiMTkyLjE2OC41MC4yMDAiLCAibGVhc2Vfc2V
+echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAicm91dGVyIiwgImludGVyZmFjZXMiOiBbeyJuYW1lIjogImVuczMiLCAicm9sZSI6ICJ3YW4iLCAiaXB2NCI6IHsibW9kZSI6ICJkaGNwIn19LCB7Im5hbWUiOiAiZW5zNCIsICJyb2xlIjogImxhbiIsICJpcHY0IjogeyJtb2RlIjogInN0YXRpYyIsICJhZGRyZXNzIjogIjE5Mi4xNjguNTAuMS8yNCJ9fV0sICJkaGNwIjogeyJlbmFibGVkIjogdHJ1ZSwgInBvb2xfc3RhcnQiOiAiMTkyLjE2OC41MC4xMDAiLCAicG9vbF9lbmQiOiAiMTkyLjE2OC41MC4yMDAiLCAibGVhc2Vfc2Vjb25kcyI6IDg2NDAwfSwgImRucyI6IHsidXBzdHJlYW1zIjogWyIxMC4wLjIuMiJdfSwgIm5hdF9lbmFibGVkIjogdHJ1ZSwgImZpcmV3YWxsX2VuYWJsZWQiOiB0cnVlLCAiaXB2NiI6IHsiZW5hYmxlZCI6IHRydWUsICJsYW5fcHJlZml4IjogImZkMDA6NTA6Oi82NCIsICJyYV9lbmFibGVkIjogdHJ1ZX0sICJzdGF0aWNfcm91dGVzIjogW3siZGVzdGluYXRpb24iOiAiMTAuMTAuMC4wLzE2IiwgImdhdGV3YXkiOiAiMTkyLjE2OC41MC4yNTQifV0sICJmaXJld2FsbF9ydWxlcyI6IFt7Im5hbWUiOiAic3NoLWxhbiIsICJkaXJlY3Rpb24iOiAiaW5wdXQiLCAiYWN0aW9uIjogImFjY2VwdCIsICJwcm90byI6ICJ0Y3AiLCAic3JjX2lwIjogIjE5Mi4xNjguNTAuMC8yNCIsICJkc3RfcG9ydCI6IDIyLCAiZW5hYmxlZCI6IHRydWV9XSwgInZsYW5zIjogW3sicGFyZW50IjogImVuczQiLCAiaWQiOiAxMCwgImFkZHJlc3MiOiAiMTkyLjE2OC42MC4xLzI0In1dLCAiZmFpbG92ZXIiOiB7ImVuYWJsZWQiOiBmYWxzZX19 | base64 -d > /tmp/APPLY1.json; echo APPLY1PUT$((40+2))
+APPLY1PUT42
+root@moyeos:~# 
+[pcdisc-moyeos] APPLY1PUT OK
+[pcdisc-moyeos] $ curl -s -b /tmp/c.txt -m 870 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLY1.json http://127.0.0.1:8090/api/v1/network/apply; echo
+curl -s -b /tmp/c.txt -m 870 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLY1.json http://127.0.0.1:8090/api/v1/network/apply; echo; echo APPLY1$((40+2))
+[  382.609124] systemd-ssh-generator[1354]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[  459.606906] systemd-ssh-generator[1478]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[  504.787644] systemd-ssh-generator[1575]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+{"backup_path":"/var/lib/moyeos-netd/backups/netd-20261211-234946.json.bak","applied_to_network":true,"config_persisted":true,"persist_verified":true,"network_initialized":true,"network":{"initialized":true,"interfaces_configured":true,"wan_assigned":true,"lan_assigned":true,"dhcp_enabled":true,"networkd_wan_generated":true,"networkd_lan_generated":true,"nm_unmanaged_generated":true,"dnsmasq_generated":true,"nftables_generated":true,"generated_files_verified":true,"reasons":[],"mode":"router","management_ip":"192.168.50.1","dns_service":"moyeos-dnsmasq","nat_configured":true,"forwarding_configured":true},"health":"ok","note":"network config applied and verified on disk: systemd-networkd + dnsmasq + nftables; network_initialized=true"}
+
+APPLY142
+root@moyeos:~# 
+[pcdisc-moyeos] APPLY1 OK
+RESULT apply_phase4_config: PASS 
+[pcdisc-moyeos] $ ip -br addr; ip route; cat /etc/resolv.conf; getent ahostsv4 moyeos.test; nft list table inet moyeos
+ip -br addr; ip route; cat /etc/resolv.conf; getent ahostsv4 moyeos.test; nft list table inet moyeos; echo STATE1$((40+2))
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens3             UP             10.0.2.118/24 metric 1024 fe80::5054:ff:fe00:5002/64 fe80::62c3:7340:2cdb:8e44/64 
+ens4             UP             192.168.50.1/24 fd00:50::1/64 
+docker0          DOWN           172.17.0.1/16 
+ens4.10@ens4     UP             192.168.60.1/24 
+default via 10.0.2.2 dev ens3 proto dhcp src 10.0.2.118 metric 1024 
+10.0.2.0/24 dev ens3 proto kernel scope link src 10.0.2.118 metric 1024 
+10.0.2.2 dev ens3 proto dhcp scope link src 10.0.2.118 metric 1024 
+10.10.0.0/16 via 192.168.50.254 dev ens4 proto static 
+172.17.0.0/16 dev docker0 proto kernel scope link src 172.17.0.1 linkdown 
+192.168.50.0/24 dev ens4 proto kernel scope link src 192.168.50.1 
+192.168.60.0/24 dev ens4.10 proto kernel scope link src 192.168.60.1 
+# Generated by moyeos-netd.
+nameserver 127.0.0.1
+198.51.100.10   STREAM moyeos.test
+198.51.100.10   DGRAM  
+198.51.100.10   RAW    
+table inet moyeos {
+	chain input {
+		type filter hook input priority filter; policy drop;
+		iifname "lo" accept
+		ct state established,related accept
+		iifname "ens4" accept
+		icmp type echo-request accept
+		icmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem, echo-request, echo-reply, mld-listener-query, mld-listener-report, mld-listener-done, nd-router-solicit, nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert, mld2-listener-report } accept
+		ip saddr 192.168.50.0/24 tcp dport 22 accept comment "moyeos-custom:ssh-lan"
+	}
+
+	chain forward {
+		type filter hook forward priority filter; policy drop;
+		ct state established,related accept
+		icmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem, echo-request, echo-reply } accept
+		iifname "ens4" oifname "ens3" counter packets 0 bytes 0 accept
+	}
+
+	chain postrouting {
+		type nat hook postrouting priority srcnat; policy accept;
+		oifname "ens3" counter packets 1 bytes 68 masquerade
+	}
+}
+STATE142
+root@moyeos:~# 
+[pcdisc-moyeos] STATE1 OK
+router WAN ip: 10.0.2.118
+RESULT lan_and_wan: PASS 
+RESULT host_dns_router: PASS 
+[pcdisc-client] $ dhcpcd -4 -w -t 60 ens3; ip -br addr; ip route; cat /etc/resolv.conf
+dhcpcd -4 -w -t 60 ens3; ip -br addr; ip route; cat /etc/resolv.coonf; echo CDHCP$((40+2))
+dhcpcd-10.1.0 starting
+[  543.248573] 8021q: 802.1Q VLAN Support v1.8
+[  543.251881] 8021q: adding VLAN 0 to HW filter on device ens3
+[  545.091073] cfg80211: Loading compiled-in X.509 certificates for regulatory database
+[  545.251526] Loaded X.509 cert 'benh@debian.org: 577e021cb980e0e820821ba7b54b4961b8b4fadf'
+[  545.254416] Loaded X.509 cert 'romain.perier@gmail.com: 3abbc6ec146e09d1b6016ab9d6cf71dd233f0328'
+[  545.256493] Loaded X.509 cert 'sforshee: 00b28ddf47aef9cea7'
+[  545.257703] Loaded X.509 cert 'wens: 61c038651aabdcf94bd0ac7ff06c7248db18c600'
+DUID 00:01:00:01:32:ae:d8:23:52:54:00:00:50:13
+ens3: IAID 00:00:50:13
+ens3: soliciting a DHCP lease
+ens3: offered 192.168.50.134 from 192.168.50.1
+ens3: ignoring offer of 192.168.50.134 from 192.168.50.1
+ens3: probing address 192.168.50.134/24
+ens3: leased 192.168.50.134 for 86400 seconds
+ens3: adding route to 192.168.50.0/24
+ens3: adding default route via 192.168.50.1
+/usr/lib/dhcpcd/dhcpcd-run-hooks: 132: /usr/lib/dhcpcd/dhcpcd-hooks/20-resolv.conf: cannot create /etc/resolv.conf: Directory nonexistent
+chmod: cannot operate on dangling symlink '/etc/resolv.conf'
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens3             UP             192.168.50.134/24 fe80::5054:ff:fe00:5013/64 
+default via 192.168.50.1 dev ens3 proto dhcp src 192.168.50.134 metric 1002 
+192.168.50.0/24 dev ens3 proto dhcp scope link src 192.168.50.134 metric 1002 
+cat: /etc/resolv.conf: No such file or directory
+CDHCP42
+root@(none):/# 
+[pcdisc-client] CDHCP OK
+RESULT client_dhcp: PASS 192.168.50.134
+[pcdisc-client] $ curl -s -m 20 http://198.51.100.10:18081/client-nat; busybox nslookup moyeos.test 192.168.50.1
+curl -s -m 20 http://198.51.100.10:18081/client-nat; busybox nsloookup moyeos.test 192.168.50.1; echo CNAT$((40+2))
+MOYEOS-INET-OK src=10.0.2.118
+Server:		192.168.50.1
+Address:	192.168.50.1:53
+
+Name:	moyeos.test
+Address: 198.51.100.10
+
+** server can't find moyeos.test: REFUSED
+
+CNAT42
+root@(none):/# 
+[pcdisc-client] CNAT OK
+RESULT client_nat_dns: PASS LAN client fine -- isolates the container question
+[pcdisc-moyeos] $ mkdir -p /tmp/ctr && cp /opt/moyeos-stage3-test/ctrprobe /tmp/ctr/probe && tar -C /tmp/ctr -cf - . | docker import - moyeos-ctrprobe:test && docker run -d --name probe --restart unless-stopped -p 18088:8080 moyeos-ctrprobe:test /probe serve; sleep 3; docker ps; docker logs probe; docker inspect -f '{{.NetworkSettings.IPAddress}} {{.State.Status}}' probe; docker exec probe /probe env; cat /etc/reso
+mkdir -p /tmp/ctr && cp /opt/moyeos-stage3-test/ctrprobe /tmp/ctr/probe && tar -C /tmp/ctr -cf - . | docker import - moyeos-ctrprobe:test && docker run -d --name probe --restart unless-stopped -p 18088:8080 moyeos-ctrprobe:test /probe serve; sleep 3; docker ps; docker logs probe; docker inspect -f '{{.NetworkSettings.IPAddress}} {{.State.Status}}' probe; docker exec probe /probe env; cat /etc/resolv.conf; iptables -S FORWARD; iptables -S DOCKER-USER; nft list table inet moyeos; echo CTRUP$((40+2))
+sha256:dd600e99c90c560ad6f238ae6b08f173fe2d92bb12a62cf1f3c9fcc548a5eb8f
+418ff5793ef63e2a7070c472364c6be1d5f60bfae1f420aac168d49406bdb69c
+CONTAINER ID   IMAGE                  COMMAND          CREATED              STATUS         PORTS                                         NAMES
+418ff5793ef6   moyeos-ctrprobe:test   "/probe serve"   About a minute ago   Up 7 seconds   0.0.0.0:18088->8080/tcp, :::18088->8080/tcp   probe
+ctrprobe serving :8080 host=418ff5793ef6
+172.17.0.2 running
+--- /etc/resolv.conf ---
+# Generated by Docker Engine.
+# This file can be edited; Docker Engine will not make further changes once it
+# has been modified.
+
+nameserver 8.8.8.8
+nameserver 8.8.4.4
+
+# Based on host file: '/etc/resolv.conf' (legacy)
+# Used default nameservers.
+# Overrides: []
+--- end ---
+iface lo [127.0.0.1/8 ::1/128]
+iface eth0 [172.17.0.2/16]
+# Generated by moyeos-netd.
+nameserver 127.0.0.1
+-P FORWARD DROP
+-A FORWARD -j DOCKER-USER
+-A FORWARD -j DOCKER-ISOLATION-STAGE-1
+-A FORWARD -o docker0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A FORWARD -o docker0 -j DOCKER
+-A FORWARD -i docker0 ! -o docker0 -j ACCEPT
+-A FORWARD -i docker0 -o docker0 -j ACCEPT
+-N DOCKER-USER
+-A DOCKER-USER -i ens4 -o ens3 -m comment --comment moyeos -j ACCEPT
+-A DOCKER-USER -i ens3 -o ens4 -m conntrack --ctstate RELATED,ESTABLISHED -m comment --comment moyeos -j ACCEPT
+-A DOCKER-USER -j RETURN
+table inet moyeos {
+	chain input {
+		type filter hook input priority filter; policy drop;
+		iifname "lo" accept
+		ct state established,related accept
+		iifname "ens4" accept
+		icmp type echo-request accept
+		icmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem, echo-request, echo-reply, mld-listener-query, mld-listener-report, mld-listener-done, nd-router-solicit, nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert, mld2-listener-report } accept
+		ip saddr 192.168.50.0/24 tcp dport 22 accept comment "moyeos-custom:ssh-lan"
+	}
+
+	chain forward {
+		type filter hook forward priority filter; policy drop;
+		ct state established,related accept
+		icmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem, echo-request, echo-reply } accept
+		iifname "ens4" oifname "ens3" counter packets 1 bytes 60 accept
+	}
+
+	chain postrouting {
+		type nat hook postrouting priority srcnat; policy accept;
+		oifname "ens3" counter packets 244 bytes 18979 masquerade
+	}
+}
+CTRUP42
+root@moyeos:~# 
+[pcdisc-moyeos] CTRUP OK
+RESULT container_running_published: PASS 
+PRE-FIX container adjudication (FAIL here = proven bug, golden fix authorized)
+[pcdisc-moyeos] $ docker exec probe /probe get http://198.51.100.10:18081/ctr-prefix; echo ctr_egress_rc:$?
+docker exec probe /probe get http://198.51.100.10:18081/ctr-prefix; echo ctr_egress_rc:$?; echo CTREPREFIX$((40+2))
+GET-ERROR: Get "http://198.51.100.10:18081/ctr-prefix": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+ctr_egress_rc:1
+CTREPREFIX42
+root@moyeos:~# 
+[pcdisc-moyeos] CTREPREFIX OK
+RESULT container_egress_prefix: FAIL pre-fix image: stage2 suspicion, live verdict
+[pcdisc-moyeos] $ docker exec probe /probe resolve moyeos.test; echo ctr_dns_rc:$?; docker exec probe /probe get http://moyeos.test:18081/ctr-dns-prefix; echo rc:$?
+docker exec probe /probe resolve moyeos.test; echo ctr_dns_rc:$?; docker exec probe /probe get http://moyeos.test:18081/ctr-dns-prefix; echo rc:$?; echo CTRDPREFIX$((40+2))
+--- /etc/resolv.conf ---
+# Generated by Docker Engine.
+# This file can be edited; Docker Engine will not make further changes once it
+# has been modified.
+
+nameserver 8.8.8.8
+nameserver 8.8.4.4
+
+# Based on host file: '/etc/resolv.conf' (legacy)
+# Used default nameservers.
+# Overrides: []
+--- end ---
+RESOLVE-ERROR: lookup moyeos.test on 8.8.4.4:53: dial udp 8.8.4.4:53: i/o timeout
+ctr_dns_rc:1
+GET-ERROR: Get "http://moyeos.test:18081/ctr-dns-prefix": dial tcp: lookup moyeos.test on 8.8.4.4:53: read udp 172.17.0.2:47521->8.8.4.4:53: i/o timeout
+rc:1
+CTRDPREFIX42
+root@moyeos:~# 
+[pcdisc-moyeos] CTRDPREFIX OK
+RESULT container_dns_prefix: FAIL pre-fix image: stage2 suspicion, live verdict
+[pcdisc-client] $ curl -s -m 20 http://192.168.50.1:18088/from-lan-prefix; echo pub_rc:$?
+curl -s -m 20 http://192.168.50.1:18088/from-lan-prefix; echo pub__rc:$?; echo CPUBPREFIX$((40+2))
+pub_rc:28
+CPUBPREFIX42
+root@(none):/# 
+[pcdisc-client] CPUBPREFIX OK
+RESULT container_published_lan_prefix: FAIL pre-fix image: stage2 suspicion, live verdict
+[pcdisc-moyeos] $ nft list table inet moyeos | grep -E 'counter|policy'; iptables -L FORWARD -v -n; journalctl -u moyeos-netd --no-pager -n 20
+nft list table inet moyeos | grep -E 'counter|policy'; iptables -L FORWARD -v -n; journalctl -u moyeos-netd --no-pager -n 20; echo MFIN$((40+2))
+		type filter hook input priority filter; policy drop;
+		type filter hook forward priority filter; policy drop;
+		iifname "ens4" oifname "ens3" counter packets 1 bytes 60 accept
+		type nat hook postrouting priority srcnat; policy accept;
+		oifname "ens3" counter packets 406 bytes 31625 masquerade
+Chain FORWARD (policy DROP 0 packets, 0 bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+   11   823 DOCKER-USER  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+    0     0 DOCKER-ISOLATION-STAGE-1  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+    0     0 ACCEPT     all  --  *      docker0  0.0.0.0/0            0.0.0.0/0            ctstate RELATED,ESTABLISHED
+    0     0 DOCKER     all  --  *      docker0  0.0.0.0/0            0.0.0.0/0           
+    0     0 ACCEPT     all  --  docker0 !docker0  0.0.0.0/0            0.0.0.0/0           
+    0     0 ACCEPT     all  --  docker0 docker0  0.0.0.0/0            0.0.0.0/0           
+12月 11 23:42:54 moyeos systemd[1]: Started moyeos-netd.service - MoyeOS network core daemon (netd).
+12月 11 23:42:58 moyeos (eos-netd)[554]: [0;1;38:5:185m[0;1;38:5:185mmoyeos-netd.service: ConfigurationDirectory 'moyeos' already exists but the mode is different. (File system: 770 ConfigurationDirectoryMode: 750)
+12月 11 23:43:07 moyeos moyeos-netd[554]: 2026/12/11 23:43:06 moyeos-netd 1.0.1 listening on /run/moyeos/netd.sock
+12月 11 23:46:26 moyeos chpasswd[1198]: pam_unix(chpasswd:chauthtok): password changed for moye
+12月 11 23:46:26 moyeos chpasswd[1198]: [0;1;38:5:185m[0;1;38:5:185mgkr-pam: couldn't update the login keyring password: no old password was entered
+12月 11 23:46:29 moyeos usermod[1210]: add 'moye' to shadow group 'docker'
+12月 11 23:46:31 moyeos usermod[1220]: add 'moye' to shadow group 'moyeos'
+MFIN42
+root@moyeos:~# 
+[pcdisc-moyeos] MFIN OK
+[pcdisc-upstream] $ cat /tmp/http.log
+cat /tmp/http.log; echo UFIN$((40+2))
+REQ src=198.51.100.10 path=/
+REQ src=10.0.2.118 path=/client-nat
+UFIN42
+root@(none):/# 
+[pcdisc-upstream] UFIN OK
+SUMMARY {"upstream_ready": "PASS", "router_boot": "PASS", "panel_1_0_1": "PASS", "setup": "PASS", "apply_phase4_config": "PASS", "lan_and_wan": "PASS", "host_dns_router": "PASS", "client_dhcp": "PASS", "client_nat_dns": "PASS", "container_running_published": "PASS", "container_egress_prefix": "FAIL", "container_dns_prefix": "FAIL", "container_published_lan_prefix": "FAIL"}
+counts PASS 10 FAIL 3 other {} elapsed_s 868
+PARTC_DISCOVER_DONE VMs stopped

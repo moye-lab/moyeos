@@ -1,0 +1,1377 @@
+stage3 Part C phase=full start 2026-12-11 19:42:19 UTC image /home/hatch/workspace/moyeos/vm-tmp/stage3/MoyeOS-1.0.2-stage3-partC3-amd64.qcow2
+               total        used        free      shared  buff/cache   available
+Mem:           7.8Gi       6.2Gi       527Mi       114Mi       1.5Gi       1.6Gi
+Swap:          1.0Gi          0B       1.0Gi
+
+ 19:42:19 up 0 min,  0 user,  load average: 1.69, 0.46, 0.16
+
+VM started pcfull-upstream pid 1886 mem 256
+[pcfull-upstream] $ mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev; mount -t tmpfs tmpfs /run
+mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmppfs dev /dev; mount -t tmpfs tmpfs /run; echo UMN$((40+2))
+UMN42
+root@(none):/# 
+[pcfull-upstream] UMN OK
+[pcfull-upstream] $ echo CmltcG9ydCBzb2NrZXQsIHRocmVhZGluZywgdGltZQpmcm9tIGh0dHAuc2VydmVyIGltcG9ydCBCYXNlSFRUUFJlcXVlc3RIYW5kbGVyLCBUaHJlYWRpbmdIVFRQU2VydmVyCkJJRyA9IGJ5dGVzKChpKjcrMTMpICUgMjUxIGZvciBpIGluIHJhbmdlKDY1NTM2KSkgKiA2NApkZWYgbm90ZShzKToKICAgIHdpdGggb3BlbigiL3RtcC9odHRwLmxvZyIsImEiKSBhcyBmOiBmLndyaXRlKHMrIlxuIikKY2xhc3MgSChCYXNlSFRUUFJlcXVlc3RIYW5kbGVyKToKICAgIGRlZiBkb19HRVQoc2VsZik6CiAgICAgICAgc3JjID0gc2V
+echo CmltcG9ydCBzb2NrZXQsIHRocmVhZGluZywgdGltZQpmcm9tIGh0dHAuc2VyddmVyIGltcG9ydCBCYXNlSFRUUFJlcXVlc3RIYW5kbGVyLCBUaHJlYWRpbmdIVFRQU2VydmVyCkJJRyA9IIGJ5dGVzKChpKjcrMTMpICUgMjUxIGZvciBpIGluIHJhbmdlKDY1NTM2KSkgKiA2NApkZWYgbm90ZShzKKToKICAgIHdpdGggb3BlbigiL3RtcC9odHRwLmxvZyIsImEiKSBhcyBmOiBmLndyaXRlKHMrIlxuIikKYY2xhc3MgSChCYXNlSFRUUFJlcXVlc3RIYW5kbGVyKToKICAgIGRlZiBkb19HRVQoc2VsZik6CiAgICAgIICAgc3JjID0gc2VsZi5jbGllbnRfYWRkcmVzc1swXQogICAgICAgIG5vdGUoZiJSRVEgc3JjPXtzcmN9IIHBhdGg9e3NlbGYucGF0aH0iKQogICAgICAgIGlmIHNlbGYucGF0aCA9PSAiL2JpZyI6CiAgICAgICAgIICAgIHNlbGYuc2VuZF9yZXNwb25zZSgyMDApOyBzZWxmLnNlbmRfaGVhZGVyKCJDb250ZW50LUxlbmd0aaCIsc3RyKGxlbihCSUcpKSk7IHNlbGYuZW5kX2hlYWRlcnMoKQogICAgICAgICAgICBzZWxmLndmaWxlLLndyaXRlKEJJRyk7IHJldHVybgogICAgICAgIGlmIHNlbGYucGF0aCA9PSAiL3Nsb3ciOgogICAgICAgIICAgICBzZWxmLnNlbmRfcmVzcG9uc2UoMjAwKTsgc2VsZi5lbmRfaGVhZGVycygpCiAgICAgICAgICAgIIGZvciBpIGluIHJhbmdlKDQ1KToKICAgICAgICAgICAgICAgIHNlbGYud2ZpbGUud3JpdGUoZiJjaHVuaa3tpfSAiLmVuY29kZSgpKTsgc2VsZi53ZmlsZS5mbHVzaCgpOyB0aW1lLnNsZWVwKDEpCiAgICAgICAgIICAgIHNlbGYud2ZpbGUud3JpdGUoYiJTTE9XLURPTkVcbiIpOyBub3RlKGYiU0xPVy1ET05FIHNyYz17cc3JjfSIpOyByZXR1cm4KICAgICAgICBib2R5ID0gZiJNT1lFT1MtSU5FVC1PSyBzcmM9e3NyY31cbiIuZZW5jb2RlKCkKICAgICAgICBzZWxmLnNlbmRfcmVzcG9uc2UoMjAwKTsgc2VsZi5zZW5kX2hlYWRlcigiQQ29udGVudC1MZW5ndGgiLHN0cihsZW4oYm9keSkpKTsgc2VsZi5lbmRfaGVhZGVycygpCiAgICAgICAgcc2VsZi53ZmlsZS53cml0ZShib2R5KQogICAgZGVmIGxvZ19tZXNzYWdlKHNlbGYsKmEpOiBwYXNzCmNsYYXNzIFM2KFRocmVhZGluZ0hUVFBTZXJ2ZXIpOiBhZGRyZXNzX2ZhbWlseSA9IHNvY2tldC5BRl9JTkVUNNgp0aHJlYWRpbmcuVGhyZWFkKHRhcmdldD1sYW1iZGE6IFM2KCgiMjAwMTpkYjg6OjEwIiwxODA4MSksSSCkuc2VydmVfZm9yZXZlcigpLGRhZW1vbj1UcnVlKS5zdGFydCgpClRocmVhZGluZ0hUVFBTZXJ2ZXIoKKCIxOTguNTEuMTAwLjEwIiwxODA4MSksSCkuc2VydmVfZm9yZXZlcigpCg== | base64 -d > /tmp/uup.py; echo UPUT$((40+2))
+UPUT42
+root@(none):/# 
+[pcfull-upstream] UPUT OK
+[pcfull-upstream] $ ip link set lo up; ip link set ens3 up; ip addr add 10.0.2.2/24 dev ens3; ip addr add 198.51.100.10/32 dev lo; ip -6 addr add 2001:db8::10/128 dev lo; sysctl -w net.ipv4.ip_forward=1 net.ipv6.conf.all.forwarding=1; nohup python3 /tmp/up.py >/tmp/up.log 2>&1 & sleep 4; cat /tmp/up.log; dnsmasq -i ens3 --bind-interfaces --listen-address=10.0.2.2 --no-resolv --no-hosts --address=/moyeos.test/198.51.1
+ip link set lo up; ip link set ens3 up; ip addr add 10.0.2.2/24 deev ens3; ip addr add 198.51.100.10/32 dev lo; ip -6 addr add 2001:db8::10/128 devv lo; sysctl -w net.ipv4.ip_forward=1 net.ipv6.conf.all.forwarding=1; nohup pythoon3 /tmp/up.py >/tmp/up.log 2>&1 & sleep 4; cat /tmp/up.log; dnsmasq -i ens3 --biind-interfaces --listen-address=10.0.2.2 --no-resolv --no-hosts --address=/moyeoss.test/198.51.100.10 --dhcp-range=10.0.2.100,10.0.2.200,12h --dhcp-option=3,10.0..2.2 --dhcp-option=6,10.0.2.2 --dhcp-leasefile=/tmp/up.leases --log-dhcp --log-faacility=/tmp/dnsmasq.log; for i in $(seq 1 30); do curl -s -m 5 http://198.51.1000.10:18081/ && break; sleep 3; done; ip -br addr; echo USET$((40+2))
+net.ipv4.ip_forward = 1
+net.ipv6.conf.all.forwarding = 1
+[1] 229
+[   24.622340] random: crng init done
+MOYEOS-INET-OK src=198.51.100.10
+lo               UNKNOWN        127.0.0.1/8 198.51.100.10/32 2001:db8::10/128 ::1/128 
+ens3             UP             10.0.2.2/24 fe80::5054:ff:fe00:5001/64 
+USET42
+root@(none):/# 
+[pcfull-upstream] USET OK
+RESULT upstream_ready: PASS 
+VM started pcfull-moyeos pid 1976 mem 768
+VM started pcfull-client pid 1989 mem 256
+[pcfull-client] $ mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev; mount -t tmpfs tmpfs /run; ip link set lo up; ip link set ens3 up
+mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmppfs dev /dev; mount -t tmpfs tmpfs /run; ip link set lo up; ip link set ens3 up;  echo CMN$((40+2))
+CMN42
+root@(none):/# 
+[pcfull-client] CMN OK
+[pcfull-moyeos] $ for i in $(seq 1 120); do curl -s -m 5 http://127.0.0.1:8090/api/v1/health | grep -q version && break; sleep 5; done; for i in $(seq 1 120); do systemctl is-active docker | grep -q '^active' && break; sleep 5; done; systemctl is-active moyeos-panel moyeos-netd NetworkManager docker; free -m; uptime
+for i in $(seq 1 120); do curl -s -m 5 http://127.0.0.1:8090/api/v1/health | grep -q version && break; sleep 5; done; for i in $(seq 1 120); do systemctl is-active docker | grep -q '^active' && break; sleep 5; done; systemctl is-active moyeos-panel moyeos-netd NetworkManager docker; free -m; uptime; echo WAITBOOT$((40+2))
+active
+active
+active
+active
+               total        used        free      shared  buff/cache   available
+内存：           715         364          53           1         399         350
+交换：             0           0           0
+ 03:50:55 up 7 min,  2 users,  load average: 8.20, 6.69, 3.37
+WAITBOOT42
+
+[pcfull-moyeos] WAITBOOT OK
+[pcfull-moyeos] $ cat /etc/moyeos-stage3-test-image; ip -br addr; ip route; curl -s -m 10 http://127.0.0.1:8090/api/v1/health; echo
+cat /etc/moyeos-stage3-test-image; ip -br addr; ip route; curl -s -m 10 http://127.0.0.1:8090/api/v1/health; echo; echo BOOT$((40+2))
+MoyeOS 1.0.2 stage3 TEST image (incremental, not a release)
+base=MoyeOS-1.0.1-amd64.qcow2 sha256=6cb7d1959141be630487934e38e5985db86115a6b042c3309a0a591518ed3785
+branch=v1.0.2 head=8917ffc+partC-all-fixes
+panel sha256=f7f27fcbce8b1072a5d759f6c65da562f1058388577a793be828e0c809b8b3c5
+netd sha256=d717f70432ffe7bde5d5b39b4d698dfa33bf73e6533fa9aa211237926ce13f16
+serial root autologin: TEST ONLY
+core_only=False
+test helper /opt/moyeos-stage3-test/ctrprobe sha256=058fbc1dedeb0d85c02618755db040cb76eb3bd9c641546715514b009f835690
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens3             UP             10.0.2.117/24 fe80::2a55:b14f:4a91:5d45/64 
+ens4             UP             
+docker0          DOWN           172.17.0.1/16 
+default via 10.0.2.2 dev ens3 proto dhcp src 10.0.2.117 metric 100 
+10.0.2.0/24 dev ens3 proto kernel scope link src 10.0.2.117 metric 100 
+172.17.0.0/16 dev docker0 proto kernel scope link src 172.17.0.1 linkdown 
+{"account_setup_done":false,"name":"MoyeOS","network":{"initialized":false,"interfaces_configured":false,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":false,"nftables_generated":false,"generated_files_verified":true,"reasons":["mode_unselected","interfaces_empty","wan_unassigned","lan_unassigned","dhcp_disabled","networkd_wan_not_generated","networkd_lan_not_generated","dnsmasq_not_generated","nftables_not_generated"],"mode":"","dns_service":"networkmanager","nat_configured":false,"forwarding_configured":false},"network_initialized":false,"setup_required":true,"status":"ok","time":"2026-12-12T03:51:00+08:00","version":"1.0.1"}
+
+BOOT42
+root@moyeos:~# 
+[pcfull-moyeos] BOOT OK
+RESULT router_boot: PASS 
+RESULT panel_1_0_1: PASS appVersion still 1.0.1 until release bump (test image, as Part A/B)
+[pcfull-moyeos] $ curl -s -X POST -H 'Content-Type: application/json' -d '{"password":"testpass123","confirm":"testpass123"}' http://127.0.0.1:8090/api/v1/setup; echo; curl -s -c /tmp/c.txt -X POST -H 'Content-Type: application/json' -d '{"password":"testpass123"}' http://127.0.0.1:8090/api/v1/login; echo
+curl -s -X POST -H 'Content-Type: application/json' -d '{"password":"testpass123","confirm":"testpass123"}' http://127.0.0.1:8090/api/v1/setup; echo; curl -s -c /tmp/c.txt -X POST -H 'Content-Type: application/json' -d '{"password":"testpass123"}' http://127.0.0.1:8090/api/v1/login; echo; echo SETUP$((40+2))
+{"account_setup_done":true,"autologin_removed":true,"network":{"initialized":false,"interfaces_configured":false,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":false,"nftables_generated":false,"generated_files_verified":true,"reasons":["mode_unselected","interfaces_empty","wan_unassigned","lan_unassigned","dhcp_disabled","networkd_wan_not_generated","networkd_lan_not_generated","dnsmasq_not_generated","nftables_not_generated"],"mode":"","dns_service":"networkmanager","nat_configured":false,"forwarding_configured":false},"network_initialized":false,"setup_done":true,"system_password_set":true}
+
+{"logged_in":true}
+
+SETUP42
+root@moyeos:~# 
+[pcfull-moyeos] SETUP OK
+RESULT setup: PASS 
+[pcfull-moyeos] $ echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAicm91dGVyIiwgImludGVyZmFjZXMiOiBbeyJuYW1lIjogImVuczMiLCAicm9sZSI6ICJ3YW4iLCAiaXB2NCI6IHsibW9kZSI6ICJkaGNwIn19LCB7Im5hbWUiOiAiZW5zNCIsICJyb2xlIjogImxhbiIsICJpcHY0IjogeyJtb2RlIjogInN0YXRpYyIsICJhZGRyZXNzIjogIjE5Mi4xNjguNTAuMS8yNCJ9fV0sICJkaGNwIjogeyJlbmFibGVkIjogdHJ1ZSwgInBvb2xfc3RhcnQiOiAiMTkyLjE2OC41MC4xMDAiLCAicG9vbF9lbmQiOiAiMTkyLjE2OC41MC4yMDAiLCAibGVhc2Vfc2V
+echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAicm91dGVyIiwgImludGVyZmFjZXMiOiBbeyJuYW1lIjogImVuczMiLCAicm9sZSI6ICJ3YW4iLCAiaXB2NCI6IHsibW9kZSI6ICJkaGNwIn19LCB7Im5hbWUiOiAiZW5zNCIsICJyb2xlIjogImxhbiIsICJpcHY0IjogeyJtb2RlIjogInN0YXRpYyIsICJhZGRyZXNzIjogIjE5Mi4xNjguNTAuMS8yNCJ9fV0sICJkaGNwIjogeyJlbmFibGVkIjogdHJ1ZSwgInBvb2xfc3RhcnQiOiAiMTkyLjE2OC41MC4xMDAiLCAicG9vbF9lbmQiOiAiMTkyLjE2OC41MC4yMDAiLCAibGVhc2Vfc2Vjb25kcyI6IDg2NDAwfSwgImRucyI6IHsidXBzdHJlYW1zIjogWyIxMC4wLjIuMiJdfSwgIm5hdF9lbmFibGVkIjogdHJ1ZSwgImZpcmV3YWxsX2VuYWJsZWQiOiB0cnVlLCAiaXB2NiI6IHsiZW5hYmxlZCI6IHRydWUsICJsYW5fcHJlZml4IjogImZkMDA6NTA6Oi82NCIsICJyYV9lbmFibGVkIjogdHJ1ZX0sICJzdGF0aWNfcm91dGVzIjogW3siZGVzdGluYXRpb24iOiAiMTAuMTAuMC4wLzE2IiwgImdhdGV3YXkiOiAiMTkyLjE2OC41MC4yNTQifV0sICJmaXJld2FsbF9ydWxlcyI6IFt7Im5hbWUiOiAic3NoLWxhbiIsICJkaXJlY3Rpb24iOiAiaW5wdXQiLCAiYWN0aW9uIjogImFjY2VwdCIsICJwcm90byI6ICJ0Y3AiLCAic3JjX2lwIjogIjE5Mi4xNjguNTAuMC8yNCIsICJkc3RfcG9ydCI6IDIyLCAiZW5hYmxlZCI6IHRydWV9XSwgInZsYW5zIjogW3sicGFyZW50IjogImVuczQiLCAiaWQiOiAxMCwgImFkZHJlc3MiOiAiMTkyLjE2OC42MC4xLzI0In1dLCAiZmFpbG92ZXIiOiB7ImVuYWJsZWQiOiBmYWxzZX19 | base64 -d > /tmp/APPLY1.json; echo APPLY1PUT$((40+2))
+APPLY1PUT42
+root@moyeos:~# 
+[pcfull-moyeos] APPLY1PUT OK
+[pcfull-moyeos] $ curl -s -b /tmp/c.txt -m 870 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLY1.json http://127.0.0.1:8090/api/v1/network/apply; echo
+curl -s -b /tmp/c.txt -m 870 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLY1.json http://127.0.0.1:8090/api/v1/network/apply; echo; echo APPLY1$((40+2))
+[  563.368723] systemd-ssh-generator[1363]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[  613.166410] systemd-ssh-generator[1480]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[  647.658090] systemd-ssh-generator[1566]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+{"backup_path":"/var/lib/moyeos-netd/backups/netd-20261212-035427.json.bak","applied_to_network":true,"config_persisted":true,"persist_verified":true,"network_initialized":true,"network":{"initialized":true,"interfaces_configured":true,"wan_assigned":true,"lan_assigned":true,"dhcp_enabled":true,"networkd_wan_generated":true,"networkd_lan_generated":true,"nm_unmanaged_generated":true,"dnsmasq_generated":true,"nftables_generated":true,"generated_files_verified":true,"reasons":[],"mode":"router","management_ip":"192.168.50.1","dns_service":"moyeos-dnsmasq","nat_configured":true,"forwarding_configured":true},"health":"ok","note":"network config applied and verified on disk: systemd-networkd + dnsmasq + nftables; network_initialized=true"}
+
+APPLY142
+
+[pcfull-moyeos] APPLY1 OK
+RESULT apply_phase4_config: PASS 
+[pcfull-moyeos] $ ip -br addr; ip route; ip -br link show ens4.10; nft list table inet moyeos; cat /etc/resolv.conf; iptables -S DOCKER-USER; sysctl net.ipv4.ip_forward net.ipv6.conf.all.forwarding
+ip -br addr; ip route; ip -br link show ens4.10; nft list table inet moyeos; cat /etc/resolv.conf; iptables -S DOCKER-USER; sysctl net.ipv4.ip_forward net.ipv6.conf.all.forwarding; echo NETS$((40+2))
+root@moyeos:~# ip -br addr; ip route; ip -br link show ens4.10; nft list table inet moyeos; cat /etc/resolv.conf; iptables -S DOCKER-USER; sysctl net.ipv4.ip_forward net.ipv6.conf.all.forwarding; echo NETS$((40+2))
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens3             UP             10.0.2.118/24 metric 1024 fe80::5054:ff:fe00:5002/64 
+ens4             UP             192.168.50.1/24 fd00:50::1/64 fe80::5054:ff:fe00:5003/64 
+docker0          DOWN           172.17.0.1/16 
+ens4.10@ens4     UP             192.168.60.1/24 
+default via 10.0.2.2 dev ens3 proto dhcp src 10.0.2.118 metric 1024 
+10.0.2.0/24 dev ens3 proto kernel scope link src 10.0.2.118 metric 1024 
+10.0.2.2 dev ens3 proto dhcp scope link src 10.0.2.118 metric 1024 
+10.10.0.0/16 via 192.168.50.254 dev ens4 proto static 
+172.17.0.0/16 dev docker0 proto kernel scope link src 172.17.0.1 linkdown 
+192.168.50.0/24 dev ens4 proto kernel scope link src 192.168.50.1 
+192.168.60.0/24 dev ens4.10 proto kernel scope link src 192.168.60.1 
+ens4.10@ens4     UP             52:54:00:00:50:03 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+table inet moyeos {
+	chain input {
+		type filter hook input priority filter; policy drop;
+		iifname "lo" accept
+		ct state established,related accept
+		iifname "ens4" accept
+		icmp type echo-request accept
+		icmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem, echo-request, echo-reply, mld-listener-query, mld-listener-report, mld-listener-done, nd-router-solicit, nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert, mld2-listener-report } accept
+		iifname "docker0" udp dport 53 accept comment "moyeos-docker-dns"
+		iifname "docker0" tcp dport 53 accept comment "moyeos-docker-dns"
+		iifname "br-*" udp dport 53 accept comment "moyeos-docker-dns"
+		iifname "br-*" tcp dport 53 accept comment "moyeos-docker-dns"
+		ip saddr 192.168.50.0/24 tcp dport 22 accept comment "moyeos-custom:ssh-lan"
+	}
+
+	chain forward {
+		type filter hook forward priority filter; policy drop;
+		ct state established,related accept
+		icmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem, echo-request, echo-reply } accept
+		iifname "ens4" oifname "ens3" counter packets 0 bytes 0 accept
+		iifname "docker0" counter packets 0 bytes 0 accept comment "moyeos-docker-bridge"
+		iifname "br-*" counter packets 0 bytes 0 accept comment "moyeos-docker-bridge"
+		oifname "docker0" counter packets 0 bytes 0 accept comment "moyeos-docker-bridge"
+		oifname "br-*" counter packets 0 bytes 0 accept comment "moyeos-docker-bridge"
+	}
+
+	chain postrouting {
+		type nat hook postrouting priority srcnat; policy accept;
+		oifname "ens3" counter packets 59 bytes 5745 masquerade
+	}
+}
+# Generated by moyeos-netd.
+nameserver 127.0.0.1
+nameserver 192.168.50.1
+-N DOCKER-USER
+-A DOCKER-USER -i ens4 -o ens3 -m comment --comment moyeos -j ACCEPT
+-A DOCKER-USER -i ens3 -o ens4 -m conntrack --ctstate RELATED,ESTABLISHED -m comment --comment moyeos -j ACCEPT
+-A DOCKER-USER -j RETURN
+net.ipv4.ip_forward = 1
+net.ipv6.conf.all.forwarding = 1
+NETS42
+root@moyeos:~# 
+[pcfull-moyeos] NETS OK
+router WAN ip: 10.0.2.118
+RESULT lan_and_wan: PASS WAN DHCP lease + gateway, LAN static
+RESULT ipv6_lan_addr: PASS 
+RESULT static_route: PASS 
+RESULT vlan_iface: PASS 
+RESULT custom_fw_rule: PASS 
+RESULT docker_user_router_rules: PASS 
+RESULT resolv_loopback_plus_lan: PASS container DNS fix, host file
+[pcfull-moyeos] $ getent ahostsv4 moyeos.test; curl -s -m 20 http://moyeos.test:18081/router-host
+getent ahostsv4 moyeos.test; curl -s -m 20 http://moyeos.test:18081/router-host; echo MHOST$((40+2))
+198.51.100.10   STREAM moyeos.test
+198.51.100.10   DGRAM  
+198.51.100.10   RAW    
+MOYEOS-INET-OK src=10.0.2.118
+MHOST42
+root@moyeos:~# 
+[pcfull-moyeos] MHOST OK
+RESULT host_dns_and_net_router: PASS 
+[pcfull-client] $ sysctl -w net.ipv6.conf.ens3.accept_ra=2; ip link set ens3 down; sleep 2; ip link set ens3 up
+sysctl -w net.ipv6.conf.ens3.accept_ra=2; ip link set ens3 down; ssleep 2; ip link set ens3 up; echo CJOIN$((40+2))
+net.ipv6.conf.ens3.accept_ra = 2
+CJOIN42
+root@(none):/# 
+[pcfull-client] CJOIN OK
+[pcfull-client] $ dhcpcd -4 -w -t 60 ens3; ip -br addr; ip route; cat /etc/resolv.conf
+dhcpcd -4 -w -t 60 ens3; ip -br addr; ip route; cat /etc/resolv.coonf; echo CDHCP$((40+2))
+dhcpcd-10.1.0 starting
+[  701.741895] 8021q: 802.1Q VLAN Support v1.8
+[  701.747875] 8021q: adding VLAN 0 to HW filter on device ens3
+[  703.866184] cfg80211: Loading compiled-in X.509 certificates for regulatory database
+[  703.972817] Loaded X.509 cert 'benh@debian.org: 577e021cb980e0e820821ba7b54b4961b8b4fadf'
+[  703.974910] Loaded X.509 cert 'romain.perier@gmail.com: 3abbc6ec146e09d1b6016ab9d6cf71dd233f0328'
+[  703.976033] Loaded X.509 cert 'sforshee: 00b28ddf47aef9cea7'
+[  704.032041] Loaded X.509 cert 'wens: 61c038651aabdcf94bd0ac7ff06c7248db18c600'
+DUID 00:01:00:01:32:af:11:85:52:54:00:00:50:13
+ens3: IAID 00:00:50:13
+ens3: soliciting a DHCP lease
+ens3: offered 192.168.50.134 from 192.168.50.1
+ens3: probing address 192.168.50.134/24
+ens3: leased 192.168.50.134 for 86400 seconds
+ens3: adding route to 192.168.50.0/24
+ens3: adding default route via 192.168.50.1
+/usr/lib/dhcpcd/dhcpcd-run-hooks: 132: /usr/lib/dhcpcd/dhcpcd-hooks/20-resolv.conf: cannot create /etc/resolv.conf: Directory nonexistent
+chmod: cannot operate on dangling symlink '/etc/resolv.conf'
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens3             UP             192.168.50.134/24 fd00:50::5054:ff:fe00:5013/64 fe80::5054:ff:fe00:5013/64 
+default via 192.168.50.1 dev ens3 proto dhcp src 192.168.50.134 metric 1002 
+192.168.50.0/24 dev ens3 proto dhcp scope link src 192.168.50.134 metric 1002 
+cat: /etc/resolv.conf: No such file or directory
+CDHCP42
+root@(none):/# 
+[pcfull-client] CDHCP OK
+RESULT client_dhcp: PASS 192.168.50.134
+[pcfull-client] $ curl -s -m 20 http://198.51.100.10:18081/client-nat; busybox nslookup moyeos.test 192.168.50.1; sysctl -w net.ipv6.conf.ens3.accept_ra=2; for i in $(seq 1 24); do ip -6 -br addr show ens3 | grep -q 'fd00:50:' && break; sleep 5; done; ip -6 -br addr; ip -6 route
+curl -s -m 20 http://198.51.100.10:18081/client-nat; busybox nsloookup moyeos.test 192.168.50.1; sysctl -w net.ipv6.conf.ens3.accept_ra=2; for i inn $(seq 1 24); do ip -6 -br addr show ens3 | grep -q 'fd00:50:' && break; sleep 55; done; ip -6 -br addr; ip -6 route; echo CNAT$((40+2))
+MOYEOS-INET-OK src=10.0.2.118
+Server:		192.168.50.1
+Address:	192.168.50.1:53
+
+Name:	moyeos.test
+Address: 198.51.100.10
+
+** server can't find moyeos.test: REFUSED
+
+net.ipv6.conf.ens3.accept_ra = 2
+lo               UNKNOWN        ::1/128 
+ens3             UP             fd00:50::5054:ff:fe00:5013/64 fe80::5054:ff:fe00:5013/64 
+fd00:50::/64 dev ens3 proto kernel metric 256 expires 7180sec pref medium
+fe80::/64 dev ens3 proto kernel metric 256 pref medium
+default via fe80::5054:ff:fe00:5003 dev ens3 proto ra metric 1024 expires 1780sec pref medium
+CNAT42
+root@(none):/# 
+[pcfull-client] CNAT OK
+RESULT client_nat_dns: PASS NAT src = WAN DHCP IP (stricter than 1.0.1)
+RESULT client_ipv6_slaac: PASS SLAAC addr from router RA
+[pcfull-client] $ curl -s -m 300 -o /tmp/big http://198.51.100.10:18081/big; sha256sum /tmp/big
+curl -s -m 300 -o /tmp/big http://198.51.100.10:18081/big; sha256ssum /tmp/big; echo CBIG$((40+2))
+b4f72b994294144edfd64422fb9aabddca5d817d27bbfdfd38b2a4438ed8103b  /tmp/big
+CBIG42
+root@(none):/# 
+[pcfull-client] CBIG OK
+RESULT client_big_file_return: PASS 4MiB through NAT, sha256
+[pcfull-moyeos] $ curl -s -b /tmp/c.txt http://127.0.0.1:8090/api/v1/network/devices; echo; curl -s -b /tmp/c.txt http://127.0.0.1:8090/api/v1/network/firewall | head -c 3000; echo
+curl -s -b /tmp/c.txt http://127.0.0.1:8090/api/v1/network/devices; echo; curl -s -b /tmp/c.txt http://127.0.0.1:8090/api/v1/network/firewall | head -c 3000; echo; echo DEVS$((40+2))
+{"devices":[{"ip":"10.0.2.2","mac":"52:54:00:00:50:01","source":"arp"},{"ip":"192.168.50.134","mac":"52:54:00:00:50:13","source":"dhcp-lease","expires":1797105290}]}
+
+{"rules":"table inet moyeos {\n\tchain input {\n\t\ttype filter hook input priority filter; policy drop;\n\t\tiifname \"lo\" accept\n\t\tct state established,related accept\n\t\tiifname \"ens4\" accept\n\t\ticmp type echo-request accept\n\t\ticmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem, echo-request, echo-reply, mld-listener-query, mld-listener-report, mld-listener-done, nd-router-solicit, nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert, mld2-listener-report } accept\n\t\tiifname \"docker0\" udp dport 53 accept comment \"moyeos-docker-dns\"\n\t\tiifname \"docker0\" tcp dport 53 accept comment \"moyeos-docker-dns\"\n\t\tiifname \"br-*\" udp dport 53 accept comment \"moyeos-docker-dns\"\n\t\tiifname \"br-*\" tcp dport 53 accept comment \"moyeos-docker-dns\"\n\t\tip saddr 192.168.50.0/24 tcp dport 22 accept comment \"moyeos-custom:ssh-lan\"\n\t}\n\n\tchain forward {\n\t\ttype filter hook forward priority filter; policy drop;\n\t\tct state established,related accept\n\t\ticmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem, echo-request, echo-reply } accept\n\t\tiifname \"ens4\" oifname \"ens3\" counter packets 2 bytes 120 accept\n\t\tiifname \"docker0\" counter packets 0 bytes 0 accept comment \"moyeos-docker-bridge\"\n\t\tiifname \"br-*\" counter packets 0 bytes 0 accept comment \"moyeos-docker-bridge\"\n\t\toifname \"docker0\" counter packets 0 bytes 0 accept comment \"moyeos-docker-bridge\"\n\t\toifname \"br-*\" counter packets 0 bytes 0 accept comment \"moyeos-docker-bridge\"\n\t}\n\n\tchain postrouting {\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\toifname \"ens3\" counter packets 171 bytes 14377 masquerade\n\t}\n}"}
+
+DEVS42
+root@moyeos:~# 
+[pcfull-moyeos] DEVS OK
+RESULT devices_shows_lease: PASS 
+RESULT firewall_api_rules: PASS 
+[pcfull-moyeos] $ curl -s -b /tmp/c.txt -X POST -H 'Content-Type: application/json' -d '{"kind":"ping","target":"10.0.2.2"}' http://127.0.0.1:8090/api/v1/network/diagnose; echo; curl -s -b /tmp/c.txt -X POST -H 'Content-Type: application/json' -d '{"kind":"dns","target":"moyeos.test"}' http://127.0.0.1:8090/api/v1/network/diagnose; echo
+curl -s -b /tmp/c.txt -X POST -H 'Content-Type: application/json' -d '{"kind":"ping","target":"10.0.2.2"}' http://127.0.0.1:8090/api/v1/network/diagnose; echo; curl -s -b /tmp/c.txt -X POST -H 'Content-Type: application/json' -d '{"kind":"dns","target":"moyeos.test"}' http://127.0.0.1:8090/api/v1/network/diagnose; echo; echo DIAG$((40+2))
+{"kind":"ping","target":"10.0.2.2","ok":true,"output":"PING 10.0.2.2 (10.0.2.2) 56(84) bytes of data.\n64 bytes from 10.0.2.2: icmp_seq=1 ttl=64 time=44.0 ms\n64 bytes from 10.0.2.2: icmp_seq=2 ttl=64 time=50.0 ms\n64 bytes from 10.0.2.2: icmp_seq=3 ttl=64 time=65.2 ms\n\n--- 10.0.2.2 ping statistics ---\n3 packets transmitted, 3 received, 0% packet loss, time 2005ms\nrtt min/avg/max/mdev = 43.986/53.052/65.193/8.926 ms"}
+
+{"kind":"dns","target":"moyeos.test","ok":true,"output":"198.51.100.10"}
+
+DIAG42
+root@moyeos:~# 
+[pcfull-moyeos] DIAG OK
+RESULT diagnose_ping_dns: PASS 
+[pcfull-client] $ nohup python3 -c "from http.server import HTTPServer,BaseHTTPRequestHandler;h=type('H',(BaseHTTPRequestHandler,),{'do_GET':lambda s:(s.send_response(200),s.end_headers(),s.wfile.write(b'MOYEOS-PF-OK')),'log_message':lambda *a:None});HTTPServer(('0.0.0.0',18082),h).serve_forever()" >/tmp/pf.log 2>&1 & for i in $(seq 1 30); do curl -s -m 5 http://127.0.0.1:18082/ | grep -q PF-OK && break; sleep 3; d
+nohup python3 -c "from http.server import HTTPServer,BaseHTTPRequeestHandler;h=type('H',(BaseHTTPRequestHandler,),{'do_GET':lambda s:(s.send_responnse(200),s.end_headers(),s.wfile.write(b'MOYEOS-PF-OK')),'log_message':lambda *a::None});HTTPServer(('0.0.0.0',18082),h).serve_forever()" >/tmp/pf.log 2>&1 & for  i in $(seq 1 30); do curl -s -m 5 http://127.0.0.1:18082/ | grep -q PF-OK && breeak; sleep 3; done; curl -s -m 5 http://127.0.0.1:18082/; echo; cat /tmp/pf.log;  echo PFSV$((40+2))
+[1] 274
+MOYEOS-PF-OK
+PFSV42
+root@(none):/# 
+[pcfull-client] PFSV OK
+[pcfull-moyeos] $ echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAicm91dGVyIiwgImludGVyZmFjZXMiOiBbeyJuYW1lIjogImVuczMiLCAicm9sZSI6ICJ3YW4iLCAiaXB2NCI6IHsibW9kZSI6ICJkaGNwIn19LCB7Im5hbWUiOiAiZW5zNCIsICJyb2xlIjogImxhbiIsICJpcHY0IjogeyJtb2RlIjogInN0YXRpYyIsICJhZGRyZXNzIjogIjE5Mi4xNjguNTAuMS8yNCJ9fV0sICJkaGNwIjogeyJlbmFibGVkIjogdHJ1ZSwgInBvb2xfc3RhcnQiOiAiMTkyLjE2OC41MC4xMDAiLCAicG9vbF9lbmQiOiAiMTkyLjE2OC41MC4yMDAiLCAibGVhc2Vfc2V
+echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAicm91dGVyIiwgImludGVyZmFjZXMiOiBbeyJuYW1lIjogImVuczMiLCAicm9sZSI6ICJ3YW4iLCAiaXB2NCI6IHsibW9kZSI6ICJkaGNwIn19LCB7Im5hbWUiOiAiZW5zNCIsICJyb2xlIjogImxhbiIsICJpcHY0IjogeyJtb2RlIjogInN0YXRpYyIsICJhZGRyZXNzIjogIjE5Mi4xNjguNTAuMS8yNCJ9fV0sICJkaGNwIjogeyJlbmFibGVkIjogdHJ1ZSwgInBvb2xfc3RhcnQiOiAiMTkyLjE2OC41MC4xMDAiLCAicG9vbF9lbmQiOiAiMTkyLjE2OC41MC4yMDAiLCAibGVhc2Vfc2Vjb25kcyI6IDg2NDAwfSwgImRucyI6IHsidXBzdHJlYW1zIjogWyIxMC4wLjIuMiJdfSwgIm5hdF9lbmFibGVkIjogdHJ1ZSwgImZpcmV3YWxsX2VuYWJsZWQiOiB0cnVlLCAiaXB2NiI6IHsiZW5hYmxlZCI6IHRydWUsICJsYW5fcHJlZml4IjogImZkMDA6NTA6Oi82NCIsICJyYV9lbmFibGVkIjogdHJ1ZX0sICJzdGF0aWNfcm91dGVzIjogW3siZGVzdGluYXRpb24iOiAiMTAuMTAuMC4wLzE2IiwgImdhdGV3YXkiOiAiMTkyLjE2OC41MC4yNTQifV0sICJmaXJld2FsbF9ydWxlcyI6IFt7Im5hbWUiOiAic3NoLWxhbiIsICJkaXJlY3Rpb24iOiAiaW5wdXQiLCAiYWN0aW9uIjogImFjY2VwdCIsICJwcm90byI6ICJ0Y3AiLCAic3JjX2lwIjogIjE5Mi4xNjguNTAuMC8yNCIsICJkc3RfcG9ydCI6IDIyLCAiZW5hYmxlZCI6IHRydWV9XSwgInZsYW5zIjogW3sicGFyZW50IjogImVuczQiLCAiaWQiOiAxMCwgImFkZHJlc3MiOiAiMTkyLjE2OC42MC4xLzI0In1dLCAiZmFpbG92ZXIiOiB7ImVuYWJsZWQiOiBmYWxzZX0sICJwb3J0X2ZvcndhcmRzIjogW3sibmFtZSI6ICJ3ZWIiLCAicHJvdG8iOiAidGNwIiwgIndhbl9wb3J0IjogMTgwODAsICJsYW5faXAiOiAiMTkyLjE2OC41MC4xMzQiLCAibGFuX3BvcnQiOiAxODA4MiwgImVuYWJsZWQiOiB0cnVlfV19 | base64 -d > /tmp/APPLYPF.json; echo APPLYPFPUT$((40+2))
+APPLYPFPUT42
+root@moyeos:~# 
+[pcfull-moyeos] APPLYPFPUT OK
+[pcfull-moyeos] $ curl -s -b /tmp/c.txt -m 870 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLYPF.json http://127.0.0.1:8090/api/v1/network/apply; echo
+curl -s -b /tmp/c.txt -m 870 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLYPF.json http://127.0.0.1:8090/api/v1/network/apply; echo; echo APPLYPF$((40+2))
+[  853.574668] systemd-ssh-generator[1786]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[  946.458158] systemd-ssh-generator[1886]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[ 1022.052669] systemd-ssh-generator[1971]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+{"backup_path":"/var/lib/moyeos-netd/backups/netd-20261212-040059.json.bak","applied_to_network":true,"config_persisted":true,"persist_verified":true,"network_initialized":true,"network":{"initialized":true,"interfaces_configured":true,"wan_assigned":true,"lan_assigned":true,"dhcp_enabled":true,"networkd_wan_generated":true,"networkd_lan_generated":true,"nm_unmanaged_generated":true,"dnsmasq_generated":true,"nftables_generated":true,"generated_files_verified":true,"reasons":[],"mode":"router","management_ip":"192.168.50.1","dns_service":"moyeos-dnsmasq","nat_configured":true,"forwarding_configured":true},"health":"ok","note":"network config applied and verified on disk: systemd-networkd + dnsmasq + nftables; network_initialized=true"}
+
+APPLYPF42
+root@moyeos:~# 
+[pcfull-moyeos] APPLYPF OK
+[pcfull-moyeos] $ nft list table inet moyeos | grep -E 'dnat|moyeos-pf'; ip -br addr show ens3; iptables -S FORWARD | head -3; iptables -S DOCKER-USER
+nft list table inet moyeos | grep -E 'dnat|moyeos-pf'; ip -br addr show ens3; iptables -S FORWARD | head -3; iptables -S DOCKER-USER; echo PFNFT$((40+2))
+		iifname "ens3" oifname "ens4" tcp dport 18082 ip daddr 192.168.50.134 accept comment "moyeos-pf:web"
+		iifname "ens3" tcp dport 18080 dnat ip to 192.168.50.134:18082 comment "moyeos-pf:web"
+ens3             UP             10.0.2.118/24 metric 1024 fe80::5054:ff:fe00:5002/64 
+-P FORWARD DROP
+-A FORWARD -j DOCKER-USER
+-A FORWARD -j DOCKER-ISOLATION-STAGE-1
+-N DOCKER-USER
+-A DOCKER-USER -i ens4 -o ens3 -m comment --comment moyeos -j ACCEPT
+-A DOCKER-USER -i ens3 -o ens4 -m conntrack --ctstate RELATED,ESTABLISHED -m comment --comment moyeos -j ACCEPT
+-A DOCKER-USER -d 192.168.50.134/32 -i ens3 -o ens4 -p tcp -m tcp --dport 18082 -m comment --comment moyeos -j ACCEPT
+-A DOCKER-USER -j RETURN
+PFNFT42
+root@moyeos:~# 
+[pcfull-moyeos] PFNFT OK
+WAN ip after pf apply: 10.0.2.118
+RESULT apply_port_forward: PASS 
+[pcfull-upstream] $ curl -s -m 20 http://10.0.2.118:18080/; echo pf_rc:$?
+curl -s -m 20 http://10.0.2.118:18080/; echo pf_rc:$?; echo PFCL$(((40+2))
+MOYEOS-PF-OKpf_rc:0
+PFCL42
+root@(none):/# 
+[pcfull-upstream] PFCL OK
+RESULT port_forward_reaches_client: PASS 
+[pcfull-moyeos] $ mkdir -p /tmp/ctr && cp /opt/moyeos-stage3-test/ctrprobe /tmp/ctr/probe && tar -C /tmp/ctr -cf - . | docker import - moyeos-ctrprobe:test && docker run -d --name probe --restart unless-stopped -p 18088:8080 moyeos-ctrprobe:test /probe serve; sleep 3; docker ps; docker logs probe; docker inspect -f '{{.NetworkSettings.IPAddress}} {{.State.Status}}' probe; docker exec probe /probe env; cat /etc/reso
+mkdir -p /tmp/ctr && cp /opt/moyeos-stage3-test/ctrprobe /tmp/ctr/probe && tar -C /tmp/ctr -cf - . | docker import - moyeos-ctrprobe:test && docker run -d --name probe --restart unless-stopped -p 18088:8080 moyeos-ctrprobe:test /probe serve; sleep 3; docker ps; docker logs probe; docker inspect -f '{{.NetworkSettings.IPAddress}} {{.State.Status}}' probe; docker exec probe /probe env; cat /etc/resolv.conf; iptables -S FORWARD; iptables -S DOCKER-USER; nft list table inet moyeos; echo CTRUP$((40+2))
+sha256:9818bc97780871b4944fa43d154936e7bc98afcdb51f430750dae460640c2d2a
+7e262b61f3a88e091ad3c0ee2128a5078e2d798f1b48c08887af621374e9c581
+CONTAINER ID   IMAGE                  COMMAND          CREATED         STATUS          PORTS                                         NAMES
+7e262b61f3a8   moyeos-ctrprobe:test   "/probe serve"   4 minutes ago   Up 25 seconds   0.0.0.0:18088->8080/tcp, :::18088->8080/tcp   probe
+ctrprobe serving :8080 host=7e262b61f3a8
+172.17.0.2 running
+--- /etc/resolv.conf ---
+# Generated by Docker Engine.
+# This file can be edited; Docker Engine will not make further changes once it
+# has been modified.
+
+nameserver 192.168.50.1
+
+# Based on host file: '/etc/resolv.conf' (legacy)
+# Overrides: []
+--- end ---
+iface lo [127.0.0.1/8 ::1/128]
+iface eth0 [172.17.0.2/16]
+# Generated by moyeos-netd.
+nameserver 127.0.0.1
+nameserver 192.168.50.1
+-P FORWARD DROP
+-A FORWARD -j DOCKER-USER
+-A FORWARD -j DOCKER-ISOLATION-STAGE-1
+-A FORWARD -o docker0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A FORWARD -o docker0 -j DOCKER
+-A FORWARD -i docker0 ! -o docker0 -j ACCEPT
+-A FORWARD -i docker0 -o docker0 -j ACCEPT
+-N DOCKER-USER
+-A DOCKER-USER -i ens4 -o ens3 -m comment --comment moyeos -j ACCEPT
+-A DOCKER-USER -i ens3 -o ens4 -m conntrack --ctstate RELATED,ESTABLISHED -m comment --comment moyeos -j ACCEPT
+-A DOCKER-USER -d 192.168.50.134/32 -i ens3 -o ens4 -p tcp -m tcp --dport 18082 -m comment --comment moyeos -j ACCEPT
+-A DOCKER-USER -j RETURN
+table inet moyeos {
+	chain input {
+		type filter hook input priority filter; policy drop;
+		iifname "lo" accept
+		ct state established,related accept
+		iifname "ens4" accept
+		icmp type echo-request accept
+		icmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem, echo-request, echo-reply, mld-listener-query, mld-listener-report, mld-listener-done, nd-router-solicit, nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert, mld2-listener-report } accept
+		iifname "docker0" udp dport 53 accept comment "moyeos-docker-dns"
+		iifname "docker0" tcp dport 53 accept comment "moyeos-docker-dns"
+		iifname "br-*" udp dport 53 accept comment "moyeos-docker-dns"
+		iifname "br-*" tcp dport 53 accept comment "moyeos-docker-dns"
+		ip saddr 192.168.50.0/24 tcp dport 22 accept comment "moyeos-custom:ssh-lan"
+	}
+
+	chain forward {
+		type filter hook forward priority filter; policy drop;
+		ct state established,related accept
+		icmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem, echo-request, echo-reply } accept
+		iifname "ens4" oifname "ens3" counter packets 0 bytes 0 accept
+		iifname "docker0" counter packets 0 bytes 0 accept comment "moyeos-docker-bridge"
+		iifname "br-*" counter packets 0 bytes 0 accept comment "moyeos-docker-bridge"
+		oifname "docker0" counter packets 0 bytes 0 accept comment "moyeos-docker-bridge"
+		oifname "br-*" counter packets 0 bytes 0 accept comment "moyeos-docker-bridge"
+		iifname "ens3" oifname "ens4" tcp dport 18082 ip daddr 192.168.50.134 accept comment "moyeos-pf:web"
+	}
+
+	chain postrouting {
+		type nat hook postrouting priority srcnat; policy accept;
+		oifname "ens3" counter packets 1949 bytes 152027 masquerade
+	}
+
+	chain prerouting {
+		type nat hook prerouting priority dstnat; policy accept;
+		iifname "ens3" tcp dport 18080 dnat ip to 192.168.50.134:18082 comment "moyeos-pf:web"
+	}
+}
+CTRUP42
+root@moyeos:~# 
+[pcfull-moyeos] CTRUP OK
+RESULT docker_test_container_listed: PASS 1.0.1 item, now a real serving probe not just listed
+RESULT container_resolv_is_lan_ip: PASS Docker kept LAN IP, no silent Google DNS
+[pcfull-moyeos] $ docker exec probe /probe get http://198.51.100.10:18081/ctr-router; echo ctr_egress_rc:$?
+docker exec probe /probe get http://198.51.100.10:18081/ctr-router; echo ctr_egress_rc:$?; echo CTREROUTER$((40+2))
+GET status=200 body=MOYEOS-INET-OK src=10.0.2.118
+ctr_egress_rc:0
+CTREROUTER42
+
+[pcfull-moyeos] CTREROUTER OK
+RESULT container_egress_router: PASS 
+[pcfull-moyeos] $ docker exec probe /probe resolve moyeos.test; echo ctr_dns_rc:$?; docker exec probe /probe get http://moyeos.test:18081/ctr-dns-router; echo rc:$?
+root@moyeos:~# docker exec probe /probe resolve moyeos.test; echo ctr_dns_rc:$?; docker exec probe /probe get http://moyeos.test:18081/ctr-dns-router; echo rc:$?; echo CTRDROUTER$((40+2))
+--- /etc/resolv.conf ---
+# Generated by Docker Engine.
+# This file can be edited; Docker Engine will not make further changes once it
+# has been modified.
+
+nameserver 192.168.50.1
+
+# Based on host file: '/etc/resolv.conf' (legacy)
+# Overrides: []
+--- end ---
+RESOLVED moyeos.test -> [198.51.100.10]
+ctr_dns_rc:0
+GET status=200 body=MOYEOS-INET-OK src=10.0.2.118
+rc:0
+CTRDROUTER42
+root@moyeos:~# 
+[pcfull-moyeos] CTRDROUTER OK
+RESULT container_dns_router: PASS 
+[pcfull-client] $ curl -s -m 20 http://192.168.50.1:18088/from-lan-router; echo pub_rc:$?
+curl -s -m 20 http://192.168.50.1:18088/from-lan-router; echo pub__rc:$?; echo CPUBROUTER$((40+2))
+CTR-OK host=7e262b61f3a8 remote=192.168.50.134:42672 path=/from-lan-router
+pub_rc:0
+CPUBROUTER42
+root@(none):/# 
+[pcfull-client] CPUBROUTER OK
+RESULT container_published_lan_router: PASS 
+[pcfull-moyeos] $ curl -s -b /tmp/c.txt -X POST -H 'Content-Type: application/json' -d '{"bundle_id":"moyeos-mihomo-manager"}' http://127.0.0.1:8090/api/v1/apps/install; echo; ls /usr/share/applications/moyeos-mihomo-manager.desktop /home/moye/Desktop/moyeos-mihomo-manager.desktop; systemctl is-active moyeos-app-moyeos-mihomo-manager
+curl -s -b /tmp/c.txt -X POST -H 'Content-Type: application/json' -d '{"bundle_id":"moyeos-mihomo-manager"}' http://127.0.0.1:8090/api/v1/apps/install; echo; ls /usr/share/applications/moyeos-mihomo-manager.desktop /home/moye/Desktop/moyeos-mihomo-manager.desktop; systemctl is-active moyeos-app-moyeos-mihomo-manager; echo INSTMIHO$((40+2))
+[ 1806.097816] systemd-ssh-generator[2566]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[ 1818.871897] systemd-ssh-generator[2633]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+{"manifest":{"id":"moyeos-mihomo-manager","name":"Mihomo Manager","version":"1.0.1","description":"mihomo 代理核心管理（默认仅本机、不接管流量/DNS）","icon":"icon.png","exec":"moyeos-mihomo-manager","service":{"exec":"moyeos-mihomo-manager","args":["--daemon"]},"permissions":["desktop","service","network-admin"]},"program_path":"/usr/local/lib/moyeos/apps/moyeos-mihomo-manager/moyeos-mihomo-manager","installed_at":"2026-12-12T04:13:48+08:00"}
+
+/home/moye/Desktop/moyeos-mihomo-manager.desktop
+/usr/share/applications/moyeos-mihomo-manager.desktop
+active
+INSTMIHO42
+root@moyeos:~# 
+[pcfull-moyeos] INSTMIHO OK
+RESULT install_moyeos-mihomo-manager: PASS 
+[pcfull-moyeos] $ curl -s -b /tmp/c.txt -X POST -H 'Content-Type: application/json' -d '{"bundle_id":"moyeos-docker-manager"}' http://127.0.0.1:8090/api/v1/apps/install; echo; ls /usr/share/applications/moyeos-docker-manager.desktop /home/moye/Desktop/moyeos-docker-manager.desktop; systemctl is-active moyeos-app-moyeos-docker-manager
+curl -s -b /tmp/c.txt -X POST -H 'Content-Type: application/json' -d '{"bundle_id":"moyeos-docker-manager"}' http://127.0.0.1:8090/api/v1/apps/install; echo; ls /usr/share/applications/moyeos-docker-manager.desktop /home/moye/Desktop/moyeos-docker-manager.desktop; systemctl is-active moyeos-app-moyeos-docker-manager; echo INSTDOCK$((40+2))
+[ 1864.447730] systemd-ssh-generator[2742]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[ 1875.185210] systemd-ssh-generator[2812]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+{"manifest":{"id":"moyeos-docker-manager","name":"Docker Manager","version":"1.0.1","description":"Docker 容器与镜像管理（socket 权限等同 root）","icon":"icon.png","exec":"moyeos-docker-manager","service":{"exec":"moyeos-docker-manager","args":["--daemon"]},"permissions":["desktop","service","docker-socket"]},"program_path":"/usr/local/lib/moyeos/apps/moyeos-docker-manager/moyeos-docker-manager","installed_at":"2026-12-12T04:14:42+08:00"}
+
+/home/moye/Desktop/moyeos-docker-manager.desktop
+/usr/share/applications/moyeos-docker-manager.desktop
+active
+INSTDOCK42
+root@moyeos:~# 
+[pcfull-moyeos] INSTDOCK OK
+RESULT install_moyeos-docker-manager: PASS 
+[pcfull-moyeos] $ curl -s -b /tmp/c.txt -X POST -H 'Content-Type: application/json' -d '{"bundle_id":"moyeos-adguard-manager"}' http://127.0.0.1:8090/api/v1/apps/install; echo; ls /usr/share/applications/moyeos-adguard-manager.desktop /home/moye/Desktop/moyeos-adguard-manager.desktop; systemctl is-active moyeos-app-moyeos-adguard-manager
+curl -s -b /tmp/c.txt -X POST -H 'Content-Type: application/json' -d '{"bundle_id":"moyeos-adguard-manager"}' http://127.0.0.1:8090/api/v1/apps/install; echo; ls /usr/share/applications/moyeos-adguard-manager.desktop /home/moye/Desktop/moyeos-adguard-manager.desktop; systemctl is-active moyeos-app-moyeos-adguard-manager; echo INSTADGU$((40+2))
+[ 1895.782861] systemd-ssh-generator[2912]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[ 1906.269062] systemd-ssh-generator[2986]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+{"manifest":{"id":"moyeos-adguard-manager","name":"AdGuard Manager","version":"1.0.1","description":"AdGuard Home DNS 过滤管理（默认禁用，DNS 5353）","icon":"icon.png","exec":"moyeos-adguard-manager","service":{"exec":"moyeos-adguard-manager","args":["--daemon"]},"permissions":["desktop","service","dns"]},"program_path":"/usr/local/lib/moyeos/apps/moyeos-adguard-manager/moyeos-adguard-manager","installed_at":"2026-12-12T04:15:13+08:00"}
+
+/home/moye/Desktop/moyeos-adguard-manager.desktop
+/usr/share/applications/moyeos-adguard-manager.desktop
+active
+INSTADGU42
+root@moyeos:~# 
+[pcfull-moyeos] INSTADGU OK
+RESULT install_moyeos-adguard-manager: PASS 
+[pcfull-moyeos] $ curl -s -b /tmp/c.txt -X POST -H 'Content-Type: application/json' -d '{"bundle_id":"moyeos-wireguard-manager"}' http://127.0.0.1:8090/api/v1/apps/install; echo; ls /usr/share/applications/moyeos-wireguard-manager.desktop /home/moye/Desktop/moyeos-wireguard-manager.desktop; systemctl is-active moyeos-app-moyeos-wireguard-manager
+curl -s -b /tmp/c.txt -X POST -H 'Content-Type: application/json' -d '{"bundle_id":"moyeos-wireguard-manager"}' http://127.0.0.1:8090/api/v1/apps/install; echo; ls /usr/share/applications/moyeos-wireguard-manager.desktop /home/moye/Desktop/moyeos-wireguard-manager.desktop; systemctl is-active moyeos-app-moyeos-wireguard-manager; echo INSTWIRE$((40+2))
+[ 1925.305335] systemd-ssh-generator[3087]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[ 1935.369529] systemd-ssh-generator[3161]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+{"manifest":{"id":"moyeos-wireguard-manager","name":"WireGuard Manager","version":"1.0.1","description":"WireGuard 隧道管理（经 netd，默认不改默认路由）","icon":"icon.png","exec":"moyeos-wireguard-manager","service":{"exec":"moyeos-wireguard-manager","args":["--daemon"]},"permissions":["desktop","service","network-admin"]},"program_path":"/usr/local/lib/moyeos/apps/moyeos-wireguard-manager/moyeos-wireguard-manager","installed_at":"2026-12-12T04:15:42+08:00"}
+
+/home/moye/Desktop/moyeos-wireguard-manager.desktop
+/usr/share/applications/moyeos-wireguard-manager.desktop
+active
+INSTWIRE42
+
+[pcfull-moyeos] INSTWIRE OK
+RESULT install_moyeos-wireguard-manager: PASS 
+[pcfull-moyeos] $ for i in $(seq 1 40); do curl -s -m 5 http://127.0.0.1:9090/version | grep -qi version && break; sleep 5; done; curl -s -m 5 http://127.0.0.1:9090/version; echo; ss -ltnp | grep -E '7890|9090|5353|3000'; pgrep -a AdGuardHome; echo pgrep_rc:$?
+for i in $(seq 1 40); do curl -s -m 5 http://127.0.0.1:9090/version | grep -qi version && break; sleep 5; done; curl -s -m 5 http://127.0.0.1:9090/version; echo; ss -ltnp | grep -E '7890|9090|5353|3000'; pgrep -a AdGuardHome; echo pgrep_rc:$?; echo CORE$((40+2))
+root@moyeos:~# for i in $(seq 1 40); do curl -s -m 5 http://127.0.0.1:9090/version | grep -qi version && break; sleep 5; done; curl -s -m 5 http://127.0.0.1:9090/version; echo; ss -ltnp | grep -E '7890|9090|5353|3000'; pgrep -a AdGuardHome; echo pgrep_rc:$?; echo CORE$((40+2))
+{"meta":true,"version":"v1.19.34"}
+
+LISTEN 0      4096       127.0.0.1:9090       0.0.0.0:*    users:(("mihomo",pid=2638,fd=6))      
+LISTEN 0      4096       127.0.0.1:7890       0.0.0.0:*    users:(("mihomo",pid=2638,fd=3))      
+pgrep_rc:1
+CORE42
+root@moyeos:~# 
+[pcfull-moyeos] CORE OK
+RESULT mihomo_core_api: PASS 
+RESULT adguard_default_disabled: PASS 
+GUI window x4 + service_survives_gui_close: 未测, desktop visual out of stage3 scope
+[pcfull-moyeos] $ echo aW1wb3J0IHNvY2tldCxqc29uCmRlZiBjYWxsKG0scD1Ob25lKToKIHM9c29ja2V0LnNvY2tldChzb2NrZXQuQUZfVU5JWCk7cy5jb25uZWN0KCcvcnVuL21veWVvcy9uZXRkLnNvY2snKQogcy5zZW5kYWxsKChqc29uLmR1bXBzKHsnbWV0aG9kJzptLCdwYXJhbXMnOnAgb3Ige319KSsnXG4nKS5lbmNvZGUoKSkKIGQ9cy5yZWN2KDY1NTM2KTtzLmNsb3NlKCk7cHJpbnQobSxkLmRlY29kZSgpKQpjYWxsKCd3Z19jcmVhdGUnLHsnbmFtZSc6J3dnMCcsJ2FkZHJlc3MnOicxMC44LjAuMS8yNCcsJ2xpc3Rlbl9wb3J0Jzo1MTg
+echo aW1wb3J0IHNvY2tldCxqc29uCmRlZiBjYWxsKG0scD1Ob25lKToKIHM9c29ja2V0LnNvY2tldChzb2NrZXQuQUZfVU5JWCk7cy5jb25uZWN0KCcvcnVuL21veWVvcy9uZXRkLnNvY2snKQogcy5zZW5kYWxsKChqc29uLmR1bXBzKHsnbWV0aG9kJzptLCdwYXJhbXMnOnAgb3Ige319KSsnXG4nKS5lbmNvZGUoKSkKIGQ9cy5yZWN2KDY1NTM2KTtzLmNsb3NlKCk7cHJpbnQobSxkLmRlY29kZSgpKQpjYWxsKCd3Z19jcmVhdGUnLHsnbmFtZSc6J3dnMCcsJ2FkZHJlc3MnOicxMC44LjAuMS8yNCcsJ2xpc3Rlbl9wb3J0Jzo1MTgyMH0pCmNhbGwoJ3dnX2NvbnRyb2wnLHsnbmFtZSc6J3dnMCcsJ2FjdGlvbic6J3VwJ30pCmNhbGwoJ3dnX2xpc3QnKQo= | base64 -d > /tmp/wg.py; echo WGPUT$((40+2))
+WGPUT42
+root@moyeos:~# 
+[pcfull-moyeos] WGPUT OK
+[pcfull-moyeos] $ python3 /tmp/wg.py; ip -br addr show wg0; wg show wg0
+python3 /tmp/wg.py; ip -br addr show wg0; wg show wg0; echo WG$((40+2))
+wg_create {"ok":true,"result":{"name":"wg0","address":"10.8.0.1/24","listen_port":51820,"public_key":"g4s176ulIqDMcl690gLVyBjeehwjP36j1b6Hjh3o5Ww=","active":false}}
+
+wg_control {"ok":true,"result":{"name":"wg0","active":true,"show":"interface: wg0\n  public key: g4s176ulIqDMcl690gLVyBjeehwjP36j1b6Hjh3o5Ww=\n  private key: (hidden)\n  listening port: 51820"}}
+
+wg_list {"ok":true,"result":{"tunnels":[{"name":"wg0","address":"10.8.0.1/24","listen_port":51820,"public_key":"g4s176ulIqDMcl690gLVyBjeehwjP36j1b6Hjh3o5Ww=","active":true,"show":"interface: wg0\n  public key: g4s176ulIqDMcl690gLVyBjeehwjP36j1b6Hjh3o5Ww=\n  private key: (hidden)\n  listening port: 51820"}]}}
+
+wg0              UNKNOWN        10.8.0.1/24 
+interface: wg0
+  public key: g4s176ulIqDMcl690gLVyBjeehwjP36j1b6Hjh3o5Ww=
+  private key: (hidden)
+  listening port: 51820
+WG42
+root@moyeos:~# 
+[pcfull-moyeos] WG OK
+RESULT wireguard_tunnel_up: PASS 
+[pcfull-moyeos] $ wg-quick down wg0
+wg-quick down wg0; echo WGD$((40+2))
+[#] ip link delete dev wg0
+WGD42
+root@moyeos:~# 
+[pcfull-moyeos] WGD OK
+[pcfull-moyeos] $ curl -s -b /tmp/c.txt -X POST -H 'Content-Type: application/json' -d '{"id":"moyeos-adguard-manager"}' http://127.0.0.1:8090/api/v1/apps/uninstall; echo; ls /usr/share/applications/moyeos-adguard-manager.desktop 2>&1; systemctl is-active moyeos-app-moyeos-adguard-manager
+curl -s -b /tmp/c.txt -X POST -H 'Content-Type: application/json' -d '{"id":"moyeos-adguard-manager"}' http://127.0.0.1:8090/api/v1/apps/uninstall; echo; ls /usr/share/applications/moyeos-adguard-manager.desktop 2>&1; systemctl is-active moyeos-app-moyeos-adguard-manager; echo UNIN$((40+2))
+[ 1987.293362] systemd-ssh-generator[3332]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[ 1996.773831] systemd-ssh-generator[3406]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+{"uninstalled":"moyeos-adguard-manager"}
+
+ls: 无法访问 '/usr/share/applications/moyeos-adguard-manager.desktop': 没有那个文件或目录
+inactive
+UNIN42
+root@moyeos:~# 
+[pcfull-moyeos] UNIN OK
+RESULT uninstall_adguard_clean: PASS 
+[pcfull-client] $ curl -s -m 20 http://198.51.100.10:18081/still-works
+curl -s -m 20 http://198.51.100.10:18081/still-works; echo CFIN$(((40+2))
+MOYEOS-INET-OK src=10.0.2.118
+CFIN42
+root@(none):/# 
+[pcfull-client] CFIN OK
+RESULT routing_still_works: PASS 
+[pcfull-moyeos] $ curl -s -b /tmp/c.txt http://127.0.0.1:8090/api/v1/system/update; echo; curl -s -b /tmp/c.txt http://127.0.0.1:8090/api/v1/system/backup | head -c 600; echo; curl -s -b /tmp/c.txt 'http://127.0.0.1:8090/api/v1/system/logs?unit=moyeos-panel&lines=5' | head -c 600; echo
+curl -s -b /tmp/c.txt http://127.0.0.1:8090/api/v1/system/update; echo; curl -s -b /tmp/c.txt http://127.0.0.1:8090/api/v1/system/backup | head -c 600; echo; curl -s -b /tmp/c.txt 'http://127.0.0.1:8090/api/v1/system/logs?unit=moyeos-panel&lines=5' | head -c 600; echo; echo P7API$((40+2))
+{"version":"1.0.1","upgradable":0,"packages":[],"reboot_required":false,"note":"尚未联网检查，以下为本地软件源列表统计，可能过期；点“检查更新”刷新。"}
+
+{
+  "format": "moyeos-backup",
+  "format_version": 1,
+  "exported_at": "2026-12-12T04:17:00+08:00",
+  "moyeos_version": "1.0.1",
+  "config": {
+    "version": 1,
+    "mode": "router",
+    "interfaces": [
+      {
+        "name": "ens3",
+        "role": "wan",
+        "ipv4": {
+          "mode": "dhcp"
+        }
+      },
+      {
+        "name": "ens4",
+        "role": "lan",
+        "ipv4": {
+          "mode": "static",
+          "address": "192.168.50.1/24"
+        }
+      }
+    ],
+    "dhcp": {
+      "enabled": true,
+      "pool_start": "192.168.50.100",
+      "pool_end": "192.168.50.200",
+    
+{"unit":"moyeos-panel","lines":5,"log":"2026-12-12T03:47:17+08:00 moyeos systemd[1]: Started moyeos-panel.service - MoyeOS Center panel (local management, auth required).\n2026-12-12T03:47:32+08:00 moyeos moyeos-panel[707]: 2026/12/12 03:47:32 MoyeOS Center v1.0.1 listening on 0.0.0.0:8090 (auth required, setup_required=true)"}
+
+P7API42
+root@moyeos:~# 
+[pcfull-moyeos] P7API OK
+RESULT update_status_api: PASS 
+RESULT backup_export_api: PASS 
+RESULT logs_api: PASS 
+[pcfull-moyeos] $ systemctl stop moyeos-panel
+systemctl stop moyeos-panel; echo KILLP$((40+2))
+KILLP42
+root@moyeos:~# 
+[pcfull-moyeos] KILLP OK
+[pcfull-client] $ curl -s -m 20 http://198.51.100.10:18081/panel-stopped; busybox nslookup moyeos.test 192.168.50.1
+curl -s -m 20 http://198.51.100.10:18081/panel-stopped; busybox nsslookup moyeos.test 192.168.50.1; echo INDP$((40+2))
+MOYEOS-INET-OK src=10.0.2.118
+Server:		192.168.50.1
+Address:	192.168.50.1:53
+
+Name:	moyeos.test
+Address: 198.51.100.10
+
+** server can't find moyeos.test: REFUSED
+
+INDP42
+root@(none):/# 
+[pcfull-client] INDP OK
+RESULT forwarding_survives_panel_stop: PASS 
+[pcfull-moyeos] $ systemctl start moyeos-panel; for i in $(seq 1 60); do curl -s -m 5 http://127.0.0.1:8090/api/v1/health | grep -q version && break; sleep 5; done; curl -s http://127.0.0.1:8090/api/v1/health; echo; curl -s -c /tmp/c.txt -X POST -H 'Content-Type: application/json' -d '{"password":"testpass123"}' http://127.0.0.1:8090/api/v1/login; echo
+systemctl start moyeos-panel; for i in $(seq 1 60); do curl -s -m 5 http://127.0.0.1:8090/api/v1/health | grep -q version && break; sleep 5; done; curl -s http://127.0.0.1:8090/api/v1/health; echo; curl -s -c /tmp/c.txt -X POST -H 'Content-Type: application/json' -d '{"password":"testpass123"}' http://127.0.0.1:8090/api/v1/login; echo; echo RSTP$((40+2))
+{"account_setup_done":true,"name":"MoyeOS","network":{"initialized":true,"interfaces_configured":true,"wan_assigned":true,"lan_assigned":true,"dhcp_enabled":true,"networkd_wan_generated":true,"networkd_lan_generated":true,"nm_unmanaged_generated":true,"dnsmasq_generated":true,"nftables_generated":true,"generated_files_verified":true,"reasons":[],"mode":"router","management_ip":"192.168.50.1","dns_service":"moyeos-dnsmasq","nat_configured":true,"forwarding_configured":true},"network_initialized":true,"setup_required":false,"status":"ok","time":"2026-12-12T04:17:19+08:00","version":"1.0.1"}
+
+{"logged_in":true}
+
+RSTP42
+root@moyeos:~# 
+[pcfull-moyeos] RSTP OK
+[pcfull-moyeos] $ curl -s http://127.0.0.1:8090/api/v1/health; echo; curl -s -o /dev/null -w '%{http_code} %{content_type}' http://127.0.0.1:8090/openapi.json; echo; curl -s http://127.0.0.1:8090/openapi.json | head -c 200; echo; curl -s -o /dev/null -w 'docs:%{http_code}' http://127.0.0.1:8090/docs; echo
+curl -s http://127.0.0.1:8090/api/v1/health; echo; curl -s -o /dev/null -w '%{http_code} %{content_type}' http://127.0.0.1:8090/openapi.json; echo; curl -s http://127.0.0.1:8090/openapi.json | head -c 200; echo; curl -s -o /dev/null -w 'docs:%{http_code}' http://127.0.0.1:8090/docs; echo; echo OAPI$((40+2))
+{"account_setup_done":true,"name":"MoyeOS","network":{"initialized":true,"interfaces_configured":true,"wan_assigned":true,"lan_assigned":true,"dhcp_enabled":true,"networkd_wan_generated":true,"networkd_lan_generated":true,"nm_unmanaged_generated":true,"dnsmasq_generated":true,"nftables_generated":true,"generated_files_verified":true,"reasons":[],"mode":"router","management_ip":"192.168.50.1","dns_service":"moyeos-dnsmasq","nat_configured":true,"forwarding_configured":true},"network_initialized":true,"setup_required":false,"status":"ok","time":"2026-12-12T04:17:39+08:00","version":"1.0.1"}
+
+200 application/json; charset=utf-8
+{"components":{"securitySchemes":{"sessionCookie":{"in":"cookie","name":"moyeos_session","type":"apiKey"}}},"info":{"description":"Local/LAN management API. No Swagger UI is served; this JSON spec is 
+docs:404
+OAPI42
+root@moyeos:~# 
+[pcfull-moyeos] OAPI OK
+RESULT network_initialized_true: PASS 
+RESULT openapi_json: PASS 
+RESULT docs_404: PASS 
+[pcfull-moyeos] $ stat -c '%a %U:%G %n' /etc/moyeos /etc/moyeos/netd.json /var/lib/moyeos /run/moyeos /run/moyeos/netd.sock /var/run/docker.sock; echo ---WW; find /etc/moyeos /var/lib/moyeos -perm -o+w 2>/dev/null; echo ---ENDWW
+stat -c '%a %U:%G %n' /etc/moyeos /etc/moyeos/netd.json /var/lib/moyeos /run/moyeos /run/moyeos/netd.sock /var/run/docker.sock; echo ---WW; find /etc/moyeos /var/lib/moyeos -perm -o+w 2>/dev/null; echo ---ENDWW; echo PERM$((40+2))
+750 root:moyeos /etc/moyeos
+600 root:moyeos /etc/moyeos/netd.json
+710 moyeos-panel:moyeos /var/lib/moyeos
+750 root:moyeos /run/moyeos
+660 root:moyeos /run/moyeos/netd.sock
+660 root:docker /var/run/docker.sock
+---WW
+---ENDWW
+PERM42
+root@moyeos:~# 
+[pcfull-moyeos] PERM OK
+RESULT perms_no_world_write: PASS 
+[pcfull-moyeos] $ nft list table inet moyeos; sysctl net.ipv4.ip_forward net.ipv6.conf.all.forwarding
+nft list table inet moyeos; sysctl net.ipv4.ip_forward net.ipv6.conf.all.forwarding; echo NFTC$((40+2))
+table inet moyeos {
+	chain input {
+		type filter hook input priority filter; policy drop;
+		iifname "lo" accept
+		ct state established,related accept
+		iifname "ens4" accept
+		icmp type echo-request accept
+		icmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem, echo-request, echo-reply, mld-listener-query, mld-listener-report, mld-listener-done, nd-router-solicit, nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert, mld2-listener-report } accept
+		iifname "docker0" udp dport 53 accept comment "moyeos-docker-dns"
+		iifname "docker0" tcp dport 53 accept comment "moyeos-docker-dns"
+		iifname "br-*" udp dport 53 accept comment "moyeos-docker-dns"
+		iifname "br-*" tcp dport 53 accept comment "moyeos-docker-dns"
+		ip saddr 192.168.50.0/24 tcp dport 22 accept comment "moyeos-custom:ssh-lan"
+	}
+
+	chain forward {
+		type filter hook forward priority filter; policy drop;
+		ct state established,related accept
+		icmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem, echo-request, echo-reply } accept
+		iifname "ens4" oifname "ens3" counter packets 2 bytes 120 accept
+		iifname "docker0" counter packets 2 bytes 120 accept comment "moyeos-docker-bridge"
+		iifname "br-*" counter packets 0 bytes 0 accept comment "moyeos-docker-bridge"
+		oifname "docker0" counter packets 1 bytes 60 accept comment "moyeos-docker-bridge"
+		oifname "br-*" counter packets 0 bytes 0 accept comment "moyeos-docker-bridge"
+		iifname "ens3" oifname "ens4" tcp dport 18082 ip daddr 192.168.50.134 accept comment "moyeos-pf:web"
+	}
+
+	chain postrouting {
+		type nat hook postrouting priority srcnat; policy accept;
+		oifname "ens3" counter packets 3209 bytes 250165 masquerade
+	}
+
+	chain prerouting {
+		type nat hook prerouting priority dstnat; policy accept;
+		iifname "ens3" tcp dport 18080 dnat ip to 192.168.50.134:18082 comment "moyeos-pf:web"
+	}
+}
+net.ipv4.ip_forward = 1
+net.ipv6.conf.all.forwarding = 1
+NFTC42
+root@moyeos:~# 
+[pcfull-moyeos] NFTC OK
+RESULT nft_counters_ipv6_fwd: PASS counter packets=[2, 2, 0, 1, 0, 3209]
+RESULT docker_bridge_counters_nonzero: PASS bridge packets=[2, 0, 1, 0]
+[pcfull-moyeos] $ ip link set ens3 down; sleep 3
+ip link set ens3 down; sleep 3; echo WDWN$((40+2))
+WDWN42
+root@moyeos:~# 
+[pcfull-moyeos] WDWN OK
+[pcfull-client] $ curl -s -m 8 http://198.51.100.10:18081/wan-down; echo rc:$?
+curl -s -m 8 http://198.51.100.10:18081/wan-down; echo rc:$?; echoo CDWN$((40+2))
+rc:7
+CDWN42
+root@(none):/# 
+[pcfull-client] CDWN OK
+RESULT wan_down_client_fails: PASS 
+[pcfull-moyeos] $ ip link set ens3 up; for i in $(seq 1 60); do ip -4 -br addr show ens3 | grep -q '10.0.2.' && ip route | grep -q default && break; sleep 5; done; ip -br addr show ens3; ip route
+ip link set ens3 up; for i in $(seq 1 60); do ip -4 -br addr show ens3 | grep -q '10.0.2.' && ip route | grep -q default && break; sleep 5; done; ip -br addr show ens3; ip route; echo WUP$((40+2))
+ens3             UP             10.0.2.118/24 metric 1024 fe80::5054:ff:fe00:5002/64 
+default via 10.0.2.2 dev ens3 proto dhcp src 10.0.2.118 metric 1024 
+10.0.2.0/24 dev ens3 proto kernel scope link src 10.0.2.118 metric 1024 
+10.0.2.2 dev ens3 proto dhcp scope link src 10.0.2.118 metric 1024 
+10.10.0.0/16 via 192.168.50.254 dev ens4 proto static 
+172.17.0.0/16 dev docker0 proto kernel scope link src 172.17.0.1 
+192.168.50.0/24 dev ens4 proto kernel scope link src 192.168.50.1 
+192.168.60.0/24 dev ens4.10 proto kernel scope link src 192.168.60.1 
+WUP42
+root@moyeos:~# 
+[pcfull-moyeos] WUP OK
+[pcfull-client] $ for i in 1 2 3 4 5 6; do curl -s -m 15 http://198.51.100.10:18081/wan-up && break; sleep 5; done
+for i in 1 2 3 4 5 6; do curl -s -m 15 http://198.51.100.10:18081//wan-up && break; sleep 5; done; echo CUP$((40+2))
+MOYEOS-INET-OK src=10.0.2.118
+CUP42
+root@(none):/# 
+[pcfull-client] CUP OK
+RESULT wan_up_recovers: PASS wan now 10.0.2.118
+[pcfull-moyeos] $ echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAicm91dGVyIiwgImludGVyZmFjZXMiOiBbeyJuYW1lIjogImVuczMiLCAicm9sZSI6ICJ3YW4iLCAiaXB2NCI6IHsibW9kZSI6ICJkaGNwIn19LCB7Im5hbWUiOiAiZW5zNCIsICJyb2xlIjogImxhbiIsICJpcHY0IjogeyJtb2RlIjogInN0YXRpYyIsICJhZGRyZXNzIjogIjk5OS4xLjEuMS8yNCJ9fV0sICJkaGNwIjogeyJlbmFibGVkIjogdHJ1ZSwgInBvb2xfc3RhcnQiOiAiMTkyLjE2OC41MC4xMDAiLCAicG9vbF9lbmQiOiAiMTkyLjE2OC41MC4yMDAiLCAibGVhc2Vfc2Vjb25
+echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAicm91dGVyIiwgImludGVyZmFjZXMiOiBbeyJuYW1lIjogImVuczMiLCAicm9sZSI6ICJ3YW4iLCAiaXB2NCI6IHsibW9kZSI6ICJkaGNwIn19LCB7Im5hbWUiOiAiZW5zNCIsICJyb2xlIjogImxhbiIsICJpcHY0IjogeyJtb2RlIjogInN0YXRpYyIsICJhZGRyZXNzIjogIjk5OS4xLjEuMS8yNCJ9fV0sICJkaGNwIjogeyJlbmFibGVkIjogdHJ1ZSwgInBvb2xfc3RhcnQiOiAiMTkyLjE2OC41MC4xMDAiLCAicG9vbF9lbmQiOiAiMTkyLjE2OC41MC4yMDAiLCAibGVhc2Vfc2Vjb25kcyI6IDg2NDAwfSwgImRucyI6IHsidXBzdHJlYW1zIjogWyIxMC4wLjIuMiJdfSwgIm5hdF9lbmFibGVkIjogdHJ1ZSwgImZpcmV3YWxsX2VuYWJsZWQiOiB0cnVlLCAiaXB2NiI6IHsiZW5hYmxlZCI6IHRydWUsICJsYW5fcHJlZml4IjogImZkMDA6NTA6Oi82NCIsICJyYV9lbmFibGVkIjogdHJ1ZX0sICJzdGF0aWNfcm91dGVzIjogW3siZGVzdGluYXRpb24iOiAiMTAuMTAuMC4wLzE2IiwgImdhdGV3YXkiOiAiMTkyLjE2OC41MC4yNTQifV0sICJmaXJld2FsbF9ydWxlcyI6IFt7Im5hbWUiOiAic3NoLWxhbiIsICJkaXJlY3Rpb24iOiAiaW5wdXQiLCAiYWN0aW9uIjogImFjY2VwdCIsICJwcm90byI6ICJ0Y3AiLCAic3JjX2lwIjogIjE5Mi4xNjguNTAuMC8yNCIsICJkc3RfcG9ydCI6IDIyLCAiZW5hYmxlZCI6IHRydWV9XSwgInZsYW5zIjogW3sicGFyZW50IjogImVuczQiLCAiaWQiOiAxMCwgImFkZHJlc3MiOiAiMTkyLjE2OC42MC4xLzI0In1dLCAiZmFpbG92ZXIiOiB7ImVuYWJsZWQiOiBmYWxzZX0sICJwb3J0X2ZvcndhcmRzIjogW3sibmFtZSI6ICJ3ZWIiLCAicHJvdG8iOiAidGNwIiwgIndhbl9wb3J0IjogMTgwODAsICJsYW5faXAiOiAiMTkyLjE2OC41MC4xMzQiLCAibGFuX3BvcnQiOiAxODA4MiwgImVuYWJsZWQiOiB0cnVlfV19 | base64 -d > /tmp/APPLYBAD.json; echo APPLYBADPUT$((40+2))
+APPLYBADPUT42
+root@moyeos:~# 
+[pcfull-moyeos] APPLYBADPUT OK
+[pcfull-moyeos] $ curl -s -b /tmp/c.txt -m 870 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLYBAD.json http://127.0.0.1:8090/api/v1/network/apply; echo
+curl -s -b /tmp/c.txt -m 870 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLYBAD.json http://127.0.0.1:8090/api/v1/network/apply; echo; echo APPLYBAD$((40+2))
+{"error":{"code":"apply_failed","message":"interface ens4: static address must be CIDR: invalid CIDR address: 999.1.1.1/24"}}
+
+APPLYBAD42
+root@moyeos:~# 
+[pcfull-moyeos] APPLYBAD OK
+RESULT invalid_cidr_rejected: PASS 0 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLYBAD.json http://127.0.0.1:8090/api/v1/network/apply; echo; echo APPLYBAD$((40+2))
+{"error":{"code":"apply_failed","message":"interface ens4: static address must be CIDR: invalid CIDR address: 999.1.1.1/24"}}
+
+APPLYBAD42
+root@moyeos:~# 
+[pcfull-moyeos] $ echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAicm91dGVyIiwgImludGVyZmFjZXMiOiBbeyJuYW1lIjogImVuczMiLCAicm9sZSI6ICJ3YW4iLCAiaXB2NCI6IHsibW9kZSI6ICJkaGNwIn19LCB7Im5hbWUiOiAiZW5zOSIsICJyb2xlIjogImxhbiIsICJpcHY0IjogeyJtb2RlIjogInN0YXRpYyIsICJhZGRyZXNzIjogIjE5Mi4xNjguNTAuMS8yNCJ9fV0sICJkaGNwIjogeyJlbmFibGVkIjogdHJ1ZSwgInBvb2xfc3RhcnQiOiAiMTkyLjE2OC41MC4xMDAiLCAicG9vbF9lbmQiOiAiMTkyLjE2OC41MC4yMDAiLCAibGVhc2Vfc2V
+echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAicm91dGVyIiwgImludGVyZmFjZXMiOiBbeyJuYW1lIjogImVuczMiLCAicm9sZSI6ICJ3YW4iLCAiaXB2NCI6IHsibW9kZSI6ICJkaGNwIn19LCB7Im5hbWUiOiAiZW5zOSIsICJyb2xlIjogImxhbiIsICJpcHY0IjogeyJtb2RlIjogInN0YXRpYyIsICJhZGRyZXNzIjogIjE5Mi4xNjguNTAuMS8yNCJ9fV0sICJkaGNwIjogeyJlbmFibGVkIjogdHJ1ZSwgInBvb2xfc3RhcnQiOiAiMTkyLjE2OC41MC4xMDAiLCAicG9vbF9lbmQiOiAiMTkyLjE2OC41MC4yMDAiLCAibGVhc2Vfc2Vjb25kcyI6IDg2NDAwfSwgImRucyI6IHsidXBzdHJlYW1zIjogWyIxMC4wLjIuMiJdfSwgIm5hdF9lbmFibGVkIjogdHJ1ZSwgImZpcmV3YWxsX2VuYWJsZWQiOiB0cnVlLCAiaXB2NiI6IHsiZW5hYmxlZCI6IHRydWUsICJsYW5fcHJlZml4IjogImZkMDA6NTA6Oi82NCIsICJyYV9lbmFibGVkIjogdHJ1ZX0sICJzdGF0aWNfcm91dGVzIjogW3siZGVzdGluYXRpb24iOiAiMTAuMTAuMC4wLzE2IiwgImdhdGV3YXkiOiAiMTkyLjE2OC41MC4yNTQifV0sICJmaXJld2FsbF9ydWxlcyI6IFt7Im5hbWUiOiAic3NoLWxhbiIsICJkaXJlY3Rpb24iOiAiaW5wdXQiLCAiYWN0aW9uIjogImFjY2VwdCIsICJwcm90byI6ICJ0Y3AiLCAic3JjX2lwIjogIjE5Mi4xNjguNTAuMC8yNCIsICJkc3RfcG9ydCI6IDIyLCAiZW5hYmxlZCI6IHRydWV9XSwgInZsYW5zIjogW3sicGFyZW50IjogImVuczQiLCAiaWQiOiAxMCwgImFkZHJlc3MiOiAiMTkyLjE2OC42MC4xLzI0In1dLCAiZmFpbG92ZXIiOiB7ImVuYWJsZWQiOiBmYWxzZX0sICJwb3J0X2ZvcndhcmRzIjogW3sibmFtZSI6ICJ3ZWIiLCAicHJvdG8iOiAidGNwIiwgIndhbl9wb3J0IjogMTgwODAsICJsYW5faXAiOiAiMTkyLjE2OC41MC4xMzQiLCAibGFuX3BvcnQiOiAxODA4MiwgImVuYWJsZWQiOiB0cnVlfV19 | base64 -d > /tmp/APPLYENS9.json; echo APPLYENS9PUT$((40+2))
+APPLYENS9PUT42
+root@moyeos:~# 
+[pcfull-moyeos] APPLYENS9PUT OK
+[pcfull-moyeos] $ curl -s -b /tmp/c.txt -m 870 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLYENS9.json http://127.0.0.1:8090/api/v1/network/apply; echo
+curl -s -b /tmp/c.txt -m 870 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLYENS9.json http://127.0.0.1:8090/api/v1/network/apply; echo; echo APPLYENS9$((40+2))
+[ 2216.998034] systemd-ssh-generator[3694]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[ 2250.276064] systemd-ssh-generator[3831]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[ 2264.913506] systemd-ssh-generator[3918]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+{"error":{"code":"apply_failed","message":"health check failed, rolled back: LAN interface ens9 not found"}}
+
+APPLYENS942
+root@moyeos:~# 
+[pcfull-moyeos] APPLYENS9 OK
+[pcfull-moyeos] $ ip -br addr; ip route; cat /etc/moyeos/netd.json; ls /etc/systemd/network/; grep -rl ens9 /etc/systemd/network/ /etc/moyeos/ 2>/dev/null; echo grep9_rc:$?; systemctl is-active moyeos-dnsmasq moyeos-netd
+ip -br addr; ip route; cat /etc/moyeos/netd.json; ls /etc/systemd/network/; grep -rl ens9 /etc/systemd/network/ /etc/moyeos/ 2>/dev/null; echo grep9_rc:$?; systemctl is-active moyeos-dnsmasq moyeos-netd; echo RBSTATE9$((40+2))
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens3             UP             10.0.2.118/24 metric 1024 fe80::5054:ff:fe00:5002/64 
+ens4             UP             192.168.50.1/24 fd00:50::1/64 fe80::5054:ff:fe00:5003/64 
+docker0          UP             172.17.0.1/16 fe80::42:f8ff:fecb:a7e0/64 
+ens4.10@ens4     UP             192.168.60.1/24 
+veth9888f8f@if6  UP             fe80::481c:eaff:fe1f:849d/64 
+default via 10.0.2.2 dev ens3 proto dhcp src 10.0.2.118 metric 1024 
+10.0.2.0/24 dev ens3 proto kernel scope link src 10.0.2.118 metric 1024 
+10.0.2.2 dev ens3 proto dhcp scope link src 10.0.2.118 metric 1024 
+10.10.0.0/16 via 192.168.50.254 dev ens4 proto static 
+172.17.0.0/16 dev docker0 proto kernel scope link src 172.17.0.1 
+192.168.50.0/24 dev ens4 proto kernel scope link src 192.168.50.1 
+192.168.60.0/24 dev ens4.10 proto kernel scope link src 192.168.60.1 
+{
+  "version": 1,
+  "mode": "router",
+  "interfaces": [
+    {
+      "name": "ens3",
+      "role": "wan",
+      "ipv4": {
+        "mode": "dhcp"
+      }
+    },
+    {
+      "name": "ens4",
+      "role": "lan",
+      "ipv4": {
+        "mode": "static",
+        "address": "192.168.50.1/24"
+      }
+    }
+  ],
+  "dhcp": {
+    "enabled": true,
+    "pool_start": "192.168.50.100",
+    "pool_end": "192.168.50.200",
+    "lease_seconds": 86400
+  },
+  "dns": {
+    "upstreams": [
+      "10.0.2.2"
+    ]
+  },
+  "nat_enabled": true,
+  "firewall_enabled": true,
+  "port_forwards": [
+    {
+      "name": "web",
+      "proto": "tcp",
+      "wan_port": 18080,
+      "lan_ip": "192.168.50.134",
+      "lan_port": 18082,
+      "enabled": true
+    }
+  ],
+  "firewall_rules": [
+    {
+      "name": "ssh-lan",
+      "direction": "input",
+      "action": "accept",
+      "proto": "tcp",
+      "src_ip": "192.168.50.0/24",
+      "dst_port": 22,
+      "enabled": true
+    }
+  ],
+  "static_routes": [
+    {
+      "destination": "10.10.0.0/16",
+      "gateway": "192.168.50.254"
+    }
+  ],
+  "ipv6": {
+    "enabled": true,
+    "lan_prefix": "fd00:50::/64",
+    "ra_enabled": true
+  },
+  "vlans": [
+    {
+      "parent": "ens4",
+      "id": 10,
+      "address": "192.168.60.1/24"
+    }
+  ],
+  "failover": {
+    "enabled": false
+  }
+}
+10-moyeos-lan.network  20-moyeos-vlan-ens4-10.netdev
+10-moyeos-wan.network  20-moyeos-vlan-ens4-10.network
+grep9_rc:1
+active
+active
+RBSTATE942
+root@moyeos:~# 
+[pcfull-moyeos] RBSTATE9 OK
+RESULT bad_config_rejected_lan_intact: PASS ens9 health-check rollback (1.0.1 49-item was invalid-CIDR only; both done here)
+ens9 apply response tail: APPLYENS9$((40+2))
+[ 2216.998034] systemd-ssh-generator[3694]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[ 2250.276064] systemd-ssh-generator[3831]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[ 2264.913506] systemd-ssh-generator[3918]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+{"error":{"code":"apply_failed","message":"health check failed, rolled back: LAN interface ens9 not found"}}
+
+APPLYENS942
+root@moyeos:~# 
+[pcfull-client] $ curl -s -m 20 http://198.51.100.10:18081/after-rollback; busybox nslookup moyeos.test 192.168.50.1
+curl -s -m 20 http://198.51.100.10:18081/after-rollback; busybox nnslookup moyeos.test 192.168.50.1; echo CRB9$((40+2))
+MOYEOS-INET-OK src=10.0.2.118
+Server:		192.168.50.1
+Address:	192.168.50.1:53
+
+Name:	moyeos.test
+Address: 198.51.100.10
+
+** server can't find moyeos.test: REFUSED
+
+CRB942
+root@(none):/# 
+[pcfull-client] CRB9 OK
+RESULT client_ok_after_rollback: PASS 
+[pcfull-moyeos] $ systemctl kill -s SIGKILL moyeos-netd; for i in $(seq 1 40); do systemctl is-active moyeos-netd | grep -q '^active' && break; sleep 5; done; systemctl is-active moyeos-netd moyeos-dnsmasq
+systemctl kill -s SIGKILL moyeos-netd; for i in $(seq 1 40); do systemctl is-active moyeos-netd | grep -q '^active' && break; sleep 5; done; systemctl is-active moyeos-netd moyeos-dnsmasq; echo NETDREC$((40+2))
+active
+active
+NETDREC42
+root@moyeos:~# 
+[pcfull-moyeos] NETDREC OK
+[pcfull-moyeos] $ systemctl is-active moyeos-netd moyeos-dnsmasq; curl -s -b /tmp/c.txt http://127.0.0.1:8090/api/v1/network/status; echo
+systemctl is-active moyeos-netd moyeos-dnsmasq; curl -s -b /tmp/c.txt http://127.0.0.1:8090/api/v1/network/status; echo; echo SVC2$((40+2))
+active
+active
+{"version":"1.0.1","setup_done":true,"account_setup_done":true,"network_initialized":true,"network":{"initialized":true,"interfaces_configured":true,"wan_assigned":true,"lan_assigned":true,"dhcp_enabled":true,"networkd_wan_generated":true,"networkd_lan_generated":true,"nm_unmanaged_generated":true,"dnsmasq_generated":true,"nftables_generated":true,"generated_files_verified":true,"reasons":[],"mode":"router","management_ip":"192.168.50.1","dns_service":"moyeos-dnsmasq","nat_configured":true,"forwarding_configured":true},"config_version":1,"uptime_seconds":5}
+
+SVC242
+root@moyeos:~# 
+[pcfull-moyeos] SVC2 OK
+RESULT netd_crash_recover: PASS 
+[pcfull-moyeos] $ date +%T; time systemctl restart docker; date +%T; for i in $(seq 1 60); do docker ps --format '{{.Names}} {{.Status}}' | grep -q '^probe Up' && break; sleep 5; done; docker ps; systemctl is-active docker moyeos-netd; iptables -S DOCKER-USER; nft list table inet moyeos >/dev/null && echo NFT-INTACT; ip -br addr
+date +%T; time systemctl restart docker; date +%T; for i in $(seq 1 60); do docker ps --format '{{.Names}} {{.Status}}' | grep -q '^probe Up' && break; sleep 5; done; docker ps; systemctl is-active docker moyeos-netd; iptables -S DOCKER-USER; nft list table inet moyeos >/dev/null && echo NFT-INTACT; ip -br addr; echo DKR$((40+2))
+04:23:19
+[ 2453.397728] systemd-ssh-generator[4358]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[ 2489.481853] systemd-ssh-generator[4502]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[ 2515.113666] systemd-ssh-generator[4653]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+
+real	2m43.780s
+user	0m1.734s
+sys	0m1.108s
+04:26:03
+CONTAINER ID   IMAGE                  COMMAND          CREATED          STATUS          PORTS                                         NAMES
+7e262b61f3a8   moyeos-ctrprobe:test   "/probe serve"   24 minutes ago   Up 15 seconds   0.0.0.0:18088->8080/tcp, :::18088->8080/tcp   probe
+active
+active
+-N DOCKER-USER
+-A DOCKER-USER -i ens4 -o ens3 -m comment --comment moyeos -j ACCEPT
+-A DOCKER-USER -i ens3 -o ens4 -m conntrack --ctstate RELATED,ESTABLISHED -m comment --comment moyeos -j ACCEPT
+-A DOCKER-USER -d 192.168.50.134/32 -i ens3 -o ens4 -p tcp -m tcp --dport 18082 -m comment --comment moyeos -j ACCEPT
+-A DOCKER-USER -j RETURN
+NFT-INTACT
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens3             UP             10.0.2.118/24 metric 1024 fe80::5054:ff:fe00:5002/64 
+ens4             UP             192.168.50.1/24 fd00:50::1/64 fe80::5054:ff:fe00:5003/64 
+docker0          UP             172.17.0.1/16 fe80::42:f8ff:fecb:a7e0/64 
+ens4.10@ens4     UP             192.168.60.1/24 
+veth9a260e0@if9  UP             fe80::4896:f2ff:fe94:5770/64 
+DKR42
+root@moyeos:~# 
+[pcfull-moyeos] DKR OK
+RESULT docker_restart_rules_nft_intact: PASS 
+[pcfull-client] $ curl -s -m 20 http://198.51.100.10:18081/after-docker-restart
+curl -s -m 20 http://198.51.100.10:18081/after-docker-restart; echho CDKR$((40+2))
+MOYEOS-INET-OK src=10.0.2.118
+CDKR42
+root@(none):/# 
+[pcfull-client] CDKR OK
+RESULT routing_after_docker_restart: PASS 
+[pcfull-moyeos] $ docker exec probe /probe get http://198.51.100.10:18081/ctr-dockerrestart; echo ctr_egress_rc:$?
+docker exec probe /probe get http://198.51.100.10:18081/ctr-dockerrestart; echo ctr_egress_rc:$?; echo CTREDOCKER$((40+2))
+GET status=200 body=MOYEOS-INET-OK src=10.0.2.118
+ctr_egress_rc:0
+CTREDOCKER42
+root@moyeos:~# 
+[pcfull-moyeos] CTREDOCKER OK
+RESULT container_egress_dockerrestart: PASS 
+[pcfull-moyeos] $ docker exec probe /probe resolve moyeos.test; echo ctr_dns_rc:$?; docker exec probe /probe get http://moyeos.test:18081/ctr-dns-dockerrestart; echo rc:$?
+docker exec probe /probe resolve moyeos.test; echo ctr_dns_rc:$?; docker exec probe /probe get http://moyeos.test:18081/ctr-dns-dockerrestart; echo rc:$?; echo CTRDDOCKER$((40+2))
+--- /etc/resolv.conf ---
+# Generated by Docker Engine.
+# This file can be edited; Docker Engine will not make further changes once it
+# has been modified.
+
+nameserver 192.168.50.1
+
+# Based on host file: '/etc/resolv.conf' (legacy)
+# Overrides: []
+--- end ---
+RESOLVED moyeos.test -> [198.51.100.10]
+ctr_dns_rc:0
+GET status=200 body=MOYEOS-INET-OK src=10.0.2.118
+rc:0
+CTRDDOCKER42
+root@moyeos:~# 
+[pcfull-moyeos] CTRDDOCKER OK
+RESULT container_dns_dockerrestart: PASS 
+[pcfull-client] $ curl -s -m 20 http://192.168.50.1:18088/from-lan-dockerrestart; echo pub_rc:$?
+curl -s -m 20 http://192.168.50.1:18088/from-lan-dockerrestart; eccho pub_rc:$?; echo CPUBDOCKER$((40+2))
+CTR-OK host=7e262b61f3a8 remote=192.168.50.134:54604 path=/from-lan-dockerrestart
+pub_rc:0
+CPUBDOCKER42
+root@(none):/# 
+[pcfull-client] CPUBDOCKER OK
+RESULT container_published_lan_dockerrestart: PASS 
+[pcfull-moyeos] $ systemctl reboot
+systemctl reboot; echo REBT$((40+2))
+REBT42
+root@moyeos:~# 
+
+[pcfull-moyeos] REBT OK
+[pcfull-moyeos] $ for i in $(seq 1 120); do curl -s -m 5 http://127.0.0.1:8090/api/v1/health | grep -q version && break; sleep 5; done; for i in $(seq 1 120); do systemctl is-active docker | grep -q '^active' && break; sleep 5; done; for i in $(seq 1 60); do docker ps --format '{{.Names}} {{.Status}}' | grep -q '^probe Up' && break; sleep 5; done; date +%T; systemctl is-active moyeos-netd moyeos-panel docker moyeos
+for i in $(seq 1 120); do curl -s -m 5 http://127.0.0.1:8090/api/v1/health | grep -q version && break; sleep 5; done; for i in $(seq 1 120); do systemctl is-active docker | grep -q '^active' && break; sleep 5; done; for i in $(seq 1 60); do docker ps --format '{{.Names}} {{.Status}}' | grep -q '^probe Up' && break; sleep 5; done; date +%T; systemctl is-active moyeos-netd moyeos-panel docker moyeos-dnsmasq; journalctl -b -u moyeos-netd --no-pager -o short-iso | head -25; echo WAITRB$((40+2))
+[  230.015330] systemd-ssh-generator[971]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[  247.964226] systemd-ssh-generator[1040]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+04:33:41
+active
+active
+active
+active
+2026-12-12T04:28:51+08:00 moyeos systemd[1]: Started moyeos-netd.service - MoyeOS network core daemon (netd).
+2026-12-12T04:29:09+08:00 moyeos moyeos-netd[550]: 2026/12/12 04:29:07 moyeos-netd 1.0.1 listening on /run/moyeos/netd.sock
+2026-12-12T04:31:59+08:00 moyeos moyeos-netd[550]: 2026/12/12 04:31:59 boot recovery: network config re-applied
+2026-12-12T04:33:13+08:00 moyeos moyeos-netd[550]: 2026/12/12 04:33:13 docker reconciliation: DOCKER-USER moyeos rules restored for mode router (Docker started after netd, or chain was flushed)
+WAITRB42
+root@moyeos:~# 
+[pcfull-moyeos] WAITRB OK
+[pcfull-moyeos] $ date +%T; ip -br addr; ip route; iptables -S DOCKER-USER; nft list tables; docker ps; cat /etc/resolv.conf; curl -s http://127.0.0.1:8090/api/v1/health; echo; curl -s -c /tmp/c.txt -X POST -H 'Content-Type: application/json' -d '{"password":"testpass123"}' http://127.0.0.1:8090/api/v1/login; echo
+date +%T; ip -br addr; ip route; iptables -S DOCKER-USER; nft list tables; docker ps; cat /etc/resolv.conf; curl -s http://127.0.0.1:8090/api/v1/health; echo; curl -s -c /tmp/c.txt -X POST -H 'Content-Type: application/json' -d '{"password":"testpass123"}' http://127.0.0.1:8090/api/v1/login; echo; echo RBOK$((40+2))
+04:33:43
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens3             UP             10.0.2.118/24 metric 1024 fe80::5054:ff:fe00:5002/64 
+ens4             UP             192.168.50.1/24 fd00:50::1/64 fe80::5054:ff:fe00:5003/64 
+ens4.10@ens4     UP             192.168.60.1/24 
+docker0          UP             172.17.0.1/16 fe80::42:10ff:fe59:e233/64 
+veth4bfd068@if6  UP             fe80::10c8:9ff:fe96:328e/64 
+default via 10.0.2.2 dev ens3 proto dhcp src 10.0.2.118 metric 1024 
+10.0.2.0/24 dev ens3 proto kernel scope link src 10.0.2.118 metric 1024 
+10.0.2.2 dev ens3 proto dhcp scope link src 10.0.2.118 metric 1024 
+10.10.0.0/16 via 192.168.50.254 dev ens4 proto static 
+172.17.0.0/16 dev docker0 proto kernel scope link src 172.17.0.1 
+192.168.50.0/24 dev ens4 proto kernel scope link src 192.168.50.1 
+192.168.60.0/24 dev ens4.10 proto kernel scope link src 192.168.60.1 
+-N DOCKER-USER
+-A DOCKER-USER -i ens4 -o ens3 -m comment --comment moyeos -j ACCEPT
+-A DOCKER-USER -i ens3 -o ens4 -m conntrack --ctstate RELATED,ESTABLISHED -m comment --comment moyeos -j ACCEPT
+-A DOCKER-USER -d 192.168.50.134/32 -i ens3 -o ens4 -p tcp -m tcp --dport 18082 -m comment --comment moyeos -j ACCEPT
+-A DOCKER-USER -j RETURN
+table inet moyeos
+table ip nat
+table ip filter
+CONTAINER ID   IMAGE                  COMMAND          CREATED          STATUS          PORTS                                         NAMES
+7e262b61f3a8   moyeos-ctrprobe:test   "/probe serve"   31 minutes ago   Up 14 seconds   0.0.0.0:18088->8080/tcp, :::18088->8080/tcp   probe
+# Generated by moyeos-netd.
+nameserver 127.0.0.1
+nameserver 192.168.50.1
+{"account_setup_done":true,"name":"MoyeOS","network":{"initialized":true,"interfaces_configured":true,"wan_assigned":true,"lan_assigned":true,"dhcp_enabled":true,"networkd_wan_generated":true,"networkd_lan_generated":true,"nm_unmanaged_generated":true,"dnsmasq_generated":true,"nftables_generated":true,"generated_files_verified":true,"reasons":[],"mode":"router","management_ip":"192.168.50.1","dns_service":"moyeos-dnsmasq","nat_configured":true,"forwarding_configured":true},"network_initialized":true,"setup_required":false,"status":"ok","time":"2026-12-12T04:33:46+08:00","version":"1.0.1"}
+
+{"logged_in":true}
+
+RBOK42
+root@moyeos:~# 
+[pcfull-moyeos] RBOK OK
+WAN ip after reboot: 10.0.2.118
+RESULT reboot_recovery: PASS 
+RESULT reboot_docker_reconciliation_dual_nic: PASS DOCKER-USER moyeos rules after reboot (netd boots before docker): ['-A DOCKER-USER -i ens4 -o ens3 -m comment --comment moyeos -j ACCEPT\r', '-A DOCKER-USER -i ens3 -o ens4 -m conntrack --ctstate RELATED,ESTABLISHED -m comment --comment moyeos -j ACCEPT\r', '-A DOCKER-USER -d 192.168.50.134/32 -i ens3 -o ens4 -p tcp -m tcp --dport 18082 -m comment --comment moyeos -j ACCEPT\r']
+[pcfull-client] $ curl -s -m 20 http://198.51.100.10:18081/after-reboot; busybox nslookup moyeos.test 192.168.50.1
+curl -s -m 20 http://198.51.100.10:18081/after-reboot; busybox nsllookup moyeos.test 192.168.50.1; echo RCLI$((40+2))
+MOYEOS-INET-OK src=10.0.2.118
+Server:		192.168.50.1
+Address:	192.168.50.1:53
+
+Name:	moyeos.test
+Address: 198.51.100.10
+
+** server can't find moyeos.test: REFUSED
+
+RCLI42
+root@(none):/# 
+[pcfull-client] RCLI OK
+RESULT client_online_after_reboot: PASS 
+[pcfull-moyeos] $ docker exec probe /probe get http://198.51.100.10:18081/ctr-reboot; echo ctr_egress_rc:$?
+docker exec probe /probe get http://198.51.100.10:18081/ctr-reboot; echo ctr_egress_rc:$?; echo CTREREBOOT$((40+2))
+GET status=200 body=MOYEOS-INET-OK src=10.0.2.118
+ctr_egress_rc:0
+CTREREBOOT42
+root@moyeos:~# 
+[pcfull-moyeos] CTREREBOOT OK
+RESULT container_egress_reboot: PASS 
+[pcfull-moyeos] $ docker exec probe /probe resolve moyeos.test; echo ctr_dns_rc:$?; docker exec probe /probe get http://moyeos.test:18081/ctr-dns-reboot; echo rc:$?
+docker exec probe /probe resolve moyeos.test; echo ctr_dns_rc:$?; docker exec probe /probe get http://moyeos.test:18081/ctr-dns-reboot; echo rc:$?; echo CTRDREBOOT$((40+2))
+--- /etc/resolv.conf ---
+# Generated by Docker Engine.
+# This file can be edited; Docker Engine will not make further changes once it
+# has been modified.
+
+nameserver 192.168.50.1
+
+# Based on host file: '/etc/resolv.conf' (legacy)
+# Overrides: []
+--- end ---
+RESOLVED moyeos.test -> [198.51.100.10]
+ctr_dns_rc:0
+GET status=200 body=MOYEOS-INET-OK src=10.0.2.118
+rc:0
+CTRDREBOOT42
+root@moyeos:~# 
+[pcfull-moyeos] CTRDREBOOT OK
+RESULT container_dns_reboot: PASS 
+[pcfull-client] $ curl -s -m 20 http://192.168.50.1:18088/from-lan-reboot; echo pub_rc:$?
+curl -s -m 20 http://192.168.50.1:18088/from-lan-reboot; echo pub__rc:$?; echo CPUBREBOOT$((40+2))
+CTR-OK host=7e262b61f3a8 remote=192.168.50.134:59274 path=/from-lan-reboot
+pub_rc:0
+CPUBREBOOT42
+root@(none):/# 
+[pcfull-client] CPUBREBOOT OK
+RESULT container_published_lan_reboot: PASS 
+[pcfull-moyeos] $ echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAiZGVza3RvcCIsICJpbnRlcmZhY2VzIjogW10sICJkaGNwIjogeyJlbmFibGVkIjogZmFsc2UsICJsZWFzZV9zZWNvbmRzIjogODY0MDB9LCAiZG5zIjogeyJ1cHN0cmVhbXMiOiBbXX0sICJuYXRfZW5hYmxlZCI6IHRydWUsICJmaXJld2FsbF9lbmFibGVkIjogdHJ1ZSwgImlwdjYiOiB7ImVuYWJsZWQiOiBmYWxzZSwgInJhX2VuYWJsZWQiOiBmYWxzZX0sICJmYWlsb3ZlciI6IHsiZW5hYmxlZCI6IGZhbHNlfX0= | base64 -d > /tmp/APPLYDESK.json
+echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAiZGVza3RvcCIsICJpbnRlcmZhY2VzIjogW10sICJkaGNwIjogeyJlbmFibGVkIjogZmFsc2UsICJsZWFzZV9zZWNvbmRzIjogODY0MDB9LCAiZG5zIjogeyJ1cHN0cmVhbXMiOiBbXX0sICJuYXRfZW5hYmxlZCI6IHRydWUsICJmaXJld2FsbF9lbmFibGVkIjogdHJ1ZSwgImlwdjYiOiB7ImVuYWJsZWQiOiBmYWxzZSwgInJhX2VuYWJsZWQiOiBmYWxzZX0sICJmYWlsb3ZlciI6IHsiZW5hYmxlZCI6IGZhbHNlfX0= | base64 -d > /tmp/APPLYDESK.json; echo APPLYDESKPUT$((40+2))
+APPLYDESKPUT42
+root@moyeos:~# 
+[pcfull-moyeos] APPLYDESKPUT OK
+[pcfull-moyeos] $ curl -s -b /tmp/c.txt -m 870 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLYDESK.json http://127.0.0.1:8090/api/v1/network/apply; echo
+curl -s -b /tmp/c.txt -m 870 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLYDESK.json http://127.0.0.1:8090/api/v1/network/apply; echo; echo APPLYDESK$((40+2))
+[  398.159953] systemd-ssh-generator[1743]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[  433.889260] systemd-ssh-generator[1859]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[  444.388974] systemd-ssh-generator[1923]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+{"backup_path":"/var/lib/moyeos-netd/backups/netd-20261212-043508.json.bak","applied_to_network":true,"config_persisted":true,"persist_verified":true,"network_initialized":true,"network":{"initialized":true,"interfaces_configured":false,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":false,"nftables_generated":false,"generated_files_verified":true,"reasons":[],"mode":"desktop","dns_service":"networkmanager","nat_configured":false,"forwarding_configured":false},"health":"ok","note":"desktop network mode applied: NetworkManager owns all interfaces, no MoyeOS routing/DHCP/NAT; network_initialized=true"}
+
+APPLYDESK42
+root@moyeos:~# 
+[pcfull-moyeos] APPLYDESK OK
+RESULT router_to_desktop_apply: PASS fied":true,"reasons":[],"mode":"desktop","dns_service":"networkmanager","nat_configured":false,"forwarding_configured":false},"health":"ok","note":"desktop network mode applied: NetworkManager owns all interfaces, no MoyeOS routing/DHCP/NAT; network_initialized=true"}
+
+APPLYDESK42
+root@moyeos:~# 
+[pcfull-moyeos] $ for i in $(seq 1 72); do ip -4 -br addr show ens3 | grep -qE '10\.0\.2\.(1[0-9][0-9]|200)/24' && ip route | grep -q default && break; sleep 5; done; ip -br addr; ip route
+for i in $(seq 1 72); do ip -4 -br addr show ens3 | grep -qE '10\.0\.2\.(1[0-9][0-9]|200)/24' && ip route | grep -q default && break; sleep 5; done; ip -br addr; ip route; echo WAITDHCP$((40+2))
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens3             UP             10.0.2.117/24 fe80::2a55:b14f:4a91:5d45/64 
+ens4             UP             fe80::cb61:e8c4:353b:4a63/64 
+docker0          UP             172.17.0.1/16 fe80::42:10ff:fe59:e233/64 
+veth4bfd068@if6  UP             fe80::10c8:9ff:fe96:328e/64 
+default via 10.0.2.2 dev ens3 proto dhcp src 10.0.2.117 metric 100 
+10.0.2.0/24 dev ens3 proto kernel scope link src 10.0.2.117 metric 100 
+172.17.0.0/16 dev docker0 proto kernel scope link src 172.17.0.1 
+WAITDHCP42
+root@moyeos:~# 
+[pcfull-moyeos] WAITDHCP OK
+[pcfull-moyeos] $ ip -br addr; ip route; nmcli -t -f DEVICE,STATE,CONNECTION device; echo ---TABLES; nft list tables; echo ---DU; iptables -S DOCKER-USER; ls -l /etc/resolv.conf; cat /etc/resolv.conf; ls /etc/systemd/network/ /etc/moyeos/; systemctl is-active moyeos-dnsmasq docker NetworkManager; getent ahostsv4 moyeos.test; curl -s -m 20 http://moyeos.test:18081/desktop-host; docker ps; curl -s -b /tmp/c.txt http:
+ip -br addr; ip route; nmcli -t -f DEVICE,STATE,CONNECTION device; echo ---TABLES; nft list tables; echo ---DU; iptables -S DOCKER-USER; ls -l /etc/resolv.conf; cat /etc/resolv.conf; ls /etc/systemd/network/ /etc/moyeos/; systemctl is-active moyeos-dnsmasq docker NetworkManager; getent ahostsv4 moyeos.test; curl -s -m 20 http://moyeos.test:18081/desktop-host; docker ps; curl -s -b /tmp/c.txt http://127.0.0.1:8090/api/v1/network/status; echo; echo DESKAUDIT$((40+2))
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens3             UP             10.0.2.117/24 fe80::2a55:b14f:4a91:5d45/64 
+ens4             UP             fe80::cb61:e8c4:353b:4a63/64 
+docker0          UP             172.17.0.1/16 fe80::42:10ff:fe59:e233/64 
+veth4bfd068@if6  UP             fe80::10c8:9ff:fe96:328e/64 
+default via 10.0.2.2 dev ens3 proto dhcp src 10.0.2.117 metric 100 
+10.0.2.0/24 dev ens3 proto kernel scope link src 10.0.2.117 metric 100 
+172.17.0.0/16 dev docker0 proto kernel scope link src 172.17.0.1 
+ens3:connected:有线连接 1
+ens4:connecting (getting IP configuration):有线连接 2
+lo:connected (externally):lo
+docker0:unmanaged:
+veth4bfd068:unmanaged:
+---TABLES
+table ip nat
+table ip filter
+---DU
+-N DOCKER-USER
+-A DOCKER-USER -j RETURN
+lrwxrwxrwx 1 root root 31 12月12日 04:34 /etc/resolv.conf -> /run/NetworkManager/resolv.conf
+# Generated by NetworkManager
+nameserver 10.0.2.2
+/etc/moyeos/:
+apps  netd.json
+
+/etc/systemd/network/:
+inactive
+active
+active
+198.51.100.10   STREAM moyeos.test
+198.51.100.10   DGRAM  
+198.51.100.10   RAW    
+MOYEOS-INET-OK src=10.0.2.117
+CONTAINER ID   IMAGE                  COMMAND          CREATED          STATUS              PORTS                                         NAMES
+7e262b61f3a8   moyeos-ctrprobe:test   "/probe serve"   33 minutes ago   Up About a minute   0.0.0.0:18088->8080/tcp, :::18088->8080/tcp   probe
+{"version":"1.0.1","setup_done":true,"account_setup_done":true,"network_initialized":true,"network":{"initialized":true,"interfaces_configured":false,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":false,"nftables_generated":false,"generated_files_verified":true,"reasons":[],"mode":"desktop","dns_service":"networkmanager","nat_configured":false,"forwarding_configured":false},"config_version":1,"uptime_seconds":367}
+
+DESKAUDIT42
+root@moyeos:~# 
+[pcfull-moyeos] DESKAUDIT OK
+desktop DHCP ip (ens3): 10.0.2.117
+RESULT desktop_nm_dhcp_after_router: PASS Part B #4 order fix, router->desktop leg
+RESULT desktop_clean_after_router: PASS 
+RESULT desktop_host_dns_net: PASS 
+RESULT desktop_vlan_iface_gone: PASS run1: ens4.10 stayed UP after desktop switch
+[pcfull-moyeos] $ docker exec probe /probe get http://198.51.100.10:18081/ctr-desktop; echo; docker restart probe; sleep 3; docker exec probe /probe resolve moyeos.test; echo rc:$?
+docker exec probe /probe get http://198.51.100.10:18081/ctr-desktop; echo; docker restart probe; sleep 3; docker exec probe /probe resolve moyeos.test; echo rc:$?; echo DESKCTR$((40+2))
+GET status=200 body=MOYEOS-INET-OK src=10.0.2.117
+
+probe
+--- /etc/resolv.conf ---
+# Generated by Docker Engine.
+# This file can be edited; Docker Engine will not make further changes once it
+# has been modified.
+
+nameserver 10.0.2.2
+
+# Based on host file: '/etc/resolv.conf' (legacy)
+# Overrides: []
+--- end ---
+RESOLVED moyeos.test -> [198.51.100.10]
+rc:0
+DESKCTR42
+root@moyeos:~# 
+[pcfull-moyeos] DESKCTR OK
+RESULT desktop_container_egress_dns: PASS egress without restart; DNS after container restart (snapshot, Docker-inherent)
+[pcfull-moyeos] $ echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAicm91dGVyIiwgImludGVyZmFjZXMiOiBbeyJuYW1lIjogImVuczMiLCAicm9sZSI6ICJ3YW4iLCAiaXB2NCI6IHsibW9kZSI6ICJkaGNwIn19LCB7Im5hbWUiOiAiZW5zNCIsICJyb2xlIjogImxhbiIsICJpcHY0IjogeyJtb2RlIjogInN0YXRpYyIsICJhZGRyZXNzIjogIjE5Mi4xNjguNTAuMS8yNCJ9fV0sICJkaGNwIjogeyJlbmFibGVkIjogdHJ1ZSwgInBvb2xfc3RhcnQiOiAiMTkyLjE2OC41MC4xMDAiLCAicG9vbF9lbmQiOiAiMTkyLjE2OC41MC4yMDAiLCAibGVhc2Vfc2V
+echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAicm91dGVyIiwgImludGVyZmFjZXMiOiBbeyJuYW1lIjogImVuczMiLCAicm9sZSI6ICJ3YW4iLCAiaXB2NCI6IHsibW9kZSI6ICJkaGNwIn19LCB7Im5hbWUiOiAiZW5zNCIsICJyb2xlIjogImxhbiIsICJpcHY0IjogeyJtb2RlIjogInN0YXRpYyIsICJhZGRyZXNzIjogIjE5Mi4xNjguNTAuMS8yNCJ9fV0sICJkaGNwIjogeyJlbmFibGVkIjogdHJ1ZSwgInBvb2xfc3RhcnQiOiAiMTkyLjE2OC41MC4xMDAiLCAicG9vbF9lbmQiOiAiMTkyLjE2OC41MC4yMDAiLCAibGVhc2Vfc2Vjb25kcyI6IDg2NDAwfSwgImRucyI6IHsidXBzdHJlYW1zIjogWyIxMC4wLjIuMiJdfSwgIm5hdF9lbmFibGVkIjogdHJ1ZSwgImZpcmV3YWxsX2VuYWJsZWQiOiB0cnVlLCAiaXB2NiI6IHsiZW5hYmxlZCI6IHRydWUsICJsYW5fcHJlZml4IjogImZkMDA6NTA6Oi82NCIsICJyYV9lbmFibGVkIjogdHJ1ZX0sICJzdGF0aWNfcm91dGVzIjogW3siZGVzdGluYXRpb24iOiAiMTAuMTAuMC4wLzE2IiwgImdhdGV3YXkiOiAiMTkyLjE2OC41MC4yNTQifV0sICJmaXJld2FsbF9ydWxlcyI6IFt7Im5hbWUiOiAic3NoLWxhbiIsICJkaXJlY3Rpb24iOiAiaW5wdXQiLCAiYWN0aW9uIjogImFjY2VwdCIsICJwcm90byI6ICJ0Y3AiLCAic3JjX2lwIjogIjE5Mi4xNjguNTAuMC8yNCIsICJkc3RfcG9ydCI6IDIyLCAiZW5hYmxlZCI6IHRydWV9XSwgInZsYW5zIjogW3sicGFyZW50IjogImVuczQiLCAiaWQiOiAxMCwgImFkZHJlc3MiOiAiMTkyLjE2OC42MC4xLzI0In1dLCAiZmFpbG92ZXIiOiB7ImVuYWJsZWQiOiBmYWxzZX0sICJwb3J0X2ZvcndhcmRzIjogW3sibmFtZSI6ICJ3ZWIiLCAicHJvdG8iOiAidGNwIiwgIndhbl9wb3J0IjogMTgwODAsICJsYW5faXAiOiAiMTkyLjE2OC41MC4xMzQiLCAibGFuX3BvcnQiOiAxODA4MiwgImVuYWJsZWQiOiB0cnVlfV19 | base64 -d > /tmp/APPLYBACK.json; echo APPLYBACKPUT$((40+2))
+APPLYBACKPUT42
+root@moyeos:~# 
+[pcfull-moyeos] APPLYBACKPUT OK
+[pcfull-moyeos] $ curl -s -b /tmp/c.txt -m 870 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLYBACK.json http://127.0.0.1:8090/api/v1/network/apply; echo
+curl -s -b /tmp/c.txt -m 870 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLYBACK.json http://127.0.0.1:8090/api/v1/network/apply; echo; echo APPLYBACK$((40+2))
+[  521.373257] systemd-ssh-generator[2293]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[  544.974697] systemd-ssh-generator[2385]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[  556.881989] systemd-ssh-generator[2459]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+{"backup_path":"/var/lib/moyeos-netd/backups/netd-20261212-043702.json.bak","applied_to_network":true,"config_persisted":true,"persist_verified":true,"network_initialized":true,"network":{"initialized":true,"interfaces_configured":true,"wan_assigned":true,"lan_assigned":true,"dhcp_enabled":true,"networkd_wan_generated":true,"networkd_lan_generated":true,"nm_unmanaged_generated":true,"dnsmasq_generated":true,"nftables_generated":true,"generated_files_verified":true,"reasons":[],"mode":"router","management_ip":"192.168.50.1","dns_service":"moyeos-dnsmasq","nat_configured":true,"forwarding_configured":true},"health":"ok","note":"network config applied and verified on disk: systemd-networkd + dnsmasq + nftables; network_initialized=true"}
+
+APPLYBACK42
+root@moyeos:~# 
+[pcfull-moyeos] APPLYBACK OK
+RESULT desktop_to_router_apply: PASS s":[],"mode":"router","management_ip":"192.168.50.1","dns_service":"moyeos-dnsmasq","nat_configured":true,"forwarding_configured":true},"health":"ok","note":"network config applied and verified on disk: systemd-networkd + dnsmasq + nftables; network_initialized=true"}
+
+APPLYBACK42
+root@moyeos:~# 
+[pcfull-moyeos] $ for i in $(seq 1 60); do ip -4 -br addr show ens3 | grep -q '10.0.2.' && ip route | grep -q default && break; sleep 5; done; ip -br addr; ip route; iptables -S DOCKER-USER; cat /etc/resolv.conf; systemctl is-active moyeos-dnsmasq docker; docker ps
+for i in $(seq 1 60); do ip -4 -br addr show ens3 | grep -q '10.0.2.' && ip route | grep -q default && break; sleep 5; done; ip -br addr; ip route; iptables -S DOCKER-USER; cat /etc/resolv.conf; systemctl is-active moyeos-dnsmasq docker; docker ps; echo BACKSTATE$((40+2))
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens3             UP             10.0.2.118/24 metric 1024 fe80::5054:ff:fe00:5002/64 
+ens4             UP             192.168.50.1/24 fd00:50::1/64 fe80::5054:ff:fe00:5003/64 
+docker0          UP             172.17.0.1/16 fe80::42:10ff:fe59:e233/64 
+vethfe5b135@if8  UP             fe80::1c50:bbff:fe5a:444b/64 
+ens4.10@ens4     UP             192.168.60.1/24 
+default via 10.0.2.2 dev ens3 proto dhcp src 10.0.2.118 metric 1024 
+10.0.2.0/24 dev ens3 proto kernel scope link src 10.0.2.118 metric 1024 
+10.0.2.2 dev ens3 proto dhcp scope link src 10.0.2.118 metric 1024 
+10.10.0.0/16 via 192.168.50.254 dev ens4 proto static 
+172.17.0.0/16 dev docker0 proto kernel scope link src 172.17.0.1 
+192.168.50.0/24 dev ens4 proto kernel scope link src 192.168.50.1 
+192.168.60.0/24 dev ens4.10 proto kernel scope link src 192.168.60.1 
+-N DOCKER-USER
+-A DOCKER-USER -i ens4 -o ens3 -m comment --comment moyeos -j ACCEPT
+-A DOCKER-USER -i ens3 -o ens4 -m conntrack --ctstate RELATED,ESTABLISHED -m comment --comment moyeos -j ACCEPT
+-A DOCKER-USER -d 192.168.50.134/32 -i ens3 -o ens4 -p tcp -m tcp --dport 18082 -m comment --comment moyeos -j ACCEPT
+-A DOCKER-USER -j RETURN
+# Generated by moyeos-netd.
+nameserver 127.0.0.1
+nameserver 192.168.50.1
+active
+active
+CONTAINER ID   IMAGE                  COMMAND          CREATED          STATUS              PORTS                                         NAMES
+7e262b61f3a8   moyeos-ctrprobe:test   "/probe serve"   35 minutes ago   Up About a minute   0.0.0.0:18088->8080/tcp, :::18088->8080/tcp   probe
+BACKSTATE42
+root@moyeos:~# 
+[pcfull-moyeos] BACKSTATE OK
+WAN ip back in router: 10.0.2.118
+RESULT router_back_state: PASS 
+[pcfull-client] $ dhcpcd -4 -w -t 60 ens3; ip -br addr; ip route; cat /etc/resolv.conf
+dhcpcd -4 -w -t 60 ens3; ip -br addr; ip route; cat /etc/resolv.coonf; echo CDHCP2$((40+2))
+sending commands to dhcpcd process
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens3             UP             192.168.50.134/24 fd00:50::5054:ff:fe00:5013/64 fe80::5054:ff:fe00:5013/64 
+default via 192.168.50.1 dev ens3 proto dhcp src 192.168.50.134 metric 1002 
+192.168.50.0/24 dev ens3 proto dhcp scope link src 192.168.50.134 metric 1002 
+cat: /etc/resolv.conf: No such file or directory
+CDHCP242
+root@(none):/# 
+[pcfull-client] CDHCP2 OK
+[pcfull-client] $ curl -s -m 20 http://198.51.100.10:18081/router-back; busybox nslookup moyeos.test 192.168.50.1
+curl -s -m 20 http://198.51.100.10:18081/router-back; busybox nsloookup moyeos.test 192.168.50.1; echo CBACK$((40+2))
+MOYEOS-INET-OK src=10.0.2.118
+Server:		192.168.50.1
+Address:	192.168.50.1:53
+
+Name:	moyeos.test
+Address: 198.51.100.10
+
+** server can't find moyeos.test: REFUSED
+
+CBACK42
+root@(none):/# 
+[pcfull-client] CBACK OK
+RESULT client_ok_router_back: PASS 192.168.50.134
+[pcfull-moyeos] $ docker exec probe /probe env; docker restart probe; sleep 3; docker ps
+docker exec probe /probe env; docker restart probe; sleep 3; docker ps; echo CTRRE$((40+2))
+--- /etc/resolv.conf ---
+# Generated by Docker Engine.
+# This file can be edited; Docker Engine will not make further changes once it
+# has been modified.
+
+nameserver 10.0.2.2
+
+# Based on host file: '/etc/resolv.conf' (legacy)
+# Overrides: []
+--- end ---
+iface lo [127.0.0.1/8 ::1/128]
+iface eth0 [172.17.0.2/16]
+probe
+CONTAINER ID   IMAGE                  COMMAND          CREATED          STATUS         PORTS                                         NAMES
+7e262b61f3a8   moyeos-ctrprobe:test   "/probe serve"   36 minutes ago   Up 6 seconds   0.0.0.0:18088->8080/tcp, :::18088->8080/tcp   probe
+CTRRE42
+root@moyeos:~# 
+[pcfull-moyeos] CTRRE OK
+[pcfull-moyeos] $ docker exec probe /probe get http://198.51.100.10:18081/ctr-routerback; echo ctr_egress_rc:$?
+docker exec probe /probe get http://198.51.100.10:18081/ctr-routerback; echo ctr_egress_rc:$?; echo CTREROUTER$((40+2))
+GET status=200 body=MOYEOS-INET-OK src=10.0.2.118
+ctr_egress_rc:0
+CTREROUTER42
+root@moyeos:~# 
+[pcfull-moyeos] CTREROUTER OK
+RESULT container_egress_routerback: PASS 
+[pcfull-moyeos] $ docker exec probe /probe resolve moyeos.test; echo ctr_dns_rc:$?; docker exec probe /probe get http://moyeos.test:18081/ctr-dns-routerback; echo rc:$?
+docker exec probe /probe resolve moyeos.test; echo ctr_dns_rc:$?; docker exec probe /probe get http://moyeos.test:18081/ctr-dns-routerback; echo rc:$?; echo CTRDROUTER$((40+2))
+--- /etc/resolv.conf ---
+# Generated by Docker Engine.
+# This file can be edited; Docker Engine will not make further changes once it
+# has been modified.
+
+nameserver 192.168.50.1
+
+# Based on host file: '/etc/resolv.conf' (legacy)
+# Overrides: []
+--- end ---
+RESOLVED moyeos.test -> [198.51.100.10]
+ctr_dns_rc:0
+GET status=200 body=MOYEOS-INET-OK src=10.0.2.118
+rc:0
+CTRDROUTER42
+root@moyeos:~# 
+[pcfull-moyeos] CTRDROUTER OK
+RESULT container_dns_routerback: PASS 
+[pcfull-client] $ curl -s -m 20 http://192.168.50.1:18088/from-lan-routerback; echo pub_rc:$?
+curl -s -m 20 http://192.168.50.1:18088/from-lan-routerback; echo  pub_rc:$?; echo CPUBROUTER$((40+2))
+CTR-OK host=7e262b61f3a8 remote=192.168.50.134:60716 path=/from-lan-routerback
+pub_rc:0
+CPUBROUTER42
+root@(none):/# 
+[pcfull-client] CPUBROUTER OK
+RESULT container_published_lan_routerback: PASS 
+[pcfull-upstream] $ cat /tmp/http.log; echo ---; cat /tmp/up.leases
+cat /tmp/http.log; echo ---; cat /tmp/up.leases; echo UFIN$((40+2)))
+REQ src=198.51.100.10 path=/
+REQ src=10.0.2.118 path=/router-host
+REQ src=10.0.2.118 path=/client-nat
+REQ src=10.0.2.118 path=/big
+REQ src=10.0.2.118 path=/ctr-router
+REQ src=10.0.2.118 path=/ctr-dns-router
+REQ src=10.0.2.118 path=/still-works
+REQ src=10.0.2.118 path=/panel-stopped
+REQ src=10.0.2.118 path=/wan-up
+REQ src=10.0.2.118 path=/after-rollback
+REQ src=10.0.2.118 path=/after-docker-restart
+REQ src=10.0.2.118 path=/ctr-dockerrestart
+REQ src=10.0.2.118 path=/ctr-dns-dockerrestart
+REQ src=10.0.2.118 path=/after-reboot
+REQ src=10.0.2.118 path=/ctr-reboot
+REQ src=10.0.2.118 path=/ctr-dns-reboot
+REQ src=10.0.2.117 path=/desktop-host
+REQ src=10.0.2.117 path=/ctr-desktop
+REQ src=10.0.2.118 path=/router-back
+REQ src=10.0.2.118 path=/ctr-routerback
+REQ src=10.0.2.118 path=/ctr-dns-routerback
+---
+1797064592 52:54:00:00:50:02 10.0.2.118 moyeos ff:b5:5e:67:ff:00:02:00:00:ab:11:c6:58:d3:65:1c:34:42:ff
+1797064484 52:54:00:00:50:02 10.0.2.117 * 01:52:54:00:00:50:02
+UFIN42
+root@(none):/# 
+[pcfull-upstream] UFIN OK
+[pcfull-moyeos] $ journalctl -u moyeos-netd --no-pager -n 60; free -m
+journalctl -u moyeos-netd --no-pager -n 60; free -m; echo MFIN$((40+2))
+12月 12 03:46:16 moyeos systemd[1]: Started moyeos-netd.service - MoyeOS network core daemon (netd).
+12月 12 03:46:23 moyeos (eos-netd)[558]: [0;1;38:5:185m[0;1;38:5:185mmoyeos-netd.service: ConfigurationDirectory 'moyeos' already exists but the mode is different. (File system: 770 ConfigurationDirectoryMode: 750)
+12月 12 03:46:38 moyeos moyeos-netd[558]: 2026/12/12 03:46:34 moyeos-netd 1.0.1 listening on /run/moyeos/netd.sock
+12月 12 03:51:33 moyeos chpasswd[1209]: pam_unix(chpasswd:chauthtok): password changed for moye
+12月 12 03:51:38 moyeos usermod[1218]: add 'moye' to shadow group 'docker'
+12月 12 03:51:42 moyeos usermod[1224]: add 'moye' to shadow group 'moyeos'
+12月 12 04:13:12 moyeos runuser[2474]: pam_unix(runuser:session): session opened for user moye(uid=1000) by (uid=0)
+12月 12 04:13:19 moyeos runuser[2474]: pam_unix(runuser:session): session closed for user moye
+12月 12 04:13:57 moyeos runuser[2644]: pam_unix(runuser:session): session opened for user moye(uid=1000) by (uid=0)
+12月 12 04:14:07 moyeos runuser[2644]: pam_unix(runuser:session): session closed for user moye
+12月 12 04:14:48 moyeos runuser[2824]: pam_unix(runuser:session): session opened for user moye(uid=1000) by (uid=0)
+12月 12 04:14:53 moyeos runuser[2824]: pam_unix(runuser:session): session closed for user moye
+12月 12 04:15:19 moyeos runuser[3002]: pam_unix(runuser:session): session opened for user moye(uid=1000) by (uid=0)
+12月 12 04:15:23 moyeos runuser[3002]: pam_unix(runuser:session): session closed for user moye
+12月 12 04:21:29 moyeos moyeos-netd[558]: 2026/12/12 04:21:29 apply mode=router failed at health check: LAN interface ens9 not found (force=false)
+12月 12 04:23:04 moyeos moyeos-netd[558]: 2026/12/12 04:23:04 docker reconciliation: DOCKER-USER moyeos rules restored for mode router (Docker started after netd, or chain was flushed)
+12月 12 04:23:07 moyeos systemd[1]: moyeos-netd.service: Sent signal SIGKILL to main process 558 (moyeos-netd) on client request.
+12月 12 04:23:07 moyeos systemd[1]: moyeos-netd.service: Killed unit cgroup with SIGKILL on client request.
+12月 12 04:23:07 moyeos systemd[1]: [0;1;38:5:185m[0;1;38:5:185mmoyeos-netd.service: Main process exited, code=killed, status=9/KILL
+12月 12 04:23:07 moyeos systemd[1]: [0;1;38:5:185m[0;1;38:5:185mmoyeos-netd.service: Failed with result 'signal'.
+12月 12 04:23:07 moyeos systemd[1]: moyeos-netd.service: Consumed 4min 44.059s CPU time, 31.9M memory peak.
+12月 12 04:23:10 moyeos systemd[1]: moyeos-netd.service: Scheduled restart job, restart counter is at 1.
+12月 12 04:23:11 moyeos systemd[1]: Started moyeos-netd.service - MoyeOS network core daemon (netd).
+12月 12 04:23:12 moyeos moyeos-netd[4194]: 2026/12/12 04:23:12 moyeos-netd 1.0.1 listening on /run/moyeos/netd.sock
+12月 12 04:25:27 moyeos moyeos-netd[4194]: 2026/12/12 04:25:27 boot recovery: network config re-applied
+12月 12 04:26:42 moyeos systemd[1]: Stopping moyeos-netd.service - MoyeOS network core daemon (netd)...
+12月 12 04:26:46 moyeos systemd[1]: moyeos-netd.service: Deactivated successfully.
+12月 12 04:26:46 moyeos systemd[1]: Stopped moyeos-netd.service - MoyeOS network core daemon (netd).
+12月 12 04:26:46 moyeos systemd[1]: moyeos-netd.service: Consumed 25.445s CPU time, 14M memory peak.
+-- Boot 28f2c4aa592543cdb6f299c2b0ccc5f8 --
+12月 12 04:28:51 moyeos systemd[1]: Started moyeos-netd.service - MoyeOS network core daemon (netd).
+12月 12 04:29:09 moyeos moyeos-netd[550]: 2026/12/12 04:29:07 moyeos-netd 1.0.1 listening on /run/moyeos/netd.sock
+12月 12 04:31:59 moyeos moyeos-netd[550]: 2026/12/12 04:31:59 boot recovery: network config re-applied
+12月 12 04:33:13 moyeos moyeos-netd[550]: 2026/12/12 04:33:13 docker reconciliation: DOCKER-USER moyeos rules restored for mode router (Docker started after netd, or chain was flushed)
+               total        used        free      shared  buff/cache   available
+内存：           715         444          65           9         314         270
+交换：             0           0           0
+MFIN42
+root@moyeos:~# 
+[pcfull-moyeos] MFIN OK
+SUMMARY {"upstream_ready": "PASS", "router_boot": "PASS", "panel_1_0_1": "PASS", "setup": "PASS", "apply_phase4_config": "PASS", "lan_and_wan": "PASS", "ipv6_lan_addr": "PASS", "static_route": "PASS", "vlan_iface": "PASS", "custom_fw_rule": "PASS", "docker_user_router_rules": "PASS", "resolv_loopback_plus_lan": "PASS", "host_dns_and_net_router": "PASS", "client_dhcp": "PASS", "client_nat_dns": "PASS", "client_ipv6_slaac": "PASS", "client_big_file_return": "PASS", "devices_shows_lease": "PASS", "firewall_api_rules": "PASS", "diagnose_ping_dns": "PASS", "apply_port_forward": "PASS", "port_forward_reaches_client": "PASS", "docker_test_container_listed": "PASS", "container_resolv_is_lan_ip": "PASS", "container_egress_router": "PASS", "container_dns_router": "PASS", "container_published_lan_router": "PASS", "install_moyeos-mihomo-manager": "PASS", "install_moyeos-docker-manager": "PASS", "install_moyeos-adguard-manager": "PASS", "install_moyeos-wireguard-manager": "PASS", "mihomo_core_api": "PASS", "adguard_default_disabled": "PASS", "window_moyeos-mihomo-manager": "未测-桌面视觉不在stage3范围", "window_moyeos-docker-manager": "未测-桌面视觉不在stage3范围", "window_moyeos-adguard-manager": "未测-桌面视觉不在stage3范围", "window_moyeos-wireguard-manager": "未测-桌面视觉不在stage3范围", "service_survives_gui_close": "未测-同上(无GUI窗口)", "wireguard_tunnel_up": "PASS", "uninstall_adguard_clean": "PASS", "routing_still_works": "PASS", "update_status_api": "PASS", "backup_export_api": "PASS", "logs_api": "PASS", "forwarding_survives_panel_stop": "PASS", "network_initialized_true": "PASS", "openapi_json": "PASS", "docs_404": "PASS", "perms_no_world_write": "PASS", "nft_counters_ipv6_fwd": "PASS", "docker_bridge_counters_nonzero": "PASS", "wan_down_client_fails": "PASS", "wan_up_recovers": "PASS", "invalid_cidr_rejected": "PASS", "bad_config_rejected_lan_intact": "PASS", "client_ok_after_rollback": "PASS", "netd_crash_recover": "PASS", "docker_restart_rules_nft_intact": "PASS", "routing_after_docker_restart": "PASS", "container_egress_dockerrestart": "PASS", "container_dns_dockerrestart": "PASS", "container_published_lan_dockerrestart": "PASS", "reboot_recovery": "PASS", "reboot_docker_reconciliation_dual_nic": "PASS", "client_online_after_reboot": "PASS", "container_egress_reboot": "PASS", "container_dns_reboot": "PASS", "container_published_lan_reboot": "PASS", "router_to_desktop_apply": "PASS", "desktop_nm_dhcp_after_router": "PASS", "desktop_clean_after_router": "PASS", "desktop_host_dns_net": "PASS", "desktop_vlan_iface_gone": "PASS", "desktop_container_egress_dns": "PASS", "desktop_to_router_apply": "PASS", "router_back_state": "PASS", "client_ok_router_back": "PASS", "container_egress_routerback": "PASS", "container_dns_routerback": "PASS", "container_published_lan_routerback": "PASS"}
+counts PASS 75 FAIL 0 other {'window_moyeos-mihomo-manager': '未测-桌面视觉不在stage3范围', 'window_moyeos-docker-manager': '未测-桌面视觉不在stage3范围', 'window_moyeos-adguard-manager': '未测-桌面视觉不在stage3范围', 'window_moyeos-wireguard-manager': '未测-桌面视觉不在stage3范围', 'service_survives_gui_close': '未测-同上(无GUI窗口)'} elapsed_s 3350
+PARTC_FULL_DONE VMs stopped

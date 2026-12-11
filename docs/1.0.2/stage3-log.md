@@ -310,3 +310,181 @@ UI run1 向导被踢、run2 回滚无 IPv4、run5 叠字截图）、fixes5
 两相）、stage3_partb_ui_vm.py + stage3_partb_ui.js、
 stage3_ctrprobe/。go vet ./... + go test ./... 全过
 （netd 6.375s / panel 6.180s / internal 全过）。
+
+---
+
+## Part C：双网卡主路由 49 项回归 + 容器出网/DNS 裁定（2026-12-11/12）
+
+**结论：干净轮 full run5 共 75 PASS / 0 FAIL（3350 秒）+ 旁路由
+RA/SLAAC 7/7，QEMU TCG 虚拟机实测（非真机）。1.0.1 的 49 项按原名
+逐项对：44 PASS，5 项未测（四个 Manager GUI 窗口 +
+service_survives_gui_close，桌面视觉不在阶段 3 范围，不借结论）；
+另加 31 项 Part C 增项全 PASS。途中抓到并修掉 4 个 1.0.1 潜伏真
+bug + 一处 RA 死键名，golden 经用户事先批准改了两处（下详），每
+个都有发现轮原始日志 + 修复后干净轮。**
+
+### 拓扑与镜像（比 1.0.1 更严）
+
+三机双段（上游 10.0.2.2 真 dnsmasq DHCP+DNS / MoyeOS ens3 WAN
+DHCP + ens4 LAN 192.168.50.1 / LAN 客户端），但「外网」
+198.51.100.10/32 在上游 lo、网段之外，HTTP 回显源 IP——NAT 由
+`src=10.0.2.118`（WAN 租约）证明，不只看通不通；1.0.1 的外网就
+是网关本人。客户端开机即接在 LAN 上（真机先插线形态，正是
+bug #4 的触发条件；1.0.1 客户端在 apply 后才启动）。Docker 开机
+即在跑并等它就绪才 apply（1.0.1 没等，bug #2 因此侥幸）。测试
+镜像同 A/B 增量法，干净轮用 partC3（ee8e9d64…，含全部四修，
+基底 1.0.1 正式 qcow2 哈希前后校验，串口自动登录仅测试）；
+容器仍是 scratch 探针（离线局域网，Docker/docker0/iptables/
+DNAT 全真，userland 最小，如实标注）。harness
+`tests/stage3_partc_vm.py`（discover/full/slaac/ra 四相）。
+
+### 49 项逐项（干净轮 run5，原名）
+
+PASS（44）：upstream_ready、router_boot、panel_1_0_1（appVersion
+发布时才升）、setup、apply_phase4_config、lan_and_wan（WAN DHCP
+租约+网关、LAN 静态）、ipv6_lan_addr、static_route、vlan_iface
+（ens4.10）、custom_fw_rule、client_dhcp、client_nat_dns（源 IP=
+WAN 租约）、client_ipv6_slaac（fd00:50::/64+默认 via fe80）、
+devices_shows_lease、firewall_api_rules、diagnose_ping_dns、
+apply_port_forward、port_forward_reaches_client（Docker 在跑、
+FORWARD DROP 下，见 bug #2）、install 四个 Manager、
+mihomo_core_api、adguard_default_disabled、
+docker_test_container_listed（升级为真服务容器）、
+wireguard_tunnel_up、uninstall_adguard_clean、routing_still_works、
+update_status_api、backup_export_api、logs_api、
+forwarding_survives_panel_stop、network_initialized_true、
+openapi_json、docs_404、perms_no_world_write、nft_counters_ipv6_fwd
+（counter 非零）、wan_down_client_fails、wan_up_recovers、
+bad_config_rejected_lan_intact（比 1.0.1 的无效 CIDR 更硬：无效
+CIDR 拒绝 + ens9 健康检查真回滚、生成文件无 ens9、客户端照常）、
+netd_crash_recover、routing_after_docker_restart、reboot_recovery、
+client_online_after_reboot。
+未测（5）：window 四个 Manager、service_survives_gui_close——
+桌面视觉阶段再测，本轮不冒充。
+
+### 增项（31，干净轮全 PASS）
+
+- 主路由容器全程：resolv.conf=127.0.0.1+LAN IP、容器拿到 LAN IP
+  无 8.8.8.8、出网（源=WAN 租约）/DNS（moyeos.test 经 dnsmasq）/
+  LAN 访问发布端口，在主路由、Docker 重启后、整机重启后、切桌面
+  （出网免重启、DNS 容器重启后，快照固有）、回主路由后五种状态
+  下逐一 PASS；docker 桥 counter 非零。
+- 周期对账双网卡证据：整机重启后 DOCKER-USER 三条 moyeos 规则
+  全在（含 PF 条目 `-d 192.168.50.134/32 … --dport 18082`），
+  netd 开机早于 Docker 仍补齐。
+- router→desktop：NM 真 DHCP（新地址、metric 100、connected，
+  非 externally）、resolv.conf 回 NM 且有内容、nft 表/DOCKER-USER
+  自己的规则/生成文件全清、VLAN 接口 ens4.10 消失、本机 DNS/上网
+  通；desktop→router 回程：状态/客户端 DHCP+NAT+DNS/容器三项
+  全通。另：4MiB NAT 回程校验和、本机 DNS、DOCKER-USER 基础规则。
+
+### 旁路由 IPv6 RA/SLAAC（ra 轮 7/7，506 秒）
+
+Part A 欠账关闭。上游以原始 ICMPv6 每 10 秒发真 RA（fd00:31::/64
++RDNSS，替身只有发 RA 的进程，协议与客户端内核全真）：旁路由
+应用后 v6 转发=0，客户端 SLAAC 拿到 fd00:31::5054:ff:fe00:3113
++默认 via fe80，v6 HTTP 服务端见客户端本人地址（直达主路由、
+不经旁路由），v4 同时仍经旁路由 NAT。
+
+### 真 bug（全部已修 + 回归单测；三个是 1.0.1 侥幸过的）
+
+1. **主路由容器出网/发布端口/DNS 全死**（discover 轮 868 秒，
+   修复前镜像：LAN 客户端全通，容器 egress 超时、LAN 访问发布
+   端口超时、容器 resolv.conf 被换 8.8.8.8/8.8.4.4「Used default
+   nameservers」）。1.0.1 nft forward 只放 LAN→WAN、input 不放
+   桥、resolv.conf 只有回环；1.0.1 验收只验容器列出。修：与旁
+   路由共用桥/DNS 规则常量（docker0/br-* forward 带 counter、
+   dnsmasq 在跑时桥到 53），resolv.conf 列 127.0.0.1+LAN IP。
+   nft accept 不覆盖 Docker iptables 的 drop，WAN 直打容器地址
+   仍被丢。提交 30b1758。
+2. **Docker 在跑时端口转发全死**（full run1）：DOCKER-USER 的
+   WAN→LAN 只有 established，DNAT 后新连接被 FORWARD DROP 吃掉
+   （rc28 超时，nft 全对）。1.0.1 那轮 FORWARD 恰好 ACCEPT、
+   DOCKER-USER 还空着（旧证据在案）。修：每条启用转发按 nft
+   moyeos-pf 同形进 DOCKER-USER（tcpudp 拆两条，不整段放
+   WAN→LAN），对账匹配器认 proto/daddr/dport。提交 a44548a。
+3. **切桌面 WAN 的 DHCP 地址不撤**（full run1）：networkd 重启撤
+   静态不撤 DHCP 地址/路由、不删 VLAN；router→desktop 后 NM 把
+   WAN 认成 connected (externally) 永不 DHCP，resolv.conf 悬空，
+   本机/容器 DNS 全死（IP 通到租约过期），ens4.10 残留 UP。Part B
+   #4 顺序修复只救了静态半边。修：apply 前记旧文件管的口，离开
+   管理的显式释放（虚拟口删接口、物理口清 global 地址+路由），
+   回滚同规矩，只动自己点过名的口。提交 a44548a。
+4. **LAN 无链路本地地址，RA/SLAAC 全死**（slaac 裁定轮带诊断）：
+   NM 管过的口释放时 fe80 被删，addr_gen_mode 虽是 eui64 内核不
+   会自己再生，networkd 也补不回（`ip link set addrgenmode
+   eui64` 实测无效），ens4 只有 fd00:50::1，干净接入的客户端
+   180 秒无 SLAAC；弹一次 LAN 链路 fe80 proto kernel_ll 回来，
+   RA/SLAAC/默认路由 proto ra 全通。真机先插线再 apply 正是死
+   路。修：networkd 接管前（NM 重启后）弹一次目标接口，回滚同
+   规矩，桌面不弹。提交 8917ffc。
+   附带：[IPv6SendRA] 的 ManagedAddressConfiguration/
+   OtherInformationConfiguration 是 networkd 不认识的死键
+   （journal Unknown key），靠默认 no 没出事；改 Managed=/
+   OtherInformation=。
+
+### GOLDEN 变更（用户事先批准：真证明显式 bug 直接修并标明）
+
+两处，golden_test.go 头注同步记录，此后重新锁死：
+① bug #1：四个有防火墙配置的 nftables.conf 各 +8 行、共 +32 零
+删除，全是 moyeos-docker-bridge / moyeos-docker-dns 行；nat-only/
+无服务/部分配置与其余生成文件逐字未动（逐行 diff 核对过）。
+② RA 死键：只动 full 配置 LAN 文件两行（键名更正，语义不变）。
+bug #2/#3/#4 是运行时规则/接口操作，不进 golden。
+
+### 环境事故与轮次（如实）
+
+discover（修复前）→ full run1（69 PASS/5 FAIL，抓 #2/#3，SLAAC
+存疑）→ slaac 两轮裁定 #4（抓包脚本首轮因转义死了，诊断靠
+networkctl/journal/补救阶梯，证据足够；ra_on_wire 一项因此
+FAIL 记录在发现日志，不冒充抓到包）→ full run2 主机重启死在
+ens9 段 → run3 跑完 73/2，两个假失败（apply 响应在 TCG+共享
+负载下超面板 600 秒 IPC 超时、状态其实应用成功；桌面断言误伤
+lo 的 externally）→ run4 主机重启死在桌面容器段（此前全 PASS）
+→ run5 干净轮 75/0。72h 长跑多次复活共享主机，全程未杀未碰，
+考试机 oom_score_adj=800。观察：极端慢机器上 apply 仍可能超
+600 秒面板超时（netd 侧会做完，UI 报失败）——TCG+共享负载的
+极端值，真机未见，记阶段 4/5 观察项不擅自再放宽。
+
+### 证据
+
+tests/logs/stage3-partC-2026-12-11/：full-clean-run5.log+results
+JSON、ra-clean-run2.log、partC3 镜像构建日志、discovery/（discover
+修复前、run1 抓 #2/#3、run2/run4 主机重启、run3 假失败、slaac
+两轮、ra run1 校验和 sockopt EINVAL）。go vet ./... + go test
+./... 全过（netd 6.303s）。
+
+---
+
+## 阶段 3 总矩阵（A+B+C，虚拟机实测，非真机）
+
+| 面 | 证据 | 结果 |
+|---|---|---|
+| 单网卡旁路由核心（同二层/真主路由/NAT 源 IP/大文件长连接/无 Redirect 抓包/DNS 双模式/冲突拦截/错网关回滚/重启） | A 39/39 | PASS |
+| 真 Docker 五项+旁路由↔桌面往返残留审计 | B 48/48 | PASS |
+| 180 秒确认窗口真值（179.8 秒/重启不重发/超时恢复/新地址确认） | B 20/20 | PASS |
+| 单网卡向导 UI 真截图 | B 11/11 | PASS |
+| 双网卡主路由 49 项 | C run5 | 44 PASS + 5 未测（GUI 窗口） |
+| 主路由容器出网/DNS/发布端口（五种状态）+重启对账+router↔desktop | C 增项 31/31 | PASS |
+| 旁路由 IPv6 RA/SLAAC | C ra 7/7 | PASS |
+| 单测/golden | go vet+test 全过 | golden 两处批准变更后锁死 |
+
+阶段 3 共抓真 bug 11 个（A 零、B 七、C 四）+ RA 死键名，全部
+有发现日志、修复、回归单测与干净轮。共同教训：1.0.1 的双网卡
+验收在「Docker 没就绪、客户端后接、只验容器列出」的条件下过
+的，三个潜伏 bug 全在真机日常形态（Docker 开机在跑、先插线、
+真用容器/转发）下才现形——验收条件必须按真机形态摆。
+
+### 留给阶段 4/5 的限制与未测
+
+- GUI 窗口五项（桌面视觉阶段连同新桌面一起测）；Part B 的旁路
+  由 Docker/180 秒未在 C 的弹链路/接口释放改动后整轮重跑（C 的
+  ra 轮验了最终镜像旁路由 apply+v4/v6，单测覆盖顺序，阶段 4
+  回归建议补一轮 B docker 相）。
+- 真机（EC-471G/宏碁）、Wi-Fi、WAN2 故障切换、PPPoE、网桥、
+  IPv6 PD、容器自定义网络 br-* 真流量（规则与 docker0 同形、
+  单测在，VM 只测了 docker0）、UDP 端口转发真流量（单测在）、
+  dnsmasq 崩溃恢复、72h（另线）、极端慢机器 apply 超 600 秒
+  面板超时的观察项、容器 DNS 快照固有取舍（切模式后旧容器要
+  重启才刷新，netd 不擅自重启用户容器）。
+- 无合并/推送/发布；桌面视觉未动。

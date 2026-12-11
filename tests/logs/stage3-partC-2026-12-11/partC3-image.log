@@ -1,0 +1,22 @@
+base sha256 OK before: 6cb7d1959141be630487934e38e5985db86115a6b042c3309a0a591518ed3785
+127.0.0.1 - - [11/Dec/2026 17:51:26] "GET /moyeos-panel HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 17:51:27] "GET /moyeos-netd HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 17:51:27] "GET /marker HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 17:51:28] "GET /autologin.conf HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 17:51:29] "GET /ctrprobe HTTP/1.1" 200 -
+fault via 10.0.2.2; curl -sf -m 120 http://10.0.2.2:187655/moyeos-panel -o /usr/local/bin/moyeos-panel.new && curl -sf -m 120 http://10.0..2.2:18765/moyeos-netd -o /usr/local/sbin/moyeos-netd.new && curl -sf -m 30 http:://10.0.2.2:18765/marker -o /etc/moyeos-stage3-test-image && mkdir -p /etc/systemmd/system/serial-getty@ttyS0.service.d && curl -sf -m 30 http://10.0.2.2:18765/auutologin.conf -o /etc/systemd/system/serial-getty@ttyS0.service.d/autologin.conf  && ln -sf /lib/systemd/system/serial-getty@.service /etc/systemd/system/getty.taarget.wants/serial-getty@ttyS0.service && chmod 755 /usr/local/bin/moyeos-panel.nnew /usr/local/sbin/moyeos-netd.new && mv /usr/local/bin/moyeos-panel.new /usr/loocal/bin/moyeos-panel && mv /usr/local/sbin/moyeos-netd.new /usr/local/sbin/moyeoos-netd; mkdir -p /opt/moyeos-stage3-test; curl -sf -m 120 http://10.0.2.2:18765//ctrprobe -o /opt/moyeos-stage3-test/ctrprobe && chmod 755 /opt/moyeos-stage3-tesst/ctrprobe; sha256sum /usr/local/bin/moyeos-panel /usr/local/sbin/moyeos-netd /oopt/moyeos-stage3-test/ctrprobe; cat /etc/moyeos-stage3-test-image; sync; echo INNJ$((40+2))
+[?2004lf7f27fcbce8b1072a5d759f6c65da562f1058388577a793be828e0c809b8b3c5  /usr/local/bin/moyeos-panel
+d717f70432ffe7bde5d5b39b4d698dfa33bf73e6533fa9aa211237926ce13f16  /usr/local/sbin/moyeos-netd
+058fbc1dedeb0d85c02618755db040cb76eb3bd9c641546715514b009f835690  /opt/moyeos-stage3-test/ctrprobe
+MoyeOS 1.0.2 stage3 TEST image (incremental, not a release)
+base=MoyeOS-1.0.1-amd64.qcow2 sha256=6cb7d1959141be630487934e38e5985db86115a6b042c3309a0a591518ed3785
+branch=v1.0.2 head=8917ffc+partC-all-fixes
+panel sha256=f7f27fcbce8b1072a5d759f6c65da562f1058388577a793be828e0c809b8b3c5
+netd sha256=d717f70432ffe7bde5d5b39b4d698dfa33bf73e6533fa9aa211237926ce13f16
+serial root autologin: TEST ONLY
+core_only=False
+test helper /opt/moyeos-stage3-test/ctrprobe sha256=058fbc1dedeb0d85c02618755db040cb76eb3bd9c641546715514b009f835690
+INJ42
+[?2004hroot@(none):/# 
+base sha256 OK after: 6cb7d1959141be630487934e38e5985db86115a6b042c3309a0a591518ed3785
+test image: /home/hatch/workspace/moyeos/vm-tmp/stage3/MoyeOS-1.0.2-stage3-partC3-amd64.qcow2 sha256: ee8e9d64287b911c889bc5810bb66be5b6552d66aeb3bcc152e25cbb62a13aec size: 1865547776 core_only: False

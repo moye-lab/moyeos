@@ -1,0 +1,9 @@
+{
+ "upstream_ready_with_ra": "PASS",
+ "client_dhcp_main": "PASS",
+ "bypass_apply": "PASS",
+ "bypass_v6_forwarding_off": "PASS",
+ "client_slaac_from_upstream_ra": "PASS",
+ "v6_direct_to_main_router": "PASS",
+ "v4_still_via_bypass": "PASS"
+}

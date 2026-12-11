@@ -1,0 +1,158 @@
+stage3 Part C phase=ra start 2026-12-11 18:51:53 UTC image /home/hatch/workspace/moyeos/vm-tmp/stage3/MoyeOS-1.0.2-stage3-partC3-amd64.qcow2
+L2 hub listening 127.0.0.1:14770
+hub peer joined, peers: 1
+VM started pcra-upstream pid 22912 mem 256
+[pcra-upstream] $ mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev; mount -t tmpfs tmpfs /run
+mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmppfs dev /dev; mount -t tmpfs tmpfs /run; echo UMN$((40+2))
+UMN42
+root@(none):/# 
+[pcra-upstream] UMN OK
+[pcra-upstream] $ echo CmltcG9ydCBzb2NrZXQsIHRocmVhZGluZywgdGltZQpmcm9tIGh0dHAuc2VydmVyIGltcG9ydCBCYXNlSFRUUFJlcXVlc3RIYW5kbGVyLCBUaHJlYWRpbmdIVFRQU2VydmVyCkJJRyA9IGJ5dGVzKChpKjcrMTMpICUgMjUxIGZvciBpIGluIHJhbmdlKDY1NTM2KSkgKiA2NApkZWYgbm90ZShzKToKICAgIHdpdGggb3BlbigiL3RtcC9odHRwLmxvZyIsImEiKSBhcyBmOiBmLndyaXRlKHMrIlxuIikKY2xhc3MgSChCYXNlSFRUUFJlcXVlc3RIYW5kbGVyKToKICAgIGRlZiBkb19HRVQoc2VsZik6CiAgICAgICAgc3JjID0gc2V
+echo CmltcG9ydCBzb2NrZXQsIHRocmVhZGluZywgdGltZQpmcm9tIGh0dHAuc2VyddmVyIGltcG9ydCBCYXNlSFRUUFJlcXVlc3RIYW5kbGVyLCBUaHJlYWRpbmdIVFRQU2VydmVyCkJJRyA9IIGJ5dGVzKChpKjcrMTMpICUgMjUxIGZvciBpIGluIHJhbmdlKDY1NTM2KSkgKiA2NApkZWYgbm90ZShzKKToKICAgIHdpdGggb3BlbigiL3RtcC9odHRwLmxvZyIsImEiKSBhcyBmOiBmLndyaXRlKHMrIlxuIikKYY2xhc3MgSChCYXNlSFRUUFJlcXVlc3RIYW5kbGVyKToKICAgIGRlZiBkb19HRVQoc2VsZik6CiAgICAgIICAgc3JjID0gc2VsZi5jbGllbnRfYWRkcmVzc1swXQogICAgICAgIG5vdGUoZiJSRVEgc3JjPXtzcmN9IIHBhdGg9e3NlbGYucGF0aH0iKQogICAgICAgIGlmIHNlbGYucGF0aCA9PSAiL2JpZyI6CiAgICAgICAgIICAgIHNlbGYuc2VuZF9yZXNwb25zZSgyMDApOyBzZWxmLnNlbmRfaGVhZGVyKCJDb250ZW50LUxlbmd0aaCIsc3RyKGxlbihCSUcpKSk7IHNlbGYuZW5kX2hlYWRlcnMoKQogICAgICAgICAgICBzZWxmLndmaWxlLLndyaXRlKEJJRyk7IHJldHVybgogICAgICAgIGlmIHNlbGYucGF0aCA9PSAiL3Nsb3ciOgogICAgICAgIICAgICBzZWxmLnNlbmRfcmVzcG9uc2UoMjAwKTsgc2VsZi5lbmRfaGVhZGVycygpCiAgICAgICAgICAgIIGZvciBpIGluIHJhbmdlKDQ1KToKICAgICAgICAgICAgICAgIHNlbGYud2ZpbGUud3JpdGUoZiJjaHVuaa3tpfSAiLmVuY29kZSgpKTsgc2VsZi53ZmlsZS5mbHVzaCgpOyB0aW1lLnNsZWVwKDEpCiAgICAgICAgIICAgIHNlbGYud2ZpbGUud3JpdGUoYiJTTE9XLURPTkVcbiIpOyBub3RlKGYiU0xPVy1ET05FIHNyYz17cc3JjfSIpOyByZXR1cm4KICAgICAgICBib2R5ID0gZiJNT1lFT1MtSU5FVC1PSyBzcmM9e3NyY31cbiIuZZW5jb2RlKCkKICAgICAgICBzZWxmLnNlbmRfcmVzcG9uc2UoMjAwKTsgc2VsZi5zZW5kX2hlYWRlcigiQQ29udGVudC1MZW5ndGgiLHN0cihsZW4oYm9keSkpKTsgc2VsZi5lbmRfaGVhZGVycygpCiAgICAgICAgcc2VsZi53ZmlsZS53cml0ZShib2R5KQogICAgZGVmIGxvZ19tZXNzYWdlKHNlbGYsKmEpOiBwYXNzCmNsYYXNzIFM2KFRocmVhZGluZ0hUVFBTZXJ2ZXIpOiBhZGRyZXNzX2ZhbWlseSA9IHNvY2tldC5BRl9JTkVUNNgp0aHJlYWRpbmcuVGhyZWFkKHRhcmdldD1sYW1iZGE6IFM2KCgiMjAwMTpkYjg6OjEwIiwxODA4MSksSSCkuc2VydmVfZm9yZXZlcigpLGRhZW1vbj1UcnVlKS5zdGFydCgpClRocmVhZGluZ0hUVFBTZXJ2ZXIoKKCIxOTguNTEuMTAwLjEwIiwxODA4MSksSCkuc2VydmVfZm9yZXZlcigpCg== | base64 -d > /tmp/uup.py; echo UPUT$((40+2))
+UPUT42
+root@(none):/# 
+[pcra-upstream] UPUT OK
+[pcra-upstream] $ echo CmltcG9ydCBzb2NrZXQsIHN0cnVjdCwgdGltZQojIFJlYWwgSUNNUHY2IFJvdXRlciBBZHZlcnRpc2VtZW50IGZvciBmZDAwOjMxOjovNjQgZnJvbSB0aGUgdXBzdHJlYW0KIyAodGhlIGhlbHBlciBpbWFnZSBkbnNtYXNxIHJ1biBoYXMgbm8gdjYgcmFuZ2U7IHJhZHZkIG5vdCBpbnN0YWxsZWQpLgojIEtlcm5lbCBjb21wdXRlcyB0aGUgSUNNUHY2IGNoZWNrc3VtIGZvciBJUFBST1RPX0lDTVBWNiByYXcgc29ja2V0cwojIGtlcm5lbCBhbHdheXMgZmlsbHMgSUNNUHY2IGNoZWNrc3VtIChJUFY2X0NIRUNLU1VNIHNvY2t
+echo CmltcG9ydCBzb2NrZXQsIHN0cnVjdCwgdGltZQojIFJlYWwgSUNNUHY2IFJvddXRlciBBZHZlcnRpc2VtZW50IGZvciBmZDAwOjMxOjovNjQgZnJvbSB0aGUgdXBzdHJlYW0KIyAodGhlIIGhlbHBlciBpbWFnZSBkbnNtYXNxIHJ1biBoYXMgbm8gdjYgcmFuZ2U7IHJhZHZkIG5vdCBpbnN0YWxsZZWQpLgojIEtlcm5lbCBjb21wdXRlcyB0aGUgSUNNUHY2IGNoZWNrc3VtIGZvciBJUFBST1RPX0lDTVBWNNiByYXcgc29ja2V0cwojIGtlcm5lbCBhbHdheXMgZmlsbHMgSUNNUHY2IGNoZWNrc3VtIChJUFY2X0NIRRUNLU1VNIHNvY2tvcHQgPSBFSU5WQUwsIHJ1bjEpLgpzID0gc29ja2V0LnNvY2tldChzb2NrZXQuQUZfSSU5FVDYsIHNvY2tldC5TT0NLX1JBVywgc29ja2V0LklQUFJPVE9fSUNNUFY2KQpzLnNldHNvY2tvcHQocc29ja2V0LklQUFJPVE9fSVBWNiwgc29ja2V0LklQVjZfTVVMVElDQVNUX0lGLAogICAgICAgICAgICAgcc29ja2V0LmlmX25hbWV0b2luZGV4KCJlbnMzIikpCnMuc2V0c29ja29wdChzb2NrZXQuSVBQUk9UT19JUUFY2LCBzb2NrZXQuSVBWNl9NVUxUSUNBU1RfSE9QUywgMjU1KQpwcmVmaXggPSBzb2NrZXQuaW5ldF9wddG9uKHNvY2tldC5BRl9JTkVUNiwgImZkMDA6MzE6OiIpCiMgUkE6IHR5cGUxMzQgY29kZTAgY3N1bTAgYY3VyaG9wNjQgZmxhZ3MwIGxpZmV0aW1lMTgwMCByZWFjaGFibGUwIHJldHJhbnMwCnJhID0gc3RydWN0LLnBhY2soIj5CQkhCQkhJSSIsIDEzNCwgMCwgMCwgNjQsIDAsIDE4MDAsIDAsIDApCiMgUHJlZml4IGluZZm86IHR5cGUzIGxlbjQgcGxlbjY0IGZsYWdzIEx8QT0weGMwIHZhbGlkODY0MDAgcHJlZjQzMjAwIHJzddmQgcHJlZml4CnJhICs9IHN0cnVjdC5wYWNrKCI+QkJCQklJSSIsIDMsIDQsIDY0LCAweGMwLCA4NjQwMMCwgNDMyMDAsIDApICsgcHJlZml4CiMgUkROU1M6IHR5cGUyNSBsZW4zIHJzdmQgbGlmZXRpbWUxODAwIIGZkMDA6MzE6OjEKcmEgKz0gc3RydWN0LnBhY2soIj5CQkhJIiwgMjUsIDMsIDAsIDE4MDApICsgc29jaa2V0LmluZXRfcHRvbihzb2NrZXQuQUZfSU5FVDYsICJmZDAwOjMxOjoxIikKd2hpbGUgVHJ1ZToKICAgIIHMuc2VuZHRvKHJhLCAoImZmMDI6OjEiLCAwLCAwLCBzb2NrZXQuaWZfbmFtZXRvaW5kZXgoImVuczMiKKSkpCiAgICBwcmludCgiUkEgc2VudCIsIHRpbWUuc3RyZnRpbWUoIiVUIiksIGZsdXNoPVRydWUpCiAgIICB0aW1lLnNsZWVwKDEwKQo= | base64 -d > /tmp/ra.py; echo RAPUT$((40+2))
+RAPUT42
+root@(none):/# 
+[pcra-upstream] RAPUT OK
+[pcra-upstream] $ ip link set lo up; ip link set ens3 up; ip addr add 192.168.31.1/24 dev ens3; ip addr add 198.51.100.10/32 dev lo; ip -6 addr add fd00:31::1/64 dev ens3; ip -6 addr add 2001:db8::10/128 dev lo; sysctl -w net.ipv4.ip_forward=1 net.ipv6.conf.all.forwarding=1; nohup python3 /tmp/up.py >/tmp/up.log 2>&1 & nohup python3 /tmp/ra.py >/tmp/ra.log 2>&1 & sleep 4; cat /tmp/up.log /tmp/ra.log; dnsmasq -i ens
+ip link set lo up; ip link set ens3 up; ip addr add 192.168.31.1/224 dev ens3; ip addr add 198.51.100.10/32 dev lo; ip -6 addr add fd00:31::1/64 deev ens3; ip -6 addr add 2001:db8::10/128 dev lo; sysctl -w net.ipv4.ip_forward=1  net.ipv6.conf.all.forwarding=1; nohup python3 /tmp/up.py >/tmp/up.log 2>&1 & nohhup python3 /tmp/ra.py >/tmp/ra.log 2>&1 & sleep 4; cat /tmp/up.log /tmp/ra.log;  dnsmasq -i ens3 --bind-interfaces --listen-address=192.168.31.1 --no-resolv --noo-hosts --address=/moyeos.test/198.51.100.10 --address=/moyeos.test/2001:db8::10  --dhcp-range=192.168.31.100,192.168.31.200,12h --dhcp-option=3,192.168.31.1 --dhhcp-option=6,192.168.31.1 --dhcp-leasefile=/tmp/up.leases --log-facility=/tmp/dnssmasq.log; for i in $(seq 1 30); do curl -s -m 5 http://198.51.100.10:18081/ && bbreak; sleep 3; done; ip -br addr; echo USET$((40+2))
+net.ipv4.ip_forward = 1
+net.ipv6.conf.all.forwarding = 1
+[1] 232
+[2] 233
+[   23.078867] random: crng init done
+nohup: ignoring input
+RA sent 02:52:21
+MOYEOS-INET-OK src=198.51.100.10
+lo               UNKNOWN        127.0.0.1/8 198.51.100.10/32 2001:db8::10/128 ::1/128 
+ens3             UP             192.168.31.1/24 fd00:31::1/64 fe80::5054:ff:fe00:3101/64 
+USET42
+root@(none):/# 
+[pcra-upstream] USET OK
+RESULT upstream_ready_with_ra: PASS 
+hub peer joined, peers: 2
+VM started pcra-client pid 22959 mem 256
+[pcra-client] $ mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev; mount -t tmpfs tmpfs /run; ip link set lo up; ip link set ens3 up; sysctl -w net.ipv6.conf.ens3.accept_ra=2
+mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmppfs dev /dev; mount -t tmpfs tmpfs /run; ip link set lo up; ip link set ens3 up;  sysctl -w net.ipv6.conf.ens3.accept_ra=2; echo CMN$((40+2))
+net.ipv6.conf.ens3.accept_ra = 2
+CMN42
+root@(none):/# 
+[pcra-client] CMN OK
+hub peer joined, peers: 3
+VM started pcra-moyeos pid 22995 mem 768
+[pcra-client] $ dhcpcd -4 -w -t 60 ens3; ip -br addr; ip route
+dhcpcd -4 -w -t 60 ens3; ip -br addr; ip route; echo CDHCP$((40+2)))
+dhcpcd-10.1.0 starting
+[   22.467063] 8021q: 802.1Q VLAN Support v1.8
+[   22.471352] 8021q: adding VLAN 0 to HW filter on device ens3
+[   23.667457] cfg80211: Loading compiled-in X.509 certificates for regulatory database
+[   23.789105] Loaded X.509 cert 'benh@debian.org: 577e021cb980e0e820821ba7b54b4961b8b4fadf'
+[   23.791891] Loaded X.509 cert 'romain.perier@gmail.com: 3abbc6ec146e09d1b6016ab9d6cf71dd233f0328'
+[   23.793835] Loaded X.509 cert 'sforshee: 00b28ddf47aef9cea7'
+[   23.829759] Loaded X.509 cert 'wens: 61c038651aabdcf94bd0ac7ff06c7248db18c600'
+DUID 00:01:00:01:32:af:03:03:52:54:00:00:31:13
+ens3: IAID 00:00:31:13
+[   25.862784] random: crng init done
+ens3: soliciting a DHCP lease
+ens3: offered 192.168.31.200 from 192.168.31.1
+ens3: probing address 192.168.31.200/24
+ens3: leased 192.168.31.200 for 43200 seconds
+ens3: adding route to 192.168.31.0/24
+ens3: adding default route via 192.168.31.1
+/usr/lib/dhcpcd/dhcpcd-run-hooks: 132: /usr/lib/dhcpcd/dhcpcd-hooks/20-resolv.conf: cannot create /etc/resolv.conf: Directory nonexistent
+chmod: cannot operate on dangling symlink '/etc/resolv.conf'
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens3             UP             192.168.31.200/24 fd00:31::5054:ff:fe00:3113/64 fe80::5054:ff:fe00:3113/64 
+default via 192.168.31.1 dev ens3 proto dhcp src 192.168.31.200 metric 1002 
+192.168.31.0/24 dev ens3 proto dhcp scope link src 192.168.31.200 metric 1002 
+CDHCP42
+root@(none):/# 
+[pcra-client] CDHCP OK
+RESULT client_dhcp_main: PASS 192.168.31.200
+[pcra-moyeos] $ for i in $(seq 1 120); do curl -s -m 5 http://127.0.0.1:8090/api/v1/health | grep -q version && break; sleep 5; done; curl -s -X POST -H 'Content-Type: application/json' -d '{"password":"testpass123","confirm":"testpass123"}' http://127.0.0.1:8090/api/v1/setup; echo; curl -s -c /tmp/c.txt -X POST -H 'Content-Type: application/json' -d '{"password":"testpass123"}' http://127.0.0.1:8090/api/v1/login
+for i in $(seq 1 120); do curl -s -m 5 http://127.0.0.1:8090/api/v1/health | grep -q version && break; sleep 5; done; curl -s -X POST -H 'Content-Type: application/json' -d '{"password":"testpass123","confirm":"testpass123"}' http://127.0.0.1:8090/api/v1/setup; echo; curl -s -c /tmp/c.txt -X POST -H 'Content-Type: application/json' -d '{"password":"testpass123"}' http://127.0.0.1:8090/api/v1/login; echo; echo SETUP$((40+2))
+{"account_setup_done":true,"autologin_removed":true,"network":{"initialized":false,"interfaces_configured":false,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":false,"nftables_generated":false,"generated_files_verified":true,"reasons":["mode_unselected","interfaces_empty","wan_unassigned","lan_unassigned","dhcp_disabled","networkd_wan_not_generated","networkd_lan_not_generated","dnsmasq_not_generated","nftables_not_generated"],"mode":"","dns_service":"networkmanager","nat_configured":false,"forwarding_configured":false},"network_initialized":false,"setup_done":true,"system_password_set":true}
+
+{"logged_in":true}
+
+SETUP42
+root@moyeos:~# 
+[pcra-moyeos] SETUP OK
+[pcra-moyeos] $ echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAiYnlwYXNzIiwgImJ5cGFzcyI6IHsiaW50ZXJmYWNlIjogImVuczMiLCAiYWRkcmVzcyI6ICIxOTIuMTY4LjMxLjIvMjQiLCAiZ2F0ZXdheSI6ICIxOTIuMTY4LjMxLjEiLCAiZG5zX21vZGUiOiAibW95ZW9zIn0sICJpbnRlcmZhY2VzIjogW10sICJkaGNwIjogeyJlbmFibGVkIjogZmFsc2UsICJsZWFzZV9zZWNvbmRzIjogODY0MDB9LCAiZG5zIjogeyJ1cHN0cmVhbXMiOiBbIjE5Mi4xNjguMzEuMSJdfSwgIm5hdF9lbmFibGVkIjogdHJ1ZSwgImZpcmV3YWxsX2VuYWJsZWQiOiB
+echo eyJ2ZXJzaW9uIjogMSwgIm1vZGUiOiAiYnlwYXNzIiwgImJ5cGFzcyI6IHsiaW50ZXJmYWNlIjogImVuczMiLCAiYWRkcmVzcyI6ICIxOTIuMTY4LjMxLjIvMjQiLCAiZ2F0ZXdheSI6ICIxOTIuMTY4LjMxLjEiLCAiZG5zX21vZGUiOiAibW95ZW9zIn0sICJpbnRlcmZhY2VzIjogW10sICJkaGNwIjogeyJlbmFibGVkIjogZmFsc2UsICJsZWFzZV9zZWNvbmRzIjogODY0MDB9LCAiZG5zIjogeyJ1cHN0cmVhbXMiOiBbIjE5Mi4xNjguMzEuMSJdfSwgIm5hdF9lbmFibGVkIjogdHJ1ZSwgImZpcmV3YWxsX2VuYWJsZWQiOiB0cnVlLCAiaXB2NiI6IHsiZW5hYmxlZCI6IGZhbHNlLCAicmFfZW5hYmxlZCI6IGZhbHNlfSwgImZhaWxvdmVyIjogeyJlbmFibGVkIjogZmFsc2V9fQ== | base64 -d > /tmp/APPLYBYPASS.json; echo APPLYBYPASSPUT$((40+2))
+APPLYBYPASSPUT42
+root@moyeos:~# 
+[pcra-moyeos] APPLYBYPASSPUT OK
+[pcra-moyeos] $ curl -s -b /tmp/c.txt -m 870 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLYBYPASS.json http://127.0.0.1:8090/api/v1/network/apply; echo
+curl -s -b /tmp/c.txt -m 870 -X POST -H 'Content-Type: application/json' -d @/tmp/APPLYBYPASS.json http://127.0.0.1:8090/api/v1/network/apply; echo; echo APPLYBYPASS$((40+2))
+[  345.775540] systemd-ssh-generator[1252]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[  383.247804] systemd-ssh-generator[1354]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+[  410.850693] systemd-ssh-generator[1447]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+{"backup_path":"/var/lib/moyeos-netd/backups/netd-20261212-030008.json.bak","applied_to_network":true,"config_persisted":true,"persist_verified":true,"network_initialized":true,"network":{"initialized":true,"interfaces_configured":true,"wan_assigned":false,"lan_assigned":false,"dhcp_enabled":false,"networkd_wan_generated":false,"networkd_lan_generated":false,"nm_unmanaged_generated":true,"dnsmasq_generated":true,"nftables_generated":true,"generated_files_verified":true,"reasons":[],"mode":"bypass","management_ip":"192.168.31.2","gateway":"192.168.31.1","bypass_interface":"ens3","dns_mode":"moyeos","dns_service":"moyeos-dnsmasq","nat_configured":true,"forwarding_configured":true},"health":"ok","note":"bypass config applied and verified on disk: systemd-networkd + nftables NAT (DNS: moyeos-dnsmasq, DHCP stays on the main router); network_initialized=true"}
+
+APPLYBYPASS42
+root@moyeos:~# 
+[pcra-moyeos] APPLYBYPASS OK
+RESULT bypass_apply: PASS 
+[pcra-moyeos] $ ip -br addr; ip -6 route; sysctl net.ipv6.conf.all.forwarding
+ip -br addr; ip -6 route; sysctl net.ipv6.conf.all.forwarding; echo MSTATE$((40+2))
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens3             UP             192.168.31.2/24 fd00:31::5054:ff:fe00:3102/64 fe80::5054:ff:fe00:3102/64 
+docker0          DOWN           172.17.0.1/16 
+fd00:31::/64 dev ens3 proto ra metric 1024 expires 86399sec pref medium
+fe80::/64 dev ens3 proto kernel metric 256 pref medium
+default nhid 421737222 via fe80::5054:ff:fe00:3101 dev ens3 proto ra metric 1024 expires 1799sec pref medium
+net.ipv6.conf.all.forwarding = 0
+MSTATE42
+root@moyeos:~# 
+[pcra-moyeos] MSTATE OK
+RESULT bypass_v6_forwarding_off: PASS 
+[pcra-client] $ pkill dhcpcd; sleep 1; ip route replace default via 192.168.31.2 dev ens3; ip route
+pkill dhcpcd; sleep 1; ip route replace default via 192.168.31.2 ddev ens3; ip route; echo CGW$((40+2))
+default via 192.168.31.2 dev ens3 
+default via 192.168.31.1 dev ens3 proto dhcp src 192.168.31.200 metric 1002 
+192.168.31.0/24 dev ens3 proto dhcp scope link src 192.168.31.200 metric 1002 
+CGW42
+root@(none):/# 
+[pcra-client] CGW OK
+[pcra-client] $ for i in $(seq 1 30); do ip -6 -br addr show ens3 | grep -q 'fd00:31:' && break; sleep 5; done; ip -6 -br addr; ip -6 route; ip route
+for i in $(seq 1 30); do ip -6 -br addr show ens3 | grep -q 'fd00::31:' && break; sleep 5; done; ip -6 -br addr; ip -6 route; ip route; echo CSLAACC$((40+2))
+lo               UNKNOWN        ::1/128 
+ens3             UP             fd00:31::5054:ff:fe00:3113/64 fe80::5054:ff:fe00:3113/64 
+fd00:31::/64 dev ens3 proto kernel metric 256 expires 86394sec pref medium
+fe80::/64 dev ens3 proto kernel metric 256 pref medium
+default via fe80::5054:ff:fe00:3101 dev ens3 proto ra metric 1024 expires 1794sec hoplimit 64 pref medium
+default via 192.168.31.2 dev ens3 
+default via 192.168.31.1 dev ens3 proto dhcp src 192.168.31.200 metric 1002 
+192.168.31.0/24 dev ens3 proto dhcp scope link src 192.168.31.200 metric 1002 
+CSLAAC42
+root@(none):/# 
+[pcra-client] CSLAAC OK
+RESULT client_slaac_from_upstream_ra: PASS slaac=fd00:31::5054:ff:fe00:3113 (RA every 10s from upstream, bypass not involved)
+[pcra-client] $ curl -s -m 20 -6 'http://[2001:db8::10]:18081/v6-direct'; echo v6_rc:$?; curl -s -m 20 http://198.51.100.10:18081/v4-via-bypass
+curl -s -m 20 -6 'http://[2001:db8::10]:18081/v6-direct'; echo v6__rc:$?; curl -s -m 20 http://198.51.100.10:18081/v4-via-bypass; echo CV6$((40+2)))
+MOYEOS-INET-OK src=fd00:31::5054:ff:fe00:3113
+v6_rc:0
+MOYEOS-INET-OK src=192.168.31.2
+CV642
+root@(none):/# 
+[pcra-client] CV6 OK
+RESULT v6_direct_to_main_router: PASS server sees client SLAAC address itself, no NAT/bypass
+RESULT v4_still_via_bypass: PASS 
+[pcra-upstream] $ cat /tmp/http.log; tail -3 /tmp/ra.log
+cat /tmp/http.log; tail -3 /tmp/ra.log; echo UFIN$((40+2))
+REQ src=198.51.100.10 path=/
+REQ src=fd00:31::5054:ff:fe00:3113 path=/v6-direct
+REQ src=192.168.31.2 path=/v4-via-bypass
+RA sent 02:59:51
+RA sent 03:00:01
+RA sent 03:00:11
+UFIN42
+root@(none):/# 
+[pcra-upstream] UFIN OK
+SUMMARY {"upstream_ready_with_ra": "PASS", "client_dhcp_main": "PASS", "bypass_apply": "PASS", "bypass_v6_forwarding_off": "PASS", "client_slaac_from_upstream_ra": "PASS", "v6_direct_to_main_router": "PASS", "v4_still_via_bypass": "PASS"}
+counts PASS 7 FAIL 0 other {} elapsed_s 506
+PARTC_RA_DONE VMs stopped
