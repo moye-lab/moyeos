@@ -38,7 +38,11 @@ const (
 	MethodExportBackup  = "export_backup"  // netd 配置 + 应用注册表（无密钥）
 	MethodRestoreBackup = "restore_backup" // 校验→应用（失败回滚）→落盘备份旧配置→重装应用
 	// 1.0.2 三种网络模式（docs/1.0.2/02、08）
-	MethodPrepareDowngrade = "prepare_downgrade" // 降级守卫：1.0.1 读不懂的配置先恢复旧配置（08 §4）
+	MethodPrepareDowngrade = "prepare_downgrade"      // 降级守卫：1.0.1 读不懂的配置先恢复旧配置（08 §4）
+	MethodPreflightConfig  = "preflight_config"       // 只读预检：接口/ARP 冲突/网关（08 §5，固定 argv）
+	MethodApplyGuarded     = "apply_config_guarded"   // 远程应用+180 秒确认窗口（08 §1）
+	MethodConfirmApply     = "confirm_apply"          // 经新地址重连后确认保留
+	MethodRollbackPending  = "rollback_pending_apply" // 立即回滚待确认应用
 )
 
 var Allowlist = map[string]bool{
@@ -52,7 +56,8 @@ var Allowlist = map[string]bool{
 	MethodWGList:         true, MethodWGCreate: true, MethodWGControl: true, MethodWGDelete: true,
 	MethodUpdateStatus: true, MethodUpdateCheck: true, MethodUpdateApply: true,
 	MethodGetLogs: true, MethodExportBackup: true, MethodRestoreBackup: true,
-	MethodPrepareDowngrade: true,
+	MethodPrepareDowngrade: true, MethodPreflightConfig: true,
+	MethodApplyGuarded: true, MethodConfirmApply: true, MethodRollbackPending: true,
 }
 
 type Request struct {
@@ -242,6 +247,16 @@ type NetworkState struct {
 	NFTablesGenerated      bool     `json:"nftables_generated"`
 	GeneratedFilesVerified bool     `json:"generated_files_verified"`
 	Reasons                []string `json:"reasons"`
+	// 1.0.2 模式字段（02 §7）：状态只看配置+落盘文件，连通性探针
+	// 不进 initialized 定义（主路由重启一下不该报未初始化）。
+	Mode                 string `json:"mode"` // router|bypass|desktop|""(未选)
+	ManagementIP         string `json:"management_ip,omitempty"`
+	Gateway              string `json:"gateway,omitempty"`
+	BypassInterface      string `json:"bypass_interface,omitempty"`
+	DNSMode              string `json:"dns_mode,omitempty"` // bypass: moyeos|upstream
+	DNSService           string `json:"dns_service"`        // moyeos-dnsmasq|upstream-gateway|networkmanager|none
+	NATConfigured        bool   `json:"nat_configured"`
+	ForwardingConfigured bool   `json:"forwarding_configured"` // MoyeOS 下发了转发 sysctl（Docker 自己开的不算）
 }
 
 type Status struct {
@@ -253,6 +268,9 @@ type Status struct {
 	Network            NetworkState `json:"network"`
 	ConfigVersion      int          `json:"config_version"`
 	UptimeSeconds      int64        `json:"uptime_seconds"`
+	// PendingApply 非空 = 有一份远程应用在 180 秒确认窗口里（08 §1），
+	// UI 经新地址重连后靠它拿到确认 id 与剩余秒数。
+	PendingApply *PendingApplyInfo `json:"pending_apply,omitempty"`
 }
 
 type InterfaceState struct {
@@ -272,14 +290,15 @@ type ApplyResult struct {
 	// ConfigPersisted/PersistVerified 表示配置已落盘并回读校验一致；
 	// NetworkInitialized 表示应用后网络初始化定义全部满足。
 	// 三者任一为 false 都不得宣称“路由已初始化”。
-	AppliedToNetwork   bool         `json:"applied_to_network"`
-	ConfigPersisted    bool         `json:"config_persisted"`
-	PersistVerified    bool         `json:"persist_verified"`
-	NetworkInitialized bool         `json:"network_initialized"`
-	Network            NetworkState `json:"network"`
-	RolledBack         bool         `json:"rolled_back,omitempty"`
-	Health             string       `json:"health,omitempty"`
-	Note               string       `json:"note"`
+	AppliedToNetwork   bool              `json:"applied_to_network"`
+	ConfigPersisted    bool              `json:"config_persisted"`
+	PersistVerified    bool              `json:"persist_verified"`
+	NetworkInitialized bool              `json:"network_initialized"`
+	Network            NetworkState      `json:"network"`
+	RolledBack         bool              `json:"rolled_back,omitempty"`
+	Health             string            `json:"health,omitempty"`
+	Note               string            `json:"note"`
+	Pending            *PendingApplyInfo `json:"pending_apply,omitempty"` // guarded 应用的确认窗口
 }
 
 type InstallAppParams struct {
@@ -440,4 +459,52 @@ type PrepareDowngradeResult struct {
 	RestoredBackup     bool   `json:"restored_backup,omitempty"`
 	ModeStripped       bool   `json:"mode_stripped,omitempty"`
 	Note               string `json:"note"`
+}
+
+// ---- 1.0.2 预检与 180 秒确认窗口（08 §1/§5）----
+
+type PreflightParams struct {
+	Config Config `json:"config"`
+}
+
+// PreflightCheck 的 Status：ok | warning | unknown | error。
+// unknown 是诚实的不确定（ARP 无应答且 ping 不通 ≠ 网关不存在），
+// 只有 error 拦应用；warning/unknown 给用户在预览里看着决定。
+type PreflightCheck struct {
+	Name   string `json:"name"` // validation|interface|address_conflict|gateway|management_ip
+	Status string `json:"status"`
+	Detail string `json:"detail"`
+}
+
+type PreflightResult struct {
+	Mode                string           `json:"mode"`
+	Checks              []PreflightCheck `json:"checks"`
+	Blocking            bool             `json:"blocking"` // 有 error 级检查
+	CurrentManagementIP string           `json:"current_management_ip,omitempty"`
+	NewManagementIP     string           `json:"new_management_ip,omitempty"`
+	ManagementIPChanges bool             `json:"management_ip_changes"`
+}
+
+// GuardedApplyParams 是远程应用：SecondConfirmation 必须为 true
+// （UI 已明示旧/新地址与 180 秒后果并经用户二次确认），窗口时长
+// 固定 180 秒由 netd 定，调用者不能改。
+type GuardedApplyParams struct {
+	Config             Config `json:"config"`
+	SecondConfirmation bool   `json:"second_confirmation"`
+}
+
+type PendingApplyInfo struct {
+	ID               string `json:"id"`
+	Phase            string `json:"phase"` // applying | awaiting_confirm
+	DeadlineUnix     int64  `json:"deadline_unix"`
+	SecondsRemaining int64  `json:"seconds_remaining"`
+	OldMode          string `json:"old_mode"`
+	NewMode          string `json:"new_mode"`
+	OldManagementIP  string `json:"old_management_ip,omitempty"`
+	NewManagementIP  string `json:"new_management_ip,omitempty"`
+	LastError        string `json:"last_error,omitempty"`
+}
+
+type ConfirmApplyParams struct {
+	ID string `json:"id"`
 }

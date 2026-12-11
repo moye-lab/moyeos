@@ -31,6 +31,12 @@ type applier struct {
 	healthCheck func(cfg ipc.Config) error // 可注入
 	healthWait  time.Duration
 	now         func() time.Time
+	// 1.0.2 预检/健康检查探针（测试注入，默认真实实现见 preflight.go）
+	arpProbe       func(iface string, ip net.IP) (mac string, err error)
+	interfaceAddrs func(name string) ([]string, error)
+	interfaceMAC   func(name string) string
+	localIPs       func() []string
+	dnsProbe       func(server string) error
 }
 
 func (a *applier) path(rel string) string { return filepath.Join(a.prefix, rel) }
@@ -268,17 +274,9 @@ func (a *applier) restartServices(cfg ipc.Config) error {
 	if out, err := a.run("systemctl", "restart", "systemd-networkd"); err != nil {
 		return fmt.Errorf("restart systemd-networkd: %s", out)
 	}
-	// 转发 sysctl 立即生效（sysctl.d 文件只在开机读）：此前只
-	// -w 了 IPv4，IPv6 转发要等重启，RA/SLAAC 在 apply 后不完整。
-	// WAN accept_ra=2：all.forwarding=1 时 accept_ra=1 会被内核
-	// 忽略，=2 才在转发模式下仍接受上游 RA。
-	if _, err := os.Stat(a.path("etc/sysctl.d/10-moyeos-forward.conf")); err == nil {
-		_, _ = a.run("sysctl", "-w", "net.ipv4.ip_forward=1")
-		_, _ = a.run("sysctl", "-w", "net.ipv6.conf.all.forwarding=1")
-		if wan := wanIface(cfg); wan != nil && cfg.IPv6.Enabled {
-			_, _ = a.run("sysctl", "-w", "net.ipv6.conf."+wan.Name+".accept_ra=2")
-		}
-	}
+	// sysctl 运行时立即生效（sysctl.d 只在开机读）：期望值来自
+	// 生成文件+模式附加键（sysctl.go），旁路由不会被顺手开 v6 转发。
+	a.reconcileSysctls(desiredSysctls(cfg))
 	// dnsmasq 按生成文件对账（1.0.2 DNS 解耦：旁路由纯 DNS 也要起，
 	// 桌面/upstream 必须停干净），不再看 DHCP 开关。
 	if _, err := os.Stat(a.path("etc/moyeos/dnsmasq.conf")); err == nil {
@@ -295,7 +293,6 @@ func (a *applier) restartServices(cfg ipc.Config) error {
 	// 时 try-restart 是无操作，本机解析不依赖它（08 §6(b)）。
 	_, _ = a.run("systemctl", "try-restart", "systemd-resolved")
 	if _, err := os.Stat(a.path("etc/moyeos/nftables.conf")); err == nil {
-		_, _ = a.run("sysctl", "-w", "net.ipv4.ip_forward=1")
 		a.ensureDockerUserRules(cfg)
 		if out, err := a.run("systemctl", "enable", "moyeos-nftables"); err != nil {
 			return fmt.Errorf("enable moyeos-nftables: %s", out)
@@ -307,7 +304,16 @@ func (a *applier) restartServices(cfg ipc.Config) error {
 	return nil
 }
 
+// defaultHealthCheck 按模式分派（01 §3 缺口修复：旁路由不许
+// "无 LAN 所以免检"）。桌面模式无静态地址可验（DHCP 异步），
+// 文件对账已在 verifyGeneratedOnDisk 做完，这里如实不设假门槛。
 func (a *applier) defaultHealthCheck(cfg ipc.Config) error {
+	switch effectiveMode(cfg) {
+	case ipc.ModeBypass:
+		return a.bypassHealthCheck(cfg)
+	case ipc.ModeDesktop:
+		return nil
+	}
 	lan := lanIface(cfg)
 	if lan == nil {
 		return nil
@@ -358,6 +364,15 @@ func (a *applier) defaultHealthCheck(cfg ipc.Config) error {
 // 返回 (结果, 错误)。回滚成功时结果 RolledBack=true 且错误非空，
 // 调用方应把错误报告给用户、配置不落盘为新值。
 func (a *applier) applyNetwork(cfg ipc.Config) (ipc.ApplyResult, error) {
+	return a.applyNetworkOpts(cfg, applyOptions{})
+}
+
+// applyOptions.force 是 180 秒窗口超时回滚专用（08 §1）：跳过健康
+// 检查、失败不恢复快照——回滚旧配置时再"回滚到新配置"就是锁死。
+// 文件写到哪一步算哪一步，错误如实上报、待确认状态保留重试。
+type applyOptions struct{ force bool }
+
+func (a *applier) applyNetworkOpts(cfg ipc.Config, opts applyOptions) (ipc.ApplyResult, error) {
 	if err := validateConfig(cfg); err != nil {
 		return ipc.ApplyResult{}, err
 	}
@@ -367,6 +382,10 @@ func (a *applier) applyNetwork(cfg ipc.Config) (ipc.ApplyResult, error) {
 	}
 	res := ipc.ApplyResult{BackupPath: snap}
 	fail := func(stage string, cause error) (ipc.ApplyResult, error) {
+		if opts.force {
+			res.Note = fmt.Sprintf("forced apply: %s failed, NOT rolling back to snapshot: %v", stage, cause)
+			return res, fmt.Errorf("%s: %w", stage, cause)
+		}
 		if rerr := a.restoreSnapshot(snap); rerr != nil {
 			res.Note = fmt.Sprintf("%s failed (%v); rollback restore also failed: %v", stage, cause, rerr)
 			return res, fmt.Errorf("%s: %w (rollback restore failed: %v)", stage, cause, rerr)
@@ -389,12 +408,14 @@ func (a *applier) applyNetwork(cfg ipc.Config) (ipc.ApplyResult, error) {
 	if err := a.restartServices(cfg); err != nil {
 		return fail("restart network services", err)
 	}
-	hc := a.healthCheck
-	if hc == nil {
-		hc = a.defaultHealthCheck
-	}
-	if err := hc(cfg); err != nil {
-		return fail("health check", err)
+	if !opts.force {
+		hc := a.healthCheck
+		if hc == nil {
+			hc = a.defaultHealthCheck
+		}
+		if err := hc(cfg); err != nil {
+			return fail("health check", err)
+		}
 	}
 	res.AppliedToNetwork = true
 	res.Health = "ok"
@@ -417,10 +438,14 @@ func (a *applier) restartServicesAfterRestore() error {
 	} else {
 		_, _ = a.run("systemctl", "disable", "--now", "moyeos-dnsmasq")
 	}
-	if _, err := os.Stat(a.path("etc/sysctl.d/10-moyeos-forward.conf")); err == nil {
-		_, _ = a.run("sysctl", "-w", "net.ipv4.ip_forward=1")
-		_, _ = a.run("sysctl", "-w", "net.ipv6.conf.all.forwarding=1")
+	// sysctl 跟着快照对账（所有权状态已在 restoreSnapshot 恢复，
+	// 这里按恢复后的生成文件写运行时值；无文件则期望为空集，
+	// reconcile 会把仍接管的键写回原值）。
+	restored := map[string]string{}
+	if data, err := os.ReadFile(a.path("etc/sysctl.d/10-moyeos-forward.conf")); err == nil {
+		restored = parseSysctlContent(string(data))
 	}
+	a.reconcileSysctls(restored)
 	if _, err := os.Stat(a.path("etc/moyeos/nftables.conf")); err == nil {
 		_, _ = a.run("systemctl", "restart", "moyeos-nftables")
 		// 从恢复的 .network 文件解析接口名，重加 Docker 共存规则。

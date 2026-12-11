@@ -44,7 +44,10 @@ type server struct {
 	// Phase 7
 	runCmd             cmdRunner
 	rebootRequiredPath string
-	applyMu            sync.Mutex // apply/rollback/restore 串行化，防并发写生成文件
+	applyMu            sync.Mutex    // apply/rollback/restore 串行化，防并发写生成文件
+	pendingPath        string        // 180 秒确认窗口状态文件（空=状态目录默认）
+	confirmWindow      time.Duration // 0=180s；仅测试注入短窗口，IPC 不能改
+	pendingTimer       *time.Timer
 	updateMu           sync.Mutex // apt check/apply 互斥 + 缓存保护
 	updateCache        *ipc.UpdateStatus
 }
@@ -68,6 +71,7 @@ func newServer() *server {
 		},
 		apps:         apps.NewManager(prefix),
 		setupMarker:  filepath.Join(stateDir, "setup-done"),
+		pendingPath:  filepath.Join(stateDir, "pending-apply.json"),
 		autologinCfg: envOr("MOYEOS_AUTOLOGIN_CFG", "/etc/lightdm/lightdm.conf.d/50-moyeos-autologin.conf"),
 		startedAt:    time.Now(),
 		setPassword:  realSetPassword,
@@ -134,6 +138,10 @@ func (s *server) handle(req ipc.Request) ipc.Response {
 			return errResp("config_load_failed", err.Error())
 		}
 		ns := computeNetworkState(cfg, s.applier.prefix)
+		var pending *ipc.PendingApplyInfo
+		if p, perr := s.loadPending(); perr == nil && p != nil {
+			pending = pendingInfo(p)
+		}
 		return okResp(ipc.Status{
 			Version:            version,
 			SetupDone:          s.setupDone(),
@@ -142,6 +150,7 @@ func (s *server) handle(req ipc.Request) ipc.Response {
 			Network:            ns,
 			ConfigVersion:      cfg.Version,
 			UptimeSeconds:      int64(time.Since(s.startedAt).Seconds()),
+			PendingApply:       pending,
 		})
 	case ipc.MethodGetInterfaces:
 		return okResp(map[string]any{"interfaces": s.interfaces()})
@@ -163,6 +172,9 @@ func (s *server) handle(req ipc.Request) ipc.Response {
 	case ipc.MethodApplyConfig:
 		s.applyMu.Lock()
 		defer s.applyMu.Unlock()
+		if err := s.pendingGuard(); err != nil {
+			return errResp("pending_confirmation", err.Error())
+		}
 		var cfg ipc.Config
 		if err := json.Unmarshal(req.Params, &cfg); err != nil {
 			return errResp("invalid_params", err.Error())
@@ -192,6 +204,9 @@ func (s *server) handle(req ipc.Request) ipc.Response {
 	case ipc.MethodRollbackConfig:
 		s.applyMu.Lock()
 		defer s.applyMu.Unlock()
+		if err := s.pendingGuard(); err != nil {
+			return errResp("pending_confirmation", err.Error())
+		}
 		cfg, backupPath, err := s.store.loadLatestBackup()
 		if err != nil {
 			return errResp("rollback_failed", err.Error())
@@ -291,10 +306,16 @@ func (s *server) handle(req ipc.Request) ipc.Response {
 	case ipc.MethodRestoreBackup:
 		s.applyMu.Lock()
 		defer s.applyMu.Unlock()
+		if err := s.pendingGuard(); err != nil {
+			return errResp("pending_confirmation", err.Error())
+		}
 		return s.restoreBackup(req.Params)
 	case ipc.MethodPrepareDowngrade:
 		s.applyMu.Lock()
 		defer s.applyMu.Unlock()
+		if err := s.pendingGuard(); err != nil {
+			return errResp("pending_confirmation", err.Error())
+		}
 		var p ipc.PrepareDowngradeParams
 		if len(req.Params) > 0 {
 			if err := json.Unmarshal(req.Params, &p); err != nil {
@@ -302,6 +323,36 @@ func (s *server) handle(req ipc.Request) ipc.Response {
 			}
 		}
 		return s.prepareDowngrade(p)
+	case ipc.MethodPreflightConfig:
+		var p ipc.PreflightParams
+		if err := json.Unmarshal(req.Params, &p); err != nil {
+			return errResp("invalid_params", err.Error())
+		}
+		return okResp(s.preflight(p.Config))
+	case ipc.MethodApplyGuarded:
+		s.applyMu.Lock()
+		defer s.applyMu.Unlock()
+		var p ipc.GuardedApplyParams
+		if err := json.Unmarshal(req.Params, &p); err != nil {
+			return errResp("invalid_params", err.Error())
+		}
+		return s.applyGuarded(p)
+	case ipc.MethodConfirmApply:
+		s.applyMu.Lock()
+		defer s.applyMu.Unlock()
+		var p ipc.ConfirmApplyParams
+		if err := json.Unmarshal(req.Params, &p); err != nil {
+			return errResp("invalid_params", err.Error())
+		}
+		return s.confirmApply(p.ID)
+	case ipc.MethodRollbackPending:
+		s.applyMu.Lock()
+		defer s.applyMu.Unlock()
+		var p ipc.ConfirmApplyParams
+		if err := json.Unmarshal(req.Params, &p); err != nil {
+			return errResp("invalid_params", err.Error())
+		}
+		return s.rollbackPending(p.ID)
 	case ipc.MethodCompleteSetup:
 		return s.completeSetup(req.Params)
 	}
@@ -359,6 +410,9 @@ func (s *server) interfaces() []ipc.InterfaceState {
 			st.Role = r
 		}
 		st.Owner = ipc.InterfaceOwner(st.Name, st.Role)
+		if effectiveMode(cfg) == ipc.ModeBypass && cfg.Bypass != nil && cfg.Bypass.Interface == st.Name {
+			st.Owner = ipc.OwnerNetworkd
+		}
 		if addrs, err := iface.Addrs(); err == nil {
 			for _, a := range addrs {
 				st.IPs = append(st.IPs, a.String())
@@ -452,6 +506,11 @@ func main() {
 	log.Printf("moyeos-netd %s listening on %s", version, socketPath)
 	// 开机恢复：按已保存配置重新下发网络（桌面/panel 未启动也不影响转发）。
 	go func() {
+		// 08 §1：确认窗口先裁定——已到期/应用中途死掉就恢复旧配置，
+		// 绝不先把未确认的新配置再下发一遍。
+		if s.recoverPending() {
+			return
+		}
 		cfg, err := s.store.load()
 		if err != nil {
 			log.Printf("boot recovery: load config: %v", err)

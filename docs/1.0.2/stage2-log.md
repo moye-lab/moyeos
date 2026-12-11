@@ -71,3 +71,40 @@
   resolv.conf 三段流转（网关→NM 链接→用户文件不动→主路由回
   127.0.0.1）。真解析（getent/curl）是阶段 3 VM 项，单测不冒充。
 - `go vet ./... && go test ./...` 全过，golden 逐字不变。
+
+## 步骤 4：旁路由生成 + 预检 + 健康检查 + 180 秒确认窗口 + 状态
+
+- 生成（`netd/bypass.go`）：bypass.network（静态/网关/本机 v6 RA）、
+  nft（同口只转出网流量、masquerade、Docker 桥独立规则放行、input
+  只开同网段 8090/22/3389/+53、只 flush 自己的表）、sysctl
+  （ip_forward=1、conf.all+接口 send_redirects=0、rp_filter=2，
+  不开 v6 转发）。sysctl 运行时值改从生成文件派生（`netd/sysctl.go`），
+  写死版会给旁路由顺手开 v6 转发。managed 集加 bypass.network。
+  沙箱无 netlink 跑不了 `nft -c`、没装 dnsmasq：生成语法未在本机
+  后端校验，apply 管线在真机跑 `nft -c`/`dnsmasq --test` 失败即
+  回滚，阶段 3 VM 是决定性校验——如实记未测。
+- 预检 `preflight_config`（`netd/preflight.go`，只读）：校验/接口
+  存在/ARP 冲突（自带 AF_PACKET 探测，排除本机持有与本机 MAC，
+  无应答 warning 不报空闲）/网关（ARP 优先，ping 只作正向佐证，
+  沉默 unknown 不拦）/管理 IP 变化；主路由静态 WAN 网关出网段在
+  预检补拦（不进 validateConfig，免旧配置加载失败）。固定 argv。
+- 健康检查按模式分派：旁路由查地址/默认路由 via 网关/网关 ARP 或
+  ping/DNS 有响应（SERVFAIL 算服务在，不拿外网当回滚理由）；
+  无 LAN 不再免检。桌面无静态门槛（DHCP 异步，文件对账已做）。
+- 180 秒窗口（`netd/pending.go`，08 §1）：`apply_config_guarded`
+  （强制二次确认、旧配置先落盘 applying、应用后 awaiting_confirm、
+  netd 独立定时器）/`confirm_apply`/`rollback_pending_apply`；
+  超时强制恢复旧配置（跳健康检查、失败不回滚到新配置、状态保留
+  重试）；窗口内拦其他变更；状态带 pending（重连拿 id）；netd
+  启动先裁定（未到期续剩余时间、到期/applying 立即回滚并拦
+  bootRecover）。窗口时长 IPC 不能改，仅测试注入。
+- 状态按模式（02 §7）：router 定义原样+mode_unselected；bypass 查
+  文件逐字+DHCP 关；desktop 查无残留路由文件；模式字段
+  mode/management_ip/gateway/dns_service/nat/forwarding。
+- 测试：生成逐项、预检诚实口径七路、ARP 帧/DNS 查询格式、健康
+  分派、状态三模式+残留、窗口时序（超时恢复旧 IP+文件、确认落定、
+  错 id、窗口内拦截、netd 重启未到期续跑/到期回滚/applying 残留）。
+  短窗口注入；180 秒真值阶段 3 VM 实测一轮。
+- `go vet ./... && go test ./...` 全过，`go test -race ./netd/` 全过
+  （首轮 race 慢速下测试窗口余量太小假失败一次，放宽后过），
+  golden 逐字不变。

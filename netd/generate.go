@@ -62,6 +62,7 @@ var managedFiles = []string{
 	"etc/systemd/network/10-moyeos-wan.network",
 	"etc/systemd/network/10-moyeos-wan2.network",
 	"etc/systemd/network/10-moyeos-lan.network",
+	"etc/systemd/network/10-moyeos-bypass.network",
 	"etc/NetworkManager/conf.d/10-moyeos-unmanaged.conf",
 	"etc/moyeos/dnsmasq.conf",
 	"etc/moyeos/nftables.conf",
