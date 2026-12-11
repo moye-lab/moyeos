@@ -236,3 +236,67 @@ netd IPC 新增（Panel 尚未接 HTTP，步骤 6 接）：
   （本机若经反代访问会被当远程，多走一次确认窗口）；预检原文
   是 netd 英文，中文只解读口径不改写结论；连通性探针/在线设备
   口径（02 §8 首页探针）本步未加，状态页明说去诊断页测。
+
+## 步骤 7：单网卡三机 netns 测试（Part B；开发期证据，不是 VM 验收）
+
+脚本 `tests/netns_bypass_test.py`，日志/抓包/生成配置
+`tests/logs/netns-bypass-2026-12-11/`。72 小时 QEMU 长跑在跑
+（开工时 available 462MB、TCG 占满 CPU），QEMU 明显不安全，
+没碰它；走 netns。沙箱硬限制全部实测后才定路线，不假设：
+setns 被拦（ip netns 用不了，节点改 unshare -n 常驻 agent）、
+内核无 bridge 模块（二层用用户态 AF_PACKET 学习型交换，兼抓包）、
+**NETLINK_NETFILTER 被 seccomp 拦 EPERM + iptables-legacy 表
+不存在**（nft/NAT/防火墙/DOCKER-USER 一概加载不了）、seccomp
+拦私网 connect、非回环 TCP 重写去出站代理、UDP sendto 全拦
+（127/8 转发被内核丢，试过 route_localnet+accept_local 仍丢）。
+所以局域网 TEST-NET-3 203.0.113.0/24 寻址替代，流量真 ICMP
+（内核栈）+ 裸帧 UDP（端点裸套接字、转发是内核路由），
+dnsmasq/主路由 DHCP·DNS 为 Python 真协议替代，主路由 NAT 用
+回程路由替代，networkd/NM/systemd 不在 netns 跑（地址/路由
+按生成文件等价下发）。配置是 netd 代码真生成
+（`netd/export_configs_test.go`，MOYEOS_EXPORT_CONFIGS 导出），
+脚本解析 bypass.network/sysctl/dnsmasq.conf 原文。
+
+逐项（19 项：PASS 11 / FAIL 0 / 未测 7 / 观察 1；证据等级=
+netns 内核实测，VM 验收仍在阶段 3）：
+
+- PASS 生成文件下发：sysctl 逐字 1/0/0/2（原值 0/1/1/2）、
+  静态地址+默认网关正确；dnsmasq.conf 无 dhcp-range。
+- PASS DHCP 默认关+主路由租约不受影响：真 discover/offer/
+  request/ack，抓包 DHCP 应答源 MAC 只有主路由，客户端拿
+  .100 后手动改网关 .2。
+- PASS 同口转发：ping 通（ttl 递减见日志），抓包进旁路由口
+  110 帧（client→bypass MAC）、同口出 110 帧（bypass→
+  upstream MAC）；100×1200B UDP 逐包回显完整。
+- PASS 无 ICMP Redirect（0 帧）+ 对照实验 send_redirects=1
+  时 Redirect 真出现（1 帧，源旁路由）——证明抓包看得见、
+  conf.all+接口一起关是承重件（08 §2 实证）。
+- PASS DNS moyeos 客户端经管理 IP 解析；PASS DNS upstream
+  客户端+本机都指主路由、旁路由 53 不答、生成集无 dnsmasq。
+  本机 127.0.0.1 getent 沙箱 UDP 全拦测不了，VM 测。
+- PASS 重启恢复等价（运行时拆光→按生成文件重下发，ping
+  断→通）；bootRecover 本体 Go 单测+VM。
+- PASS 切桌面运行时清理：sysctl 写回原值、地址清、不再转发；
+  桌面生成集只剩 unmanaged。nft 表/DOCKER-USER 清理未测。
+- 观察 Panel/Center 缺席仍转发（netns 从来没有它们，弱证据）。
+- 未测 masquerade（服务端看到源 .100 不是 .2，生成规则没被
+  内核执行过）、未测回程经 MoyeOS（无 NAT 回程直达 110 帧，
+  预期现象，证明 NAT 承重；绝不报成通过）、未测 TCP/HTTP
+  大文件长连接、未测 nft 加载/防火墙 drop、未测真 Docker
+  （无 docker 且 netfilter 被拦，iptables 结构都模拟不了，
+  没拿假结构冒充）、未测 IPv6、未测 dnsmasq 本体。
+- 错误回滚/180 秒窗口：netns 里演 IP 恢复是演戏，不做；
+  证据是真 netd 代码 Go 测试当轮重跑 9/9 PASS（日志同目录
+  go-rollback-window-tests.log）：窗口到期恢复旧配置、确认
+  落定、netd 重启续跑/到期回滚、健康失败回滚 sysctl 与
+  Docker 规则、清理矩阵、bootRecover、预检口径。短窗口注入，
+  180 秒真值+远程重连阶段 3 VM 实测一轮。
+
+阶段 3 VM 必须仍证明（netns 一项不替代）：真私网三机 +
+networkd/NM/systemd 真行为、nft -c 与规则真加载、masquerade
+源=管理 IP、NAT 后回程经旁路由（TCP 大文件/长连接）、防火墙
+默认 drop 与管理口、dnsmasq 本体（纯 DNS/upstream 本机 getent
+五项）、真 Docker 五项（08 §6(a)）、180 秒真值+断浏览器/重启
+Panel·netd、IP 冲突预检真拦截、网关填错健康回滚、重启/
+关面板仍转发、bypass→desktop→bypass 残留、IPv6 直达实证、
+UI 截图与单口向导全程、双网卡主路由 49 项回归。

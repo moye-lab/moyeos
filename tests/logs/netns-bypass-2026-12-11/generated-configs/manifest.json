@@ -1,0 +1,108 @@
+{
+  "bypass-moyeos": {
+    "config": {
+      "version": 1,
+      "mode": "bypass",
+      "bypass": {
+        "interface": "enp1s0",
+        "address": "203.0.113.2/24",
+        "gateway": "203.0.113.1",
+        "dns_mode": "moyeos"
+      },
+      "interfaces": [],
+      "dhcp": {
+        "enabled": false,
+        "lease_seconds": 86400
+      },
+      "dns": {
+        "upstreams": [
+          "198.51.100.10"
+        ]
+      },
+      "nat_enabled": true,
+      "firewall_enabled": true,
+      "ipv6": {
+        "enabled": false,
+        "ra_enabled": false
+      },
+      "failover": {
+        "enabled": false
+      }
+    },
+    "files": [
+      "etc/NetworkManager/conf.d/10-moyeos-unmanaged.conf",
+      "etc/systemd/network/10-moyeos-bypass.network",
+      "etc/moyeos/nftables.conf",
+      "etc/sysctl.d/10-moyeos-forward.conf",
+      "etc/moyeos/dnsmasq.conf",
+      "etc/systemd/resolved.conf.d/10-moyeos.conf"
+    ],
+    "host_dns": "127.0.0.1",
+    "host_dns_managed": true
+  },
+  "bypass-upstream": {
+    "config": {
+      "version": 1,
+      "mode": "bypass",
+      "bypass": {
+        "interface": "enp1s0",
+        "address": "203.0.113.2/24",
+        "gateway": "203.0.113.1",
+        "dns_mode": "upstream"
+      },
+      "interfaces": [],
+      "dhcp": {
+        "enabled": false,
+        "lease_seconds": 86400
+      },
+      "dns": {
+        "upstreams": [
+          "198.51.100.10"
+        ]
+      },
+      "nat_enabled": true,
+      "firewall_enabled": true,
+      "ipv6": {
+        "enabled": false,
+        "ra_enabled": false
+      },
+      "failover": {
+        "enabled": false
+      }
+    },
+    "files": [
+      "etc/NetworkManager/conf.d/10-moyeos-unmanaged.conf",
+      "etc/systemd/network/10-moyeos-bypass.network",
+      "etc/moyeos/nftables.conf",
+      "etc/sysctl.d/10-moyeos-forward.conf"
+    ],
+    "host_dns": "203.0.113.1",
+    "host_dns_managed": true
+  },
+  "desktop": {
+    "config": {
+      "version": 1,
+      "mode": "desktop",
+      "interfaces": [],
+      "dhcp": {
+        "enabled": false,
+        "lease_seconds": 86400
+      },
+      "dns": {},
+      "nat_enabled": true,
+      "firewall_enabled": true,
+      "ipv6": {
+        "enabled": false,
+        "ra_enabled": false
+      },
+      "failover": {
+        "enabled": false
+      }
+    },
+    "files": [
+      "etc/NetworkManager/conf.d/10-moyeos-unmanaged.conf"
+    ],
+    "host_dns": "",
+    "host_dns_managed": false
+  }
+}

@@ -1,0 +1,30 @@
+[未测] nftables 加载生成规则 — nft -c rc=3: mnl.c:61: Unable to initialize Netlink socket: Operation not permitted；iptables-legacy rc=3: iptables v1.8.10 (legacy): can't initialize iptables table `nat': Table does not exist (do you need 
+[未测] 真 Docker / dnsmasq 二进制 — 沙箱无 docker/dnsmasq（command -v 空）
+[PASS] 生成文件下发（bypass.network+sysctl 原文） — sysctl=['1', '0', '0', '2']（原值 ['0', '1', '1', '2']）; ['enp1s0@if3       UP             203.0.113.2/24 ', 'default via 203.0.113.1 dev enp1s0']
+[PASS] 旁路由 DNS 配置无 DHCP — dnsmasq.conf listen=['127.0.0.1', '203.0.113.2'] server=198.51.100.10，无 dhcp-range（服务本体为 Python 替代）
+[PASS] DHCP 默认关+主路由租约不受影响 — 租约 {'yiaddr': '203.0.113.100', 'server': '203.0.113.1', 'router': '203.0.113.1', 'dns': '203.0.113.1', 'mask': '255.255.255.0', 'offer_server': '203.0.113.1'}；抓包 DHCP 应答源 MAC 只有 ['52:54:00:31:00:01']（旁路由没发过）
+[PASS] 客户端经旁路由单口访问上游侧（ICMP+UDP） — ping rc=0（ttl 见日志）；进旁路由口 110 帧（client MAC→bypass MAC, dst 198.51.100.10），同口出 110 帧（bypass MAC→upstream MAC）；whoami={"client": "203.0.113.100"}
+--- ping:
+PING 198.51.100.10 (198.51.100.10) 56(84) bytes of data.
+64 bytes from 198.51.100.10: icmp_seq=1 ttl=63 time=0.431 ms
+64 bytes from 198.51.100.10: icmp_seq=2 ttl=63 time=0.344 ms
+64 bytes from 198.51.100.10: icmp_seq=3 ttl=63 time=0.345 ms
+
+--- 198.51.100.10 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2054ms
+rtt min/avg/max/mdev = 0.344/0.373/0.431/0.040 ms
+[PASS] 数据完整（100×1200B UDP 逐包验回显） — {'whoami': {'client': '203.0.113.100'}, 'echo_ok': 100, 'echo_total': 100, 'bytes': 120000}；TCP 大文件/长连接未测（沙箱 TCP 重写去代理）
+[未测] TCP/HTTP 经旁路由 — 沙箱 seccomp 把非回环 TCP connect 重写去出站代理（netns 内不可达，实测），阶段 3 VM 测
+[PASS] 无 ICMP Redirect（生成 sysctl 生效） — forward 阶段 redirect 帧 0
+[未测] masquerade 源为管理 IP — netfilter 不可用（见上）；服务端看到的源是 203.0.113.100 不是 203.0.113.2，生成规则 moyeos-bypass-nat 未被内核执行过
+[未测] 回程经 MoyeOS — 无 NAT 时回程由主路由直达客户端（抓包直达帧 110，预期现象，证明 masquerade 是承重件）；VM 必须证明 NAT 后回程经旁路由
+[PASS] 对照：send_redirects=1 时 Redirect 出现 — redirect 帧 1（源 203.0.113.2）；客户端路由表: 'default via 203.0.113.2 dev enp1s0 \n203.0.113.0/24 dev enp1s0 proto kernel scope link src 203.0.113.100'
+[PASS] DNS moyeos：客户端经管理 IP 解析 — client->203.0.113.2 test.example=198.51.100.10（转发器按 dnsmasq.conf listen/server；manifest host_dns=127.0.0.1，本机 127.0.0.1 解析沙箱 UDP 全拦测不了，VM 测 getent）
+[PASS] DNS upstream：客户端+本机都指主路由，旁路由不答 DNS — host_dns(manifest)=203.0.113.1，client=198.51.100.10 host=198.51.100.10，查旁路由 53 超时 rc=1；upstream 生成文件 ['etc/NetworkManager/conf.d/10-moyeos-unmanaged.conf', 'etc/moyeos/nftables.conf', 'etc/sysctl.d/10-moyeos-forward.conf', 'etc/systemd/network/10-moyeos-bypass.network']
+[PASS] 重启恢复（运行时拆光→按生成文件重下发） — 拆后 ping rc=1，重下发后 ping rc=0；systemd bootRecover 本体是 Go 单测+阶段3 VM
+[观察] Panel/Center 缺席仍转发 — netns 里从来没有 Panel/Center 进程，转发纯内核——弱证据，VM 杀面板再测才算
+[PASS] 切桌面：sysctl 写回原值+地址清+不再转发 — sysctl ['0', '1', '1', '2']（原值 ['0', '1', '1', '2']），客户端经旧网关 ping rc=1；桌面生成集 ['etc/NetworkManager/conf.d/10-moyeos-unmanaged.conf']；nft 表/DOCKER-USER 清理无 netfilter 未测
+[未测] Docker 专项（容器出网/重启/清理保留） — 沙箱无 docker 且 netfilter 被拦，连 iptables 结构都模拟不了；阶段 3 VM 五项照 08 §6(a)
+[未测] IPv6 不经旁路由 — netns 拓扑未配 v6 RA；阶段 3 VM 实证记录（已知限制）
+
+== 19 项：PASS 11 / FAIL 0 / 未测 7 / 观察 1
