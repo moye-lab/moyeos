@@ -518,7 +518,7 @@ func main() {
 		}
 		if err := s.applier.bootRecover(cfg); err != nil {
 			log.Printf("boot recovery: %v", err)
-		} else if wanIface(cfg) != nil || lanIface(cfg) != nil {
+		} else if effectiveMode(cfg) != "" {
 			log.Printf("boot recovery: network config re-applied")
 		}
 	}()

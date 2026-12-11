@@ -108,3 +108,75 @@
 - `go vet ./... && go test ./...` 全过，`go test -race ./netd/` 全过
   （首轮 race 慢速下测试窗口余量太小假失败一次，放宽后过），
   golden 逐字不变。
+
+## 步骤 5：Docker 参数化 + 清理矩阵 + sysctl 所有权 + bootRecover
+
+- `netd/docker.go`：DOCKER-USER 按接口对参数化（主路由 LAN↔WAN
+  +WAN2 补漏——1.0.1 Docker 在跑时故障切换转发会被 FORWARD DROP
+  吃掉，运行时规则不在 golden 里；旁路由同口两条）；清理按
+  comment=moyeos 解析 `iptables -S` 逐条删（上一模式/接口残留
+  一并带走），Docker/用户规则不碰，绝不 flush。无 nft 文件时
+  运行时收尾：停 moyeos-nftables、显式 `nft delete table inet
+  moyeos`、清自己 DOCKER-USER 规则（apply 与回滚后重启共用）。
+- sysctl 所有权（08 §2）：接管前读运行时原值落盘
+  （sysctl-ownership.json，先落盘再动运行时；读不到/非数值拒绝
+  盲接管；状态损坏不装空集），已接管不覆盖原值，退出写回运行时
+  原值，Docker 在跑时 ip_forward 保持 1 并释放所有权；快照含
+  所有权，失败回滚运行时跟着快照走（accept_ra 这类不进生成
+  文件的键同样管）。
+- bootRecover 按模式：router/bypass 全量（修旧"有 WAN/LAN"触发
+  漏旁路由），desktop 只对账文件集不重启 NM，未选无动作；
+  确认窗口裁定在它之前（步骤 4）。
+- 测试（假系统模拟 sysctl/iptables/nft/服务）：旁路由→桌面矩阵
+  逐项（原值写回、Docker 例外、只删自己规则、表删、服务停、文件
+  净、所有权释放、无 flush）、无 Docker 回 0、主路由 IPv6→旁路由
+  v6 键恢复+原值不被覆盖、WAN2 四条、健康失败回滚 sysctl 与
+  Docker 规则回快照、bootRecover 三模式。
+- `go vet ./... && go test ./...` 全过，golden 逐字不变。
+
+## Part A 交付面：步骤 6 UI 需要的 API/IPC 变更
+
+netd IPC 新增（Panel 尚未接 HTTP，步骤 6 接）：
+- `preflight_config {config}` → checks[](ok/warning/unknown/error)、
+  blocking、旧/新管理 IP、management_ip_changes。unknown/warning
+  必须在预览原样展示，不许翻成"网关不存在/地址空闲"。
+- `apply_config_guarded {config, second_confirmation}` → ApplyResult
+  + pending{id, deadline_unix, seconds_remaining, 旧/新模式与 IP}。
+  **Panel 义务**：按来源决定走哪条——远程（LAN/隧道，非回环）且
+  应用可能改变可达性（管理 IP 变化是下限）必须走 guarded，本机
+  桌面可走普通 apply；二次确认弹窗明示旧/新地址+180 秒自动恢复。
+- `confirm_apply {id}` / `rollback_pending_apply {id}`；状态
+  `get_status.pending_apply` 带 id 与剩余秒数（新地址重连后 UI
+  靠它弹确认，不依赖旧页面内存）。窗口内其他变更返回
+  `pending_confirmation` 错误码。
+- `prepare_downgrade {confirm}`（设置页降级入口用）。
+- Config 新增 `mode`/`bypass{interface,address,gateway,dns_mode}`；
+  校验会拒绝旁路由+DHCP/主路由功能等，UI 表单别提供这些组合。
+- NetworkState 新增 mode/management_ip/gateway/bypass_interface/
+  dns_mode/dns_service/nat_configured/forwarding_configured；
+  reasons 新增 mode_unselected、networkd_bypass_not_generated、
+  bypass_dhcp_must_be_off、stale_routing_files。接口列表旁路由口
+  owner=systemd-networkd（role 仍 unused/local，UI 按 mode 显示）。
+- 客户端提示文案数据：旁路由网关=管理 IP，DNS=moyeos 时管理 IP、
+  upstream 时主路由；IPv6 不经旁路由必须明说（02 §3）。
+
+## Part A 诚实限制（未做/未测）
+
+- 全部证据是单测+假系统：真 networkd/NM/nft/Docker/客户端回程/
+  ICMP Redirect 抓包/180 秒真值/upstream 真解析都在阶段 3 VM
+  （05 §3、08 §6），本 Part 一项没冒充。沙箱无 netlink、没装
+  dnsmasq，生成语法未过后端工具（真机 apply 管线会跑并回滚）。
+- Docker 后启动/重启重建链后 MoyeOS 规则是否存活未测：现在只在
+  apply/bootRecover 对账，若阶段 3 证明会丢，需要补恢复机制
+  （如 netd 周期对账或 Docker 启动钩子），已在代码注释标明。
+- 主路由容器出网疑点（nft forward 未放行 Docker 桥）未动 golden，
+  阶段 3 实测裁定后走说明+批准。
+- netd 被 systemctl stop 期间确认窗口不走表：下次启动才裁定
+  到期回滚（08 §1 已记录取舍）。
+- 旁路由 input 只放同网段+回环+established：Wi-Fi 口/其他网段
+  入站管理会被 drop（隧道类出站连接不受影响），真机若疼再议。
+- rp_filter=2、DNS 健康探测认 SERVFAIL、桌面健康无静态门槛：
+  都是设计取舍，阶段 3 VM 记录实测结论。
+- Panel HTTP 与前端零改动（步骤 6）；桌面零改动；镜像包清单
+  零改动（ARP 自带，不需要 arping；ip/ping/iptables 为现有依赖
+  ——iptables 在镜像里由 docker.io 依赖带入，阶段 3 VM 核对）。

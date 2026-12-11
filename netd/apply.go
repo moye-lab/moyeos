@@ -5,6 +5,7 @@ package main
 // 所有外部命令均为固定 argv（无 shell、无任意命令接口）。
 
 import (
+	"encoding/json"
 	"fmt"
 	"net"
 	"os"
@@ -125,6 +126,13 @@ func (a *applier) snapshot() (string, error) {
 	} else if data, err := os.ReadFile(rc); err == nil {
 		_ = os.WriteFile(filepath.Join(dir, "resolv.conf.content"), data, 0o600)
 	}
+	// sysctl 所有权跟着快照走（08 §2）：回滚时运行时值一起回到
+	// 快照时刻，不能只恢复文件。
+	if data, err := os.ReadFile(a.sysctlOwnershipFile()); err == nil {
+		_ = os.WriteFile(filepath.Join(dir, "sysctl-ownership.json"), data, 0o600)
+	} else {
+		_ = os.WriteFile(filepath.Join(dir, "sysctl-ownership.json.absent"), nil, 0o600)
+	}
 	return dir, nil
 }
 
@@ -178,6 +186,11 @@ func (a *applier) restoreSnapshot(dir string) error {
 		_ = os.Remove(rc)
 		_ = os.WriteFile(rc, data, 0o644)
 	}
+	snapshotOwned := map[string]sysctlEntry{}
+	if data, err := os.ReadFile(filepath.Join(dir, "sysctl-ownership.json")); err == nil {
+		_ = json.Unmarshal(data, &snapshotOwned)
+	}
+	a.restoreSysctlSnapshot(snapshotOwned)
 	return nil
 }
 
@@ -276,7 +289,9 @@ func (a *applier) restartServices(cfg ipc.Config) error {
 	}
 	// sysctl 运行时立即生效（sysctl.d 只在开机读）：期望值来自
 	// 生成文件+模式附加键（sysctl.go），旁路由不会被顺手开 v6 转发。
-	a.reconcileSysctls(desiredSysctls(cfg))
+	if err := a.reconcileSysctls(desiredSysctls(cfg)); err != nil {
+		return err
+	}
 	// dnsmasq 按生成文件对账（1.0.2 DNS 解耦：旁路由纯 DNS 也要起，
 	// 桌面/upstream 必须停干净），不再看 DHCP 开关。
 	if _, err := os.Stat(a.path("etc/moyeos/dnsmasq.conf")); err == nil {
@@ -300,6 +315,10 @@ func (a *applier) restartServices(cfg ipc.Config) error {
 		if out, err := a.run("systemctl", "restart", "moyeos-nftables"); err != nil {
 			return fmt.Errorf("apply nftables: %s", out)
 		}
+	} else {
+		// 08 §3：桌面/无防火墙时运行时收尾——删自己的 nft 表与
+		// DOCKER-USER 规则，不留上一模式的转发面。
+		a.removeMoyeOSFirewall()
 	}
 	return nil
 }
@@ -441,21 +460,37 @@ func (a *applier) restartServicesAfterRestore() error {
 	// sysctl 跟着快照对账（所有权状态已在 restoreSnapshot 恢复，
 	// 这里按恢复后的生成文件写运行时值；无文件则期望为空集，
 	// reconcile 会把仍接管的键写回原值）。
-	restored := map[string]string{}
-	if data, err := os.ReadFile(a.path("etc/sysctl.d/10-moyeos-forward.conf")); err == nil {
-		restored = parseSysctlContent(string(data))
+	restored := a.ownedAppliedValues()
+	if restored == nil {
+		restored = map[string]string{}
+		if data, err := os.ReadFile(a.path("etc/sysctl.d/10-moyeos-forward.conf")); err == nil {
+			restored = parseSysctlContent(string(data))
+		}
 	}
-	a.reconcileSysctls(restored)
+	_ = a.reconcileSysctls(restored)
 	if _, err := os.Stat(a.path("etc/moyeos/nftables.conf")); err == nil {
 		_, _ = a.run("systemctl", "restart", "moyeos-nftables")
 		// 从恢复的 .network 文件解析接口名，重加 Docker 共存规则。
 		wan := ifaceNameFromNetworkFile(a.path("etc/systemd/network/10-moyeos-wan.network"))
 		lan := ifaceNameFromNetworkFile(a.path("etc/systemd/network/10-moyeos-lan.network"))
-		if wan != "" && lan != "" {
-			a.ensureDockerUserRules(ipc.Config{Interfaces: []ipc.InterfaceConfig{
+		wan2 := ifaceNameFromNetworkFile(a.path("etc/systemd/network/10-moyeos-wan2.network"))
+		bypass := ifaceNameFromNetworkFile(a.path("etc/systemd/network/10-moyeos-bypass.network"))
+		switch {
+		case bypass != "":
+			a.ensureDockerUserRules(ipc.Config{Mode: ipc.ModeBypass,
+				Bypass: &ipc.BypassConfig{Interface: bypass}})
+		case wan != "" && lan != "":
+			cfg := ipc.Config{Interfaces: []ipc.InterfaceConfig{
 				{Name: wan, Role: ipc.RoleWAN}, {Name: lan, Role: ipc.RoleLAN},
-			}})
+			}}
+			if wan2 != "" {
+				cfg.Interfaces = append(cfg.Interfaces,
+					ipc.InterfaceConfig{Name: wan2, Role: ipc.RoleWAN2})
+			}
+			a.ensureDockerUserRules(cfg)
 		}
+	} else {
+		a.removeMoyeOSFirewall()
 	}
 	return nil
 }
@@ -474,8 +509,19 @@ func ifaceNameFromNetworkFile(path string) string {
 }
 
 // bootRecover 开机恢复：按已保存配置重新生成并应用（不回滚、不改配置）。
+// 1.0.2 触发按模式（01 §2 缺口：旧版以"有 WAN 或 LAN"为条件，
+// 旁路由重启不会恢复）：router/bypass 全量下发；desktop 只确保
+// 生成文件集正确（unmanaged 在、路由文件不在），不重启 NM 抢
+// 它正在拿的 DHCP；未选模式不动。
 func (a *applier) bootRecover(cfg ipc.Config) error {
-	if wanIface(cfg) == nil && lanIface(cfg) == nil {
+	switch effectiveMode(cfg) {
+	case ipc.ModeRouter, ipc.ModeBypass:
+	case ipc.ModeDesktop:
+		if err := a.writeFiles(cfg); err != nil {
+			return err
+		}
+		return a.verifyGeneratedOnDisk(cfg)
+	default:
 		return nil
 	}
 	if err := a.writeFiles(cfg); err != nil {
@@ -488,42 +534,4 @@ func (a *applier) bootRecover(cfg ipc.Config) error {
 		return err
 	}
 	return a.restartServices(cfg)
-}
-
-// ensureDockerUserRules 处理与 Docker 的共存：Docker 的 iptables FORWARD
-// 链默认 DROP，会丢弃 LAN->WAN 转发包（本机 nft 表 accept 不能覆盖其他
-// 表的 drop）。在 Docker 预留的 DOCKER-USER 链中放行 MoyeOS 转发，
-// 规则带 comment=moyeos 标识，重复应用先删旧规则保证幂等。
-// Docker 未运行/无此链时静默跳过。
-func (a *applier) ensureDockerUserRules(cfg ipc.Config) {
-	wan, lan := wanIface(cfg), lanIface(cfg)
-	if wan == nil || lan == nil {
-		return
-	}
-	if _, err := a.run("iptables", "-L", "DOCKER-USER", "-n"); err != nil {
-		return
-	}
-	// 删除旧规则（有界循环，避免异常时死循环）。
-	for i := 0; i < 10; i++ {
-		if _, err := a.run("iptables", "-D", "DOCKER-USER",
-			"-i", lan.Name, "-o", wan.Name,
-			"-m", "comment", "--comment", "moyeos", "-j", "ACCEPT"); err != nil {
-			break
-		}
-	}
-	for i := 0; i < 10; i++ {
-		if _, err := a.run("iptables", "-D", "DOCKER-USER",
-			"-i", wan.Name, "-o", lan.Name,
-			"-m", "conntrack", "--ctstate", "RELATED,ESTABLISHED",
-			"-m", "comment", "--comment", "moyeos", "-j", "ACCEPT"); err != nil {
-			break
-		}
-	}
-	_, _ = a.run("iptables", "-I", "DOCKER-USER", "1",
-		"-i", lan.Name, "-o", wan.Name,
-		"-m", "comment", "--comment", "moyeos", "-j", "ACCEPT")
-	_, _ = a.run("iptables", "-I", "DOCKER-USER", "2",
-		"-i", wan.Name, "-o", lan.Name,
-		"-m", "conntrack", "--ctstate", "RELATED,ESTABLISHED",
-		"-m", "comment", "--comment", "moyeos", "-j", "ACCEPT")
 }

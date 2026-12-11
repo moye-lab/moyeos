@@ -21,7 +21,12 @@ func testNetdServer(t *testing.T) *server {
 		store: newConfigStore(filepath.Join(dir, "netd.json"), filepath.Join(dir, "backups")),
 		applier: &applier{
 			prefix: prefix, backupDir: filepath.Join(dir, "backups"),
-			run:         func(name string, args ...string) (string, error) { return "active", nil },
+			run: func(name string, args ...string) (string, error) {
+				if name == "sysctl" && len(args) > 0 && args[0] == "-n" {
+					return "0", nil
+				}
+				return "active", nil
+			},
 			healthCheck: func(cfg ipc.Config) error { return nil },
 			healthWait:  time.Second, now: time.Now,
 		},

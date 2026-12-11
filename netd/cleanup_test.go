@@ -1,0 +1,303 @@
+package main
+
+// 08 §2/§3 单测：假系统模拟 sysctl 运行时、DOCKER-USER 链、nft 表、
+// 服务命令，验模式切换只清 MoyeOS 自己的、原值写回、Docker 例外。
+// 真 Docker/真内核行为是阶段 3 VM 项（08 §6(a)），这里不冒充。
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"moyeos/internal/ipc"
+)
+
+type fakeSystem struct {
+	sysctl       map[string]string
+	dockerActive bool
+	dockerChain  bool
+	rules        []string // DOCKER-USER，-A 形态的 argv 串
+	nftTable     bool
+	commands     []string
+}
+
+func newFakeSystem() *fakeSystem {
+	return &fakeSystem{
+		sysctl: map[string]string{
+			"net.ipv4.ip_forward":               "0",
+			"net.ipv6.conf.all.forwarding":      "0",
+			"net.ipv4.conf.all.send_redirects":  "1",
+			"net.ipv4.conf.eth0.send_redirects": "1",
+			"net.ipv4.conf.eth0.rp_filter":      "1",
+			"net.ipv6.conf.eth0.accept_ra":      "1",
+		},
+		dockerActive: true,
+		dockerChain:  true,
+		rules: []string{
+			"-A DOCKER-USER -i eth0 -o eth0 -m comment --comment user-own -j ACCEPT",
+			"-A DOCKER-USER -s 172.17.0.0/16 -j RETURN",
+		},
+	}
+}
+
+func (f *fakeSystem) run(name string, args ...string) (string, error) {
+	f.commands = append(f.commands, name+" "+strings.Join(args, " "))
+	switch name {
+	case "sysctl":
+		if args[0] == "-n" {
+			v, ok := f.sysctl[args[1]]
+			if !ok {
+				return "sysctl: cannot stat", fmt.Errorf("no such key")
+			}
+			return v, nil
+		}
+		k, v, _ := strings.Cut(args[1], "=")
+		f.sysctl[k] = v
+		return "", nil
+	case "systemctl":
+		if len(args) >= 2 && args[0] == "is-active" && args[1] == "docker" {
+			if f.dockerActive {
+				return "active", nil
+			}
+			return "inactive", fmt.Errorf("inactive")
+		}
+		if strings.Join(args, " ") == "restart moyeos-nftables" {
+			f.nftTable = true
+		}
+		return "active", nil
+	case "nft":
+		if strings.Join(args, " ") == "delete table inet moyeos" {
+			f.nftTable = false
+		}
+		return "", nil
+	case "iptables":
+		if !f.dockerChain {
+			return "No chain", fmt.Errorf("no chain")
+		}
+		switch args[0] {
+		case "-L":
+			return "Chain DOCKER-USER", nil
+		case "-S":
+			return "-N DOCKER-USER\n" + strings.Join(f.rules, "\n"), nil
+		case "-D":
+			want := "-A " + strings.Join(args[1:], " ")
+			for i, r := range f.rules {
+				if r == want {
+					f.rules = append(f.rules[:i], f.rules[i+1:]...)
+					return "", nil
+				}
+			}
+			return "Bad rule", fmt.Errorf("not found: %s", want)
+		case "-I":
+			// -I DOCKER-USER <n> <rest...>
+			rule := "-A DOCKER-USER " + strings.Join(args[3:], " ")
+			var n int
+			_, _ = fmt.Sscan(args[2], &n)
+			if n < 1 || n > len(f.rules)+1 {
+				n = len(f.rules) + 1
+			}
+			f.rules = append(f.rules, "")
+			copy(f.rules[n:], f.rules[n-1:])
+			f.rules[n-1] = rule
+			return "", nil
+		}
+	}
+	return "active", nil
+}
+
+func (f *fakeSystem) moyeosRules() []string {
+	var out []string
+	for _, r := range f.rules {
+		if strings.Contains(r, "--comment moyeos ") || strings.HasSuffix(r, "--comment moyeos") ||
+			strings.Contains(r, "--comment moyeos -j") {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+func (f *fakeSystem) ran(substr string) bool {
+	for _, c := range f.commands {
+		if strings.Contains(c, substr) {
+			return true
+		}
+	}
+	return false
+}
+
+func fakeServer(t *testing.T, f *fakeSystem) *server {
+	t.Helper()
+	s := testNetdServer(t)
+	s.applier.run = f.run
+	return s
+}
+
+func TestBypassToDesktopCleanupMatrix(t *testing.T) {
+	f := newFakeSystem()
+	s := fakeServer(t, f)
+	if resp := call(t, s, ipc.MethodApplyConfig, bypassConfig()); !resp.OK {
+		t.Fatalf("bypass: %+v", resp.Error)
+	}
+	if f.sysctl["net.ipv4.ip_forward"] != "1" || f.sysctl["net.ipv4.conf.all.send_redirects"] != "0" ||
+		f.sysctl["net.ipv4.conf.eth0.rp_filter"] != "2" || f.sysctl["net.ipv6.conf.all.forwarding"] != "0" {
+		t.Fatalf("旁路由 sysctl 运行时不对: %v", f.sysctl)
+	}
+	if len(f.moyeosRules()) != 2 || !strings.Contains(f.moyeosRules()[0], "-i eth0 -o eth0") {
+		t.Fatalf("同口 DOCKER-USER 规则不对: %v", f.rules)
+	}
+	if !f.nftTable {
+		t.Fatal("nft 表应在")
+	}
+
+	// 切桌面：08 §3 矩阵逐项。
+	if resp := call(t, s, ipc.MethodApplyConfig, desktopConfig()); !resp.OK {
+		t.Fatalf("desktop: %+v", resp.Error)
+	}
+	if f.sysctl["net.ipv4.conf.all.send_redirects"] != "1" ||
+		f.sysctl["net.ipv4.conf.eth0.send_redirects"] != "1" ||
+		f.sysctl["net.ipv4.conf.eth0.rp_filter"] != "1" {
+		t.Errorf("sysctl 原值没写回运行时: %v", f.sysctl)
+	}
+	if f.sysctl["net.ipv4.ip_forward"] != "1" {
+		t.Error("Docker 在跑时 ip_forward 被关了（容器网络会被掐）")
+	}
+	if len(f.moyeosRules()) != 0 {
+		t.Errorf("MoyeOS DOCKER-USER 规则残留: %v", f.rules)
+	}
+	if len(f.rules) != 2 {
+		t.Errorf("Docker/用户规则被碰了: %v", f.rules)
+	}
+	if f.nftTable || !f.ran("nft delete table inet moyeos") {
+		t.Error("nft 表没显式删")
+	}
+	if !f.ran("disable --now moyeos-dnsmasq") || !f.ran("disable --now moyeos-nftables") {
+		t.Error("dnsmasq/nftables 服务没停干净")
+	}
+	for _, rel := range managedFiles {
+		if rel == "etc/NetworkManager/conf.d/10-moyeos-unmanaged.conf" {
+			continue
+		}
+		if _, err := os.Stat(filepath.Join(s.applier.prefix, rel)); err == nil {
+			t.Errorf("生成文件残留 %s", rel)
+		}
+	}
+	if _, err := os.Stat(s.applier.sysctlOwnershipFile()); !os.IsNotExist(err) {
+		t.Error("所有权应全部释放")
+	}
+	// 绝不 flush 别人的东西
+	for _, c := range f.commands {
+		if strings.Contains(c, "flush") || strings.Contains(c, " -F") {
+			t.Errorf("出现 flush 类命令: %s", c)
+		}
+	}
+}
+
+func TestSysctlRestoreWithoutDockerAndModeSwitch(t *testing.T) {
+	// Docker 不在：ip_forward 回到原值 0。
+	f := newFakeSystem()
+	f.dockerActive, f.dockerChain = false, false
+	s := fakeServer(t, f)
+	_ = call(t, s, ipc.MethodApplyConfig, bypassConfig())
+	_ = call(t, s, ipc.MethodApplyConfig, desktopConfig())
+	if f.sysctl["net.ipv4.ip_forward"] != "0" {
+		t.Errorf("无 Docker 时 ip_forward 应回 0: %v", f.sysctl)
+	}
+
+	// 主路由(IPv6) -> 旁路由：v6 转发与 accept_ra 写回原值，
+	// ip_forward 原值不被 MoyeOS 自己写的值覆盖。
+	f = newFakeSystem()
+	s = fakeServer(t, f)
+	r := validConfig()
+	r.IPv6 = ipc.IPv6Config{Enabled: true, LANPrefix: "fd00:50::/64", RAEnabled: true}
+	if resp := call(t, s, ipc.MethodApplyConfig, r); !resp.OK {
+		t.Fatal(resp.Error)
+	}
+	if f.sysctl["net.ipv6.conf.all.forwarding"] != "1" || f.sysctl["net.ipv6.conf.eth0.accept_ra"] != "2" {
+		t.Fatalf("主路由 sysctl 不对: %v", f.sysctl)
+	}
+	if resp := call(t, s, ipc.MethodApplyConfig, bypassConfig()); !resp.OK {
+		t.Fatal(resp.Error)
+	}
+	if f.sysctl["net.ipv6.conf.all.forwarding"] != "0" || f.sysctl["net.ipv6.conf.eth0.accept_ra"] != "1" {
+		t.Errorf("切旁路由后 v6 键没恢复: %v", f.sysctl)
+	}
+	owned, _ := s.applier.loadSysctlOwnership()
+	if owned["net.ipv4.ip_forward"].Prior != "0" {
+		t.Errorf("ip_forward 原值被覆盖成 %q（应永远是接管前的 0）", owned["net.ipv4.ip_forward"].Prior)
+	}
+	// 旧模式 DOCKER-USER 残留被 comment 清理带走，只剩同口两条。
+	if len(f.moyeosRules()) != 2 {
+		t.Errorf("模式切换后规则集不对: %v", f.rules)
+	}
+	for _, rule := range f.moyeosRules() {
+		if strings.Contains(rule, "eth1") {
+			t.Errorf("主路由旧规则残留: %s", rule)
+		}
+	}
+}
+
+func TestDockerUserWAN2AndFailureRollbackSysctl(t *testing.T) {
+	f := newFakeSystem()
+	s := fakeServer(t, f)
+	r := validConfig()
+	r.Interfaces = append(r.Interfaces, ipc.InterfaceConfig{
+		Name: "eth2", Role: ipc.RoleWAN2, IPv4: ipc.IPv4Config{Mode: "dhcp"}})
+	r.Failover = ipc.FailoverConfig{Enabled: true, CheckTarget: "223.5.5.5"}
+	if resp := call(t, s, ipc.MethodApplyConfig, r); !resp.OK {
+		t.Fatal(resp.Error)
+	}
+	if len(f.moyeosRules()) != 4 {
+		t.Errorf("WAN2 转发也应放行（1.0.1 漏）: %v", f.rules)
+	}
+	// 健康检查失败回滚：sysctl 运行时跟着快照回主路由值，
+	// 旁路由新接管的 send_redirects 写回原值。
+	s.applier.healthCheck = func(ipc.Config) error { return fmt.Errorf("gateway silent") }
+	if resp := call(t, s, ipc.MethodApplyConfig, bypassConfig()); resp.OK {
+		t.Fatal("健康失败应回滚报错")
+	}
+	if f.sysctl["net.ipv4.conf.all.send_redirects"] != "1" ||
+		f.sysctl["net.ipv4.ip_forward"] != "1" ||
+		f.sysctl["net.ipv6.conf.all.forwarding"] != "1" {
+		t.Errorf("回滚后 sysctl 不在快照值: %v", f.sysctl)
+	}
+	if len(f.moyeosRules()) != 4 {
+		t.Errorf("回滚后 Docker 规则应回主路由四条: %v", f.rules)
+	}
+}
+
+func TestBootRecoverByMode(t *testing.T) {
+	// 旁路由：旧触发条件（有 WAN/LAN）会漏，现在全量下发。
+	f := newFakeSystem()
+	s := fakeServer(t, f)
+	if err := s.applier.bootRecover(bypassConfig()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(s.applier.prefix,
+		"etc/systemd/network/10-moyeos-bypass.network")); err != nil {
+		t.Error("旁路由开机没恢复")
+	}
+	if f.sysctl["net.ipv4.conf.all.send_redirects"] != "0" || len(f.moyeosRules()) != 2 {
+		t.Errorf("旁路由开机运行时没恢复: %v %v", f.sysctl, f.rules)
+	}
+	// 桌面：只对账文件集，不重启 NM。
+	f2 := newFakeSystem()
+	s2 := fakeServer(t, f2)
+	if err := s2.applier.bootRecover(desktopConfig()); err != nil {
+		t.Fatal(err)
+	}
+	if f2.ran("restart NetworkManager") {
+		t.Error("桌面开机不该重启 NM")
+	}
+	if _, err := os.Stat(filepath.Join(s2.applier.prefix,
+		"etc/NetworkManager/conf.d/10-moyeos-unmanaged.conf")); err != nil {
+		t.Error("桌面 unmanaged 没落盘")
+	}
+	// 未选：什么都不动。
+	f3 := newFakeSystem()
+	s3 := fakeServer(t, f3)
+	if err := s3.applier.bootRecover(ipc.DefaultConfig()); err != nil || len(f3.commands) != 0 {
+		t.Errorf("未选模式开机应无动作: %v %v", err, f3.commands)
+	}
+}
