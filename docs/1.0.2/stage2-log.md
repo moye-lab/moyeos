@@ -18,3 +18,18 @@
   resolv.conf 出厂为 NM 符号链接（不能假设 resolved stub）；
   1.0.1 Docker 验收只验容器列出，主路由容器出网疑点记 05 §1。
 - 无代码改动。
+
+## 步骤 1：主路由 golden test（核心零改动时生成）
+
+- 新增 `netd/golden_test.go` + `netd/testdata/golden/`（9 用例 54 文件）：
+  双口+DHCP、完整版（IPv6 RA/SLAAC、LAN/非 LAN VLAN、网桥、端口转发
+  tcp/tcpudp/禁用、自定义防火墙含 v6 源/icmp/禁用、静态路由 LAN+WAN、
+  DNS 上游带端口）、静态 WAN+WAN2 故障切换、无 DHCP/NAT/防火墙+IPv6、
+  NAT-only、firewall-only、部分初始化（只 LAN/只 WAN）、空默认。
+  配置自带字面量不复用测试辅助函数；文件集增减或任一字节变化即失败，
+  报错含首个差异字节。重新生成需 `MOYEOS_UPDATE_GOLDEN=1` 且按 05 §1
+  先说明+批准。
+- 生成命令：`MOYEOS_UPDATE_GOLDEN=1 go test ./netd/ -run TestGenerateFilesGoldenRouter`
+  （在 4bbc20d 之上，核心代码仍是 1.0.1 原样）。
+- 变异自检：golden nftables.conf 末尾加一个空格 → 测试失败并指出文件；
+  还原后 `go vet ./... && go test ./...` 全过（apps/ipc/netd/panel）。
