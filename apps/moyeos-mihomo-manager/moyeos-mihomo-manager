@@ -196,21 +196,23 @@ def selftest():
     return 0
 
 
-def window():
-    ensure_moyeos_group()
+def _desktop_lib():
+    """MoyeOS 桌面共享库（统一样式/单实例/人话错误）。缺失时返回
+    None，窗口照常开（旧镜像单独装新 bundle 也不砖）。"""
+    sys.path.insert(0, "/usr/local/lib/moyeos")
     try:
-        import gi
-        gi.require_version("Gtk", "3.0")
-        from gi.repository import Gtk
-    except Exception as e:  # noqa: BLE001
-        print(f"{APP_ID}: Gtk unavailable: {e}", file=sys.stderr)
-        return 2
+        import moyeos_desktop
+        return moyeos_desktop
+    except ImportError:
+        return None
 
+
+def _build_window(Gtk, md):
     win = Gtk.Window(title="Mihomo Manager")
     win.set_default_size(760, 560)
-    win.connect("destroy", Gtk.main_quit)
+    win.get_style_context().add_class("moyeos-window")
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-    box.set_border_width(8)
+    box.set_border_width(14)
     win.add(box)
 
     warn = Gtk.Label(label="默认配置仅监听 127.0.0.1:7890、不开 TUN、dns 关闭，"
@@ -241,21 +243,25 @@ def window():
     def show(msg):
         text.get_buffer().set_text(msg)
 
+    def show_err(raw, context=""):
+        # 人话在前、详细信息与日志入口在后（03 §4），不吞原文
+        show(md.error_block(raw, context) if md else str(raw))
+
     def refresh(_btn=None):
         lines = []
         lines.append(f"核心：{CORE}（{'存在' if core_present() else '缺失！daemon 空转'}）")
         lines.append(f"配置：{config_path()}"
                      f"（{'存在' if os.path.exists(config_path()) else '不存在，daemon 启动时生成默认配置'}）")
         ok, res = service_control("status")
-        lines.append(f"服务 {UNIT}：" + (json.dumps(res, ensure_ascii=False)
-                                        if ok else f"查询失败：{res}"))
+        lines.append("服务：" + (md.service_line(ok, res) if md else str(res)))
         store.clear()
         try:
             ver = api_get("/version")
             lines.append(f"控制器 {API} 版本：{json.dumps(ver, ensure_ascii=False)}")
             proxies = api_get("/proxies").get("proxies", {})
         except (urllib.error.URLError, OSError, ValueError) as e:
-            lines.append(f"控制器 {API} 不可达：{e}（核心未运行或 external-controller 未开启）")
+            lines.append("mihomo 核心还没有运行（或配置里没开 external-controller），分组暂时读不到。点「启动服务」再刷新。")
+            lines.append(f"详细信息：控制器 {API}：{e}")
             show("\n".join(lines))
             return
         groups = {n: p for n, p in proxies.items() if p.get("all")}
@@ -278,8 +284,7 @@ def window():
     def svc(action):
         def handler(_btn):
             ok, res = service_control(action)
-            show(f"服务 {action}：" + (json.dumps(res, ensure_ascii=False)
-                                       if ok else f"失败：{res}"))
+            (show(f"服务 {action} 完成。") if ok else show_err(res))
             if ok:
                 refresh()
         return handler
@@ -300,8 +305,7 @@ def window():
                            {"name": node})
             show(f"已请求分组 {group} 切换到 {node}（HTTP {code}）。")
         except (urllib.error.URLError, OSError) as e:
-            show(f"切换失败（{group} → {node}）：{e}\n"
-                 "注意：只有 Selector 类型分组支持手动切换。")
+            show_err(e, f"分组 {group} 没能切换到 {node}。注意：只有 Selector 类型分组支持手动切换，自动测速/故障转移分组切不了。")
             return
         refresh()
 
@@ -310,7 +314,7 @@ def window():
             with open(config_path(), encoding="utf-8") as f:
                 show(f"=== {config_path()} ===\n" + f.read())
         except OSError as e:
-            show(f"读取配置失败：{e}")
+            show_err(e, "配置文件还不存在或读不了。服务启动过一次会生成默认配置；也可以点「导入配置」。")
 
     def import_config(_btn):
         dlg = Gtk.FileChooserDialog(title="选择要导入的 mihomo 配置 (YAML)",
@@ -332,7 +336,7 @@ def window():
                 shutil.copy2(config_path(), config_path() + ".bak")
             shutil.copy2(src, config_path())
         except OSError as e:
-            show(f"导入失败：{e}\n（配置目录 {config_dir()} 可能需 root 权限写入）")
+            show_err(e, "配置没能导入：配置目录可能不归当前用户写。")
             return
         show(f"已导入 {src} → {config_path()}（旧配置备份为 config.yaml.bak）。\n"
              "请点「重启服务」使新配置生效；导入前请确认配置不接管系统 DNS/流量"
@@ -353,6 +357,25 @@ def window():
 
     win.show_all()
     refresh()
+    return win
+
+
+def window():
+    ensure_moyeos_group()
+    try:
+        import gi
+        gi.require_version("Gtk", "3.0")
+        from gi.repository import Gtk
+    except Exception as e:  # noqa: BLE001
+        print(f"{APP_ID}: Gtk unavailable: {e}", file=sys.stderr)
+        return 2
+    md = _desktop_lib()
+    if md is not None:
+        # Gtk.Application 唯一 ID：重复点左栏切换到已有窗口
+        return md.run_single_instance(APP_ID, lambda _app: _build_window(Gtk, md))
+    win = _build_window(Gtk, None)
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
     Gtk.main()
     return 0
 

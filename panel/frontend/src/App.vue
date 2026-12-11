@@ -27,6 +27,7 @@ interface NetdStatus {
   network_initialized: boolean; network: NetworkState
   config_version: number; uptime_seconds: number
   pending_apply?: PendingApply
+  apply_in_progress?: boolean
 }
 interface UpgradablePackage { name: string; candidate: string; current?: string; arch?: string }
 interface UpdateStatus {
@@ -54,7 +55,7 @@ const pages: { id: PageId; label: string; planned: string }[] = [
   { id: 'devices', label: '在线设备', planned: '' },
   { id: 'traffic', label: '流量监控', planned: '' },
   { id: 'diagnostics', label: '网络诊断', planned: '' },
-  { id: 'apps', label: '应用管理', planned: '' },
+  { id: 'apps', label: '应用中心', planned: '' },
   { id: 'system', label: '系统管理', planned: '' },
 ]
 
@@ -137,6 +138,14 @@ async function refresh() {
     // 有待确认窗口时绝不把人塞进向导：先在 Center 顶部处理确认/回滚。
     if (view.value !== 'network-wizard' && netd.value && !netd.value.network_initialized && !netd.value.pending_apply && !wizardSkipped.value) {
       await prepareWizard()
+    }
+    // 桌面左栏「应用中心」/未安装 Manager 留的便签（回环 intent）：
+    // 在 Center 里就跳到那一页；向导中途不抢。
+    if (view.value === 'center') {
+      try {
+        const it = await fetchJSON<{ page: string }>('/api/v1/desktop/intent')
+        if (it.page) openPage(it.page as PageId)
+      } catch { /* intent 是锦上添花，取不到不影响 Center */ }
     }
   } catch (e) {
     if (e instanceof ApiError && e.status === 401) { view.value = 'login'; return }
@@ -392,6 +401,38 @@ function addBridge() {
   newBridge.value = { name: 'br0', members: '', address: '' }
 }
 
+// 慢机器恢复提示（阶段 3 Part C 实测：apply 超过 Panel 600 秒等待、
+// netd 其实做完了，UI 却报失败）。still_running 不是失败：轮询
+// netd 的 apply_in_progress 到做完，再按真实状态下结论。期间绝不
+// 自动重试 apply（配置可能已落盘，重发只会互相踩）。
+async function recoverSlowApply(setMsg: (m: string) => void): Promise<boolean> {
+  const t0 = Date.now()
+  while (Date.now() - t0 < 15 * 60 * 1000) {
+    setMsg(`机器太慢，配置可能还在应用中（已等 ${Math.round((Date.now() - t0) / 1000)} 秒）…` +
+      '不要重复点应用、不要断电；做完后这里会按真实状态告诉你结果。')
+    await new Promise(r => setTimeout(r, 5000))
+    try {
+      const st = await fetchJSON<NetdStatus>('/api/v1/netd/status')
+      netd.value = st
+      if (!st.apply_in_progress) {
+        await loadNetConfig().catch(() => undefined)
+        setMsg(st.pending_apply
+          ? '应用已做完，正在 180 秒确认窗口里：请在页面顶部确认保留或恢复旧配置。'
+          : st.network_initialized
+            ? `应用已做完（机器慢，等久了点）：当前${modeLabel[st.network.mode] ?? st.network.mode}模式，网络已初始化。`
+            : `应用已做完，但网络尚未初始化：${humanReasons(st.network.reasons)}。` +
+              '可能健康检查没过已自动回滚——以当前状态为准，详情看系统管理日志。')
+        return !!st.network_initialized
+      }
+    } catch { /* 地址切换/服务重启中，继续等 */ }
+  }
+  setMsg('等了 15 分钟还没确认到结果：不要断电，过会儿刷新页面看当前状态，或看系统管理日志。')
+  return false
+}
+function isStillRunning(e: unknown): boolean {
+  return e instanceof ApiError && e.code === 'still_running'
+}
+
 async function applyNetwork(): Promise<boolean> {
   const m = currentMode()
   if (m === 'bypass' || m === 'desktop') {
@@ -417,6 +458,7 @@ async function applyNetwork(): Promise<boolean> {
       `落盘=${!!res.config_persisted}，回读校验=${!!res.persist_verified}）：${reasons}。${res.note ?? ''}`
     return false
   } catch (e) {
+    if (isStillRunning(e)) return await recoverSlowApply(m => { netMsg.value = m })
     netMsg.value = `应用没有生效：${humanError(e).text}（详情：${humanError(e).detail}）`
     return false
   } finally {
@@ -637,6 +679,7 @@ const errorText: Record<string, string> = {
   second_confirmation_required: '远程应用前必须二次确认旧/新管理地址与自动恢复后果。',
   netd_unavailable: '网络核心 netd 没有响应，配置没有被修改。',
   validation_failed: '配置校验没通过，没有下发。',
+  still_running: '机器太慢，配置可能还在应用中——不要重复点应用、不要断电，正在自动确认结果。',
 }
 function humanError(e: unknown): { text: string; detail: string } {
   if (e instanceof ApiError) {
@@ -875,7 +918,12 @@ async function applyWizardConfig() {
     await loadNetConfig()
     wizardStep.value = 'done'
   } catch (e) {
-    if (!(e instanceof ApiError) && wrap.guarded_required) {
+    if (isStillRunning(e)) {
+      // 慢机器：不是失败。轮询到做完；guarded 时确认横幅会自己出现。
+      appliedConfig.value = cfg
+      wizardStep.value = 'done'
+      await recoverSlowApply(m => { wizardMsg.value = m })
+    } else if (!(e instanceof ApiError) && wrap.guarded_required) {
       // 请求发出去后连接断了：多半是地址已经切换、旧地址没了。
       // 这正是确认窗口存在的场景——明说新地址与 180 秒，不报"失败"。
       appliedConfig.value = cfg
@@ -1279,6 +1327,22 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
       <p v-if="lastError" class="error">连接失败：{{ lastError }}（每 3 秒自动重试）</p>
 
       <template v-if="page === 'overview'">
+        <section class="panel hero-ok">
+          <div class="ring" :class="{ warn: !netd?.network_initialized }">{{ netd?.network_initialized ? '✓' : '!' }}</div>
+          <div>
+            <h2>{{ !netd ? '网络状态未知' : netd.network_initialized ? '系统运行正常' : '网络还没初始化完' }}</h2>
+            <p class="detail">MoyeOS v{{ health?.version ?? '未知' }}
+              <span v-if="netd">· {{ modeLabel[currentMode()] }}模式</span>
+              <span v-if="netd?.network.management_ip">· 管理地址 {{ netd.network.management_ip }}</span>
+              <span v-if="netd?.apply_in_progress">· 正在应用网络配置…</span></p>
+            <div class="row-actions">
+              <button class="ghost" @click="openWizard">网络设置</button>
+              <button class="ghost" @click="openPage('apps')">应用中心</button>
+              <button class="ghost" @click="openPage('traffic')">流量监控</button>
+              <button class="ghost" @click="openPage('system')">系统工具</button>
+            </div>
+          </div>
+        </section>
         <h2>系统概览</h2>
         <p v-if="netd && !netd.network_initialized" class="error">
           网络尚未初始化（账号已创建）：{{ humanReasons(netd.network.reasons) }}。
@@ -1593,7 +1657,7 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
       </template>
 
       <template v-else-if="page === 'apps'">
-        <h2>应用管理</h2>
+        <h2>应用中心</h2>
         <section class="panel">
           <p class="detail">独立桌面应用：安装后生成桌面与菜单入口，后台服务与窗口分离，
             卸载默认保留配置与数据。</p>

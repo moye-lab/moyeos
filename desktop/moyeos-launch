@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""MoyeOS 桌面统一启动器（1.0.2 阶段 4）。
+
+左应用栏/Dock 的每个 MoyeOS 入口都指向这里，不直接指向程序文件：
+- Manager 已安装 -> 真实启动（Gtk.Application 唯一 ID，重复点切换
+  到已有窗口）；未安装 -> 不弹"命令不存在"，打开 Center 应用中心
+  并定位应用页（回环 intent，见 panel desktop intent）。
+- Center -> 已有窗口先 _NET_ACTIVE_WINDOW 切换，没有才起 Tauri
+  独立窗口（单实例；Center 二进制无 single-instance 插件）。
+- 应用中心 -> Center + 应用页 intent（本地 bundle 应用中心，不叫
+  应用商店，03 §2）。
+- --refresh-icons：按安装状态刷新左栏 .desktop 图标（彩色/灰显）与
+  注释（未安装明确写"未安装，点开去应用中心安装"）。登录时与状态
+  组件发现安装状态变化时调用。
+
+只启动固定白名单目标；参数不进 shell。
+"""
+import json
+import os
+import subprocess
+import sys
+import urllib.request
+
+sys.path.insert(0, "/usr/local/lib/moyeos")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import moyeos_desktop as md  # noqa: E402
+
+ICONS = "/usr/share/icons/hicolor/512x512/apps"
+SYSTEM = {  # 固定白名单：普通 Linux 应用走系统自己的程序
+    "settings": ["xfce4-settings-manager"],
+    "files": ["thunar"],
+    "browser": ["exo-open", "--launch", "WebBrowser"],
+    "terminal": ["xfce4-terminal"],
+}
+
+
+def post_intent(page):
+    """回环 intent：告诉 Center 前端打开哪一页。Panel 没起也不拦启动
+    （Center 窗口自己会显示连接状态）。"""
+    try:
+        req = urllib.request.Request(
+            md.PANEL_URL + "/api/v1/desktop/intent",
+            data=json.dumps({"page": page}).encode(),
+            headers={"Content-Type": "application/json"}, method="POST")
+        urllib.request.urlopen(req, timeout=3).read()
+    except OSError:
+        pass
+
+
+def activate_title(title):
+    try:
+        x = md.X11()
+    except Exception:  # noqa: BLE001
+        return False
+    hits = x.find(title=title)
+    if not hits:
+        return False
+    x.activate(hits[0])
+    return True
+
+
+def open_center(page=None):
+    if page:
+        post_intent(page)
+    if activate_title("MoyeOS Center"):
+        return 0
+    subprocess.Popen(["/usr/local/bin/moyeos-center"],
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     start_new_session=True)
+    return 0
+
+
+def refresh_icons():
+    """左栏图标状态落盘：已安装彩色、未安装灰显+注释明说。
+    返回是否有变化（调用方决定要不要重启 panel 让它重读）。"""
+    base = os.path.expanduser("~/.config/xfce4/panel")
+    changed = False
+    if not os.path.isdir(base):
+        return False
+    for root, _dirs, files in os.walk(base):
+        for fn in files:
+            if not fn.endswith(".desktop"):
+                continue
+            path = os.path.join(root, fn)
+            try:
+                text = open(path, encoding="utf-8").read()
+            except OSError:
+                continue
+            for app_id, (name, _t) in md.MANAGERS.items():
+                if f"moyeos-launch {app_id}" not in text:
+                    continue
+                installed = md.app_installed(app_id)
+                icon = f"{ICONS}/{app_id}{'' if installed else '-gray'}.png"
+                comment = (f"{name} Manager（已安装，点开管理）" if installed
+                           else f"{name} Manager 未安装——点开去应用中心安装")
+                lines = []
+                for line in text.splitlines():
+                    if line.startswith("Icon="):
+                        line = "Icon=" + icon
+                    elif line.startswith("Comment="):
+                        line = "Comment=" + comment
+                    lines.append(line)
+                new = "\n".join(lines) + "\n"
+                if new != text:
+                    open(path, "w", encoding="utf-8").write(new)
+                    changed = True
+    return changed
+
+
+def main():
+    if len(sys.argv) < 2:
+        print(__doc__)
+        return 2
+    target = sys.argv[1]
+    if target == "--refresh-icons":
+        changed = refresh_icons()
+        print("changed" if changed else "unchanged")
+        if changed and "--restart-panel" in sys.argv:
+            subprocess.Popen(["xfce4-panel", "--restart"],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return 0
+    if target == "center":
+        return open_center()
+    if target == "app-center":
+        return open_center("apps")
+    if target in md.MANAGERS:
+        if md.app_installed(target):
+            prog = os.path.join(md.APPS_LIB, target, target)
+            subprocess.Popen([prog], stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL, start_new_session=True)
+            return 0
+        return open_center("apps")  # 未安装：去应用中心，不报错
+    if target in SYSTEM:
+        if target == "settings" and activate_title("设置"):
+            return 0
+        subprocess.Popen(SYSTEM[target], stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
+        return 0
+    print(f"moyeos-launch: 未知目标 {target}（白名单外不启动）", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

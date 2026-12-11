@@ -123,21 +123,23 @@ def selftest():
     return 0
 
 
-def window():
-    ensure_moyeos_group()
+def _desktop_lib():
+    """MoyeOS 桌面共享库（统一样式/单实例/人话错误）。缺失时返回
+    None，窗口照常开（旧镜像单独装新 bundle 也不砖）。"""
+    sys.path.insert(0, "/usr/local/lib/moyeos")
     try:
-        import gi
-        gi.require_version("Gtk", "3.0")
-        from gi.repository import Gtk
-    except Exception as e:  # noqa: BLE001
-        print(f"{APP_ID}: Gtk unavailable: {e}", file=sys.stderr)
-        return 2
+        import moyeos_desktop
+        return moyeos_desktop
+    except ImportError:
+        return None
 
+
+def _build_window(Gtk, md):
     win = Gtk.Window(title="WireGuard Manager")
     win.set_default_size(820, 600)
-    win.connect("destroy", Gtk.main_quit)
+    win.get_style_context().add_class("moyeos-window")
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-    box.set_border_width(8)
+    box.set_border_width(14)
     win.add(box)
 
     note = Gtk.Label(label="隧道由 netd（root）管理，密钥对由 netd 生成；"
@@ -182,11 +184,15 @@ def window():
     def show(msg):
         text.get_buffer().set_text(msg)
 
+    def show_err(raw, context=""):
+        # 人话在前、详细信息与日志入口在后（03 §4），不吞原文
+        show(md.error_block(raw, context) if md else str(raw))
+
     def refresh(_btn=None):
         store.clear()
         ok, res = netd_call("wg_list", {})
         if not ok:
-            show(f"查询隧道失败：{res}")
+            show_err(res)
             return
         tunnels, show_out = extract_tunnels(res)
         for t in tunnels:
@@ -232,7 +238,7 @@ def window():
             params["listen_port"] = port
         ok, res = netd_call("wg_create", params)
         if not ok:
-            show(f"创建隧道 {name} 失败：{res}")
+            show_err(res, f"隧道 {name} 没能创建。常见原因：同名隧道已存在、地址和现有网段冲突、监听端口被占。")
             return
         show(f"已创建隧道 {name}：{json.dumps(res, ensure_ascii=False)}\n"
              "默认不改变系统默认路由；点「启动」拉起隧道。")
@@ -245,7 +251,7 @@ def window():
                 return
             ok, res = netd_call("wg_control", {"name": name, "action": action})
             if not ok:
-                show(f"{action} 隧道 {name} 失败：{res}")
+                show_err(res)
                 return
             msg = f"隧道 {name} {action} 完成：{json.dumps(res, ensure_ascii=False)}"
             if isinstance(res, dict) and (res.get("show") or res.get("output")):
@@ -270,7 +276,7 @@ def window():
             return
         ok, res = netd_call("wg_delete", {"name": name})
         if not ok:
-            show(f"删除隧道 {name} 失败：{res}")
+            show_err(res)
             return
         show(f"已删除隧道 {name}：{json.dumps(res, ensure_ascii=False)}")
         refresh()
@@ -288,6 +294,25 @@ def window():
 
     win.show_all()
     refresh()
+    return win
+
+
+def window():
+    ensure_moyeos_group()
+    try:
+        import gi
+        gi.require_version("Gtk", "3.0")
+        from gi.repository import Gtk
+    except Exception as e:  # noqa: BLE001
+        print(f"{APP_ID}: Gtk unavailable: {e}", file=sys.stderr)
+        return 2
+    md = _desktop_lib()
+    if md is not None:
+        # Gtk.Application 唯一 ID：重复点左栏切换到已有窗口
+        return md.run_single_instance(APP_ID, lambda _app: _build_window(Gtk, md))
+    win = _build_window(Gtk, None)
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
     Gtk.main()
     return 0
 

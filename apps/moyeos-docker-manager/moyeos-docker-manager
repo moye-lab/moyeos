@@ -147,21 +147,23 @@ def selftest():
     return 0
 
 
-def window():
-    ensure_docker_group()
+def _desktop_lib():
+    """MoyeOS 桌面共享库（统一样式/单实例/人话错误）。缺失时返回
+    None，窗口照常开（旧镜像单独装新 bundle 也不砖）。"""
+    sys.path.insert(0, "/usr/local/lib/moyeos")
     try:
-        import gi
-        gi.require_version("Gtk", "3.0")
-        from gi.repository import Gtk
-    except Exception as e:  # noqa: BLE001
-        print(f"{APP_ID}: Gtk unavailable: {e}", file=sys.stderr)
-        return 2
+        import moyeos_desktop
+        return moyeos_desktop
+    except ImportError:
+        return None
 
+
+def _build_window(Gtk, md):
     win = Gtk.Window(title="Docker Manager")
     win.set_default_size(820, 580)
-    win.connect("destroy", Gtk.main_quit)
+    win.get_style_context().add_class("moyeos-window")
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-    box.set_border_width(8)
+    box.set_border_width(14)
     win.add(box)
 
     warn = Gtk.Label(label="⚠ 警告：Docker socket 权限等同 root，能控制 Docker "
@@ -192,13 +194,17 @@ def window():
     def show(msg):
         text.get_buffer().set_text(msg)
 
+    def show_err(raw, context=""):
+        # 人话在前、详细信息与日志入口在后（03 §4），不吞原文
+        show(md.error_block(raw, context) if md else str(raw))
+
     def refresh(_btn=None):
         store.clear()
         try:
             ver = docker_json("GET", "/version")
             containers = docker_json("GET", "/containers/json?all=1")
         except Exception as e:  # noqa: BLE001 - GUI 须显式报错
-            show(f"Docker Engine 不可达：{e}")
+            show_err(e, "Docker 服务没有运行（或还没起来），容器列表暂时读不到。等开机完成再点刷新；一直这样看 Center 系统管理里的日志。")
             return
         for c in containers or []:
             names = ",".join(n.lstrip("/") for n in c.get("Names", []))
@@ -224,15 +230,14 @@ def window():
                 code, body = docker_api("POST", f"/containers/{cid}/{action}",
                                         timeout=30)
             except Exception as e:  # noqa: BLE001
-                show(f"{action} {name} 失败：{e}")
+                show_err(e)
                 return
             if code in (204, 304):
                 show(f"{action} {name} 完成（HTTP {code}"
                      f"{'，已是目标状态' if code == 304 else ''}）。")
                 refresh()
             else:
-                show(f"{action} {name} 返回 HTTP {code}："
-                     f"{body[:300].decode('utf-8', 'replace')}")
+                show_err(f"HTTP {code}：{body[:300].decode('utf-8', 'replace')}")
         return handler
 
     def view_logs(_btn):
@@ -244,11 +249,10 @@ def window():
                 "GET",
                 f"/containers/{cid}/logs?stdout=1&stderr=1&tail=100")
         except Exception as e:  # noqa: BLE001
-            show(f"读取 {name} 日志失败：{e}")
+            show_err(e)
             return
         if code >= 400:
-            show(f"读取 {name} 日志返回 HTTP {code}："
-                 f"{body[:300].decode('utf-8', 'replace')}")
+            show_err(f"HTTP {code}：{body[:300].decode('utf-8', 'replace')}")
             return
         show(f"=== {name} 最近 100 行日志 ===\n" + strip_docker_frames(body))
 
@@ -256,7 +260,7 @@ def window():
         try:
             images = docker_json("GET", "/images/json")
         except Exception as e:  # noqa: BLE001
-            show(f"读取镜像列表失败：{e}")
+            show_err(e)
             return
         lines = [f"共 {len(images or [])} 个镜像："]
         for img in images or []:
@@ -280,6 +284,25 @@ def window():
 
     win.show_all()
     refresh()
+    return win
+
+
+def window():
+    ensure_docker_group()
+    try:
+        import gi
+        gi.require_version("Gtk", "3.0")
+        from gi.repository import Gtk
+    except Exception as e:  # noqa: BLE001
+        print(f"{APP_ID}: Gtk unavailable: {e}", file=sys.stderr)
+        return 2
+    md = _desktop_lib()
+    if md is not None:
+        # Gtk.Application 唯一 ID：重复点左栏切换到已有窗口
+        return md.run_single_instance(APP_ID, lambda _app: _build_window(Gtk, md))
+    win = _build_window(Gtk, None)
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
     Gtk.main()
     return 0
 

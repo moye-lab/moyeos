@@ -432,6 +432,10 @@ EOF
   sed 's/^Name=Center$/Name=MoyeOS Center/' "$ROOTFS/etc/skel/Desktop/moyeos-panel.desktop" > "$ROOTFS/usr/share/applications/moyeos-center.desktop"
   chmod 0644 "$ROOTFS/usr/share/applications/moyeos-center.desktop"
   cp "$ROOTFS/etc/skel/.xsession" "$ROOTFS/home/moye/.xsession"; chmod 0755 "$ROOTFS/etc/skel/.xsession" "$ROOTFS/home/moye/.xsession"
+  # 1.0.2 深蓝桌面：原生双 xfce4-panel + 状态组件 + 自生成资产，
+  # 与测试镜像 guest 注入共用同一安装脚本（desktop/install-desktop.py）。
+  python3 "$BASE/desktop/install-desktop.py" "$ROOTFS" --src "$BASE/desktop"
+  chroot "$ROOTFS" gtk-update-icon-cache -f /usr/share/icons/hicolor || true
   chroot "$ROOTFS" chown -R moye:moye /home/moye
 
   cat > "$ROOTFS/usr/local/sbin/moyeos-grow-root" <<'EOF'

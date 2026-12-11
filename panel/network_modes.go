@@ -138,6 +138,8 @@ func writeNetdError(w http.ResponseWriter, err error) {
 		switch ne.code {
 		case "pending_confirmation", "pending_id_mismatch":
 			status = http.StatusConflict
+		case "still_running":
+			status = http.StatusGatewayTimeout
 		}
 		writeError(w, status, ne.code, ne.message)
 		return

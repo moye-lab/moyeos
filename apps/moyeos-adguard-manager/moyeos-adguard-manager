@@ -189,21 +189,23 @@ def selftest():
     return 0
 
 
-def window():
-    ensure_moyeos_group()
+def _desktop_lib():
+    """MoyeOS 桌面共享库（统一样式/单实例/人话错误）。缺失时返回
+    None，窗口照常开（旧镜像单独装新 bundle 也不砖）。"""
+    sys.path.insert(0, "/usr/local/lib/moyeos")
     try:
-        import gi
-        gi.require_version("Gtk", "3.0")
-        from gi.repository import Gtk
-    except Exception as e:  # noqa: BLE001
-        print(f"{APP_ID}: Gtk unavailable: {e}", file=sys.stderr)
-        return 2
+        import moyeos_desktop
+        return moyeos_desktop
+    except ImportError:
+        return None
 
+
+def _build_window(Gtk, md):
     win = Gtk.Window(title="AdGuard Manager")
     win.set_default_size(760, 560)
-    win.connect("destroy", Gtk.main_quit)
+    win.get_style_context().add_class("moyeos-window")
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-    box.set_border_width(8)
+    box.set_border_width(14)
     win.add(box)
 
     warn = Gtk.Label(label="⚠ 默认禁用；启用后 DNS 用 5353、Web 仅本机 3000。"
@@ -223,6 +225,10 @@ def window():
     def show(msg):
         text.get_buffer().set_text(msg)
 
+    def show_err(raw, context=""):
+        # 人话在前、详细信息与日志入口在后（03 §4），不吞原文
+        show(md.error_block(raw, context) if md else str(raw))
+
     def refresh(_btn=None):
         lines = [
             f"核心：{CORE}（{'存在' if core_present() else '缺失！启用后也无法启动'}）",
@@ -232,8 +238,7 @@ def window():
             f"（{'存在' if os.path.exists(config_path()) else '不存在，首次启用时生成最小配置'}）",
         ]
         ok, res = service_control("status")
-        lines.append(f"服务 {UNIT}：" + (json.dumps(res, ensure_ascii=False)
-                                        if ok else f"查询失败：{res}"))
+        lines.append("服务：" + (md.service_line(ok, res) if md else str(res)))
         try:
             with urllib.request.urlopen(WEB + "/control/status",
                                         timeout=3) as r:
@@ -243,7 +248,8 @@ def window():
             lines.append(f"Web {WEB} /control/status HTTP {e.code}"
                          "（可能需登录或走初始设置）")
         except (urllib.error.URLError, OSError) as e:
-            lines.append(f"Web {WEB} 不可达：{e}（AdGuard 未运行属正常）")
+            lines.append("AdGuard 还没有启用/运行，Web 界面暂时打不开——这是默认状态，DNS 没被接管。需要时点「启用」。")
+            lines.append(f"详细信息：{WEB}：{e}")
         show("\n".join(lines))
 
     def set_enabled(on):
@@ -267,8 +273,7 @@ def window():
                         "daemon 将回到空转，不触碰 DNS 53。"))
                 refresh()
             else:
-                show(f"标志已{'写入' if on else '移除'}，但重启服务失败：{res}\n"
-                     "标志将在服务下次启动时生效。")
+                show_err(res, "启用/停用标志已保存，但服务没能立刻重启；标志会在服务下次启动时生效。")
         return handler
 
     def view_config(_btn):
@@ -276,7 +281,7 @@ def window():
             with open(config_path(), encoding="utf-8") as f:
                 content = f.read()
         except OSError as e:
-            show(f"读取配置失败：{e}")
+            show_err(e, "配置文件还不存在：AdGuard 首次启用时才生成最小配置。")
             return
         # 突出 upstream / filter 相关行，其余原文附后
         focus = [ln for ln in content.splitlines()
@@ -298,6 +303,25 @@ def window():
 
     win.show_all()
     refresh()
+    return win
+
+
+def window():
+    ensure_moyeos_group()
+    try:
+        import gi
+        gi.require_version("Gtk", "3.0")
+        from gi.repository import Gtk
+    except Exception as e:  # noqa: BLE001
+        print(f"{APP_ID}: Gtk unavailable: {e}", file=sys.stderr)
+        return 2
+    md = _desktop_lib()
+    if md is not None:
+        # Gtk.Application 唯一 ID：重复点左栏切换到已有窗口
+        return md.run_single_instance(APP_ID, lambda _app: _build_window(Gtk, md))
+    win = _build_window(Gtk, None)
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
     Gtk.main()
     return 0
 

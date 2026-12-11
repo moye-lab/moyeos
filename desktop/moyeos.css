@@ -1,0 +1,141 @@
+/* MoyeOS 1.0.2 深蓝 GTK 样式。颜色与 desktop/palette.json 一一对应
+   （单一来源；Vue 的 :root 变量是同一套）。作用域：MoyeOS 自己的
+   窗口（Manager/状态组件经 moyeos_desktop.load_gtk_css 加载）+
+   xfce4-panel（用户 gtk.css @import 本文件后只命中 .xfce4-panel
+   等明确选择器，不把普通 Linux 应用整体改色到不可读）。 */
+
+@define-color moye_bg #04122e;
+@define-color moye_panel #071c42;
+@define-color moye_card #0a2450;
+@define-color moye_card_hi #0e2d63;
+@define-color moye_border #1d4e8f;
+@define-color moye_accent #2ea8ff;
+@define-color moye_accent_strong #0b6fd6;
+@define-color moye_accent2 #37e0c8;
+@define-color moye_text #eaf4ff;
+@define-color moye_muted #aec9e8;
+@define-color moye_ok #2ecc8f;
+@define-color moye_warn #ffc857;
+@define-color moye_err #ff7a88;
+
+/* ---- xfce4-panel：左应用栏 + 底部 Dock ---- */
+.xfce4-panel {
+  background-color: rgba(5, 20, 51, 0.94);
+  color: @moye_text;
+  font-size: 10.5pt;
+}
+.xfce4-panel button {
+  background: transparent;
+  color: @moye_text;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  padding: 4px 6px;
+  box-shadow: none;
+  text-shadow: none;
+}
+.xfce4-panel button:hover {
+  background-color: rgba(46, 168, 255, 0.18);
+  border-color: @moye_border;
+}
+.xfce4-panel button:checked,
+.xfce4-panel button:active {
+  background-color: rgba(46, 168, 255, 0.30);
+  border-color: @moye_accent;
+  color: @moye_text;
+}
+.xfce4-panel label { color: @moye_text; }
+.xfce4-panel .tasklist button { border-bottom: 3px solid transparent; }
+/* 运行指示：tasklist 里有窗口即在运行；活动窗口亮蓝下划线+高亮，
+   不只靠颜色——按钮本身带窗口标题文字。 */
+.xfce4-panel .tasklist button:checked {
+  border-bottom: 3px solid @moye_accent;
+}
+#clock-button label { font-weight: bold; font-size: 11pt; }
+
+/* ---- MoyeOS 窗口（Manager / 状态组件加 .moyeos-window 类） ---- */
+window.moyeos-window {
+  background-color: @moye_panel;
+  color: @moye_text;
+}
+.moyeos-window label { color: @moye_text; }
+.moyeos-window label.moye-muted { color: @moye_muted; }
+.moyeos-window label.moye-title { font-size: 15pt; font-weight: bold; }
+.moyeos-window label.moye-ok { color: @moye_ok; }
+.moyeos-window label.moye-warn { color: @moye_warn; }
+.moyeos-window label.moye-err { color: @moye_err; }
+.moyeos-window button {
+  background-color: @moye_card_hi;
+  background-image: none;
+  color: @moye_text;
+  border: 1px solid @moye_border;
+  border-radius: 10px;
+  padding: 6px 14px;
+  box-shadow: none;
+  text-shadow: none;
+}
+.moyeos-window button:hover { background-color: @moye_accent_strong; }
+.moyeos-window button:disabled { color: @moye_muted; background-color: @moye_card; }
+.moyeos-window entry,
+.moyeos-window spinbutton {
+  background-color: @moye_bg;
+  color: @moye_text;
+  border: 1px solid @moye_border;
+  border-radius: 8px;
+  caret-color: @moye_accent;
+}
+.moyeos-window treeview {
+  background-color: @moye_bg;
+  color: @moye_text;
+}
+.moyeos-window treeview:selected {
+  background-color: @moye_accent_strong;
+  color: @moye_text;
+}
+.moyeos-window treeview header button {
+  background-color: @moye_card;
+  color: @moye_muted;
+  border-radius: 0;
+}
+.moyeos-window textview,
+.moyeos-window textview text {
+  background-color: @moye_bg;
+  color: @moye_text;
+}
+.moyeos-window scrolledwindow {
+  border: 1px solid @moye_border;
+  border-radius: 10px;
+}
+.moyeos-window checkbutton label,
+.moyeos-window radiobutton label { color: @moye_text; }
+.moyeos-window progressbar trough {
+  background-color: @moye_bg;
+  border: 1px solid @moye_border;
+  border-radius: 6px;
+  min-height: 8px;
+}
+.moyeos-window progressbar progress {
+  background-color: @moye_accent;
+  border-radius: 6px;
+  min-height: 8px;
+}
+
+/* ---- 右侧状态组件 ---- */
+window.moyeos-status {
+  background-color: rgba(5, 20, 51, 0.92);
+  border: 1px solid @moye_border;
+  border-radius: 18px;
+}
+.moyeos-status label { color: @moye_text; }
+.moyeos-status label.moye-clock { font-size: 30pt; font-weight: bold; }
+.moyeos-status label.moye-date { color: @moye_muted; font-size: 11pt; }
+.moyeos-status label.moye-muted { color: @moye_muted; }
+.moyeos-status label.moye-ok { color: @moye_ok; }
+.moyeos-status label.moye-warn { color: @moye_warn; }
+.moyeos-status button {
+  background: transparent;
+  color: @moye_muted;
+  border: none;
+  box-shadow: none;
+  padding: 2px 8px;
+}
+.moyeos-status button:hover { color: @moye_text; }

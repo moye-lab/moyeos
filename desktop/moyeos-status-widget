@@ -1,0 +1,326 @@
+#!/usr/bin/env python3
+"""MoyeOS 右侧状态组件（1.0.2 阶段 4，docs/1.0.2/03 §1）。
+
+独立 GTK3 小进程：无边框、置底、不抢焦点、不进任务栏；可拖动、
+可关闭（右上 ×，下次登录回来；~/.config/moyeos/status-widget.json
+里 "hidden": true 可常关）。真实数据 1 秒刷新：日期时间、有线/Wi-Fi
+与管理 IP、上下行速率（/proc/net/dev 差分）、CPU/内存/磁盘
+（/proc、statvfs），网络模式经 netd 只读 IPC（10 秒一次）。
+读不到就显"未知"，绝不填示意数字。顺带看 Manager 安装状态变化，
+变了刷新左栏图标灰显/彩色（安装/卸载后不用重新登录）。
+
+--selftest：采一轮真实数据打印 JSON 退出（验收/排障用，无显示也可）。
+"""
+import fcntl
+import json
+import os
+import socket
+import struct
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, "/usr/local/lib/moyeos")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import moyeos_desktop as md  # noqa: E402
+
+NETD_SOCK = os.environ.get("MOYEOS_NETD_SOCK", "/run/moyeos/netd.sock")
+MODE_LABEL = {"router": "主路由模式", "bypass": "旁路由模式",
+              "desktop": "桌面网络模式", "": "尚未初始化"}
+
+
+def default_iface():
+    try:
+        for line in open("/proc/net/route").readlines()[1:]:
+            f = line.split()
+            if f[1] == "00000000" and int(f[3], 16) & 2:
+                return f[0]
+    except (OSError, ValueError, IndexError):
+        pass
+    # 无默认路由：找第一个有链路的物理口，如实显示它
+    try:
+        for n in sorted(os.listdir("/sys/class/net")):
+            if n == "lo" or n.startswith(("docker", "veth", "br-")):
+                continue
+            try:
+                if open(f"/sys/class/net/{n}/operstate").read().strip() == "up":
+                    return n
+            except OSError:
+                continue
+    except OSError:
+        pass
+    return None
+
+
+def iface_ipv4(name):
+    if not name:
+        return None
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        r = fcntl.ioctl(s.fileno(), 0x8915,  # SIOCGIFADDR
+                        struct.pack("256s", name[:15].encode()))
+        return socket.inet_ntoa(r[20:24])
+    except OSError:
+        return None
+
+
+def wifi_info(name):
+    """(is_wifi, ssid或None, 信号dBm或None)。SSID 经 nmcli 固定 argv
+    最佳努力（调用方限频），读不到不编。"""
+    if not name or not os.path.isdir(f"/sys/class/net/{name}/wireless"):
+        return False, None, None
+    signal = None
+    try:
+        for line in open("/proc/net/wireless").readlines()[2:]:
+            if line.split(":")[0].strip() == name:
+                signal = int(float(line.split()[3].rstrip(".")))
+    except (OSError, ValueError, IndexError):
+        pass
+    ssid = None
+    try:
+        out = subprocess.run(["nmcli", "-t", "-f", "ACTIVE,SSID", "dev", "wifi"],
+                             capture_output=True, text=True, timeout=4).stdout
+        for line in out.splitlines():
+            if line.startswith("yes:"):
+                ssid = line[4:].strip() or None
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    return True, ssid, signal
+
+
+def net_counters(name):
+    try:
+        for line in open("/proc/net/dev").readlines()[2:]:
+            if line.split(":")[0].strip() == name:
+                f = line.split(":")[1].split()
+                return int(f[0]), int(f[8])  # rx, tx
+    except (OSError, ValueError, IndexError):
+        pass
+    return None
+
+
+def cpu_times():
+    try:
+        f = [int(x) for x in open("/proc/stat").readline().split()[1:]]
+        return sum(f), f[3] + (f[4] if len(f) > 4 else 0)
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def mem_pct():
+    try:
+        d = {}
+        for line in open("/proc/meminfo"):
+            k, v = line.split(":", 1)
+            d[k] = int(v.split()[0])
+        return round((1 - d["MemAvailable"] / d["MemTotal"]) * 100)
+    except (OSError, ValueError, KeyError, IndexError):
+        return None
+
+
+def disk_pct():
+    try:
+        s = os.statvfs("/")
+        return round((1 - s.f_bavail / s.f_blocks) * 100)
+    except OSError:
+        return None
+
+
+def netd_mode():
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+            s.settimeout(3)
+            s.connect(NETD_SOCK)
+            s.sendall(b'{"method":"get_status","params":{}}\n')
+            buf = b""
+            while b"\n" not in buf:
+                c = s.recv(65536)
+                if not c:
+                    break
+                buf += c
+        r = json.loads(buf.decode("utf-8", "replace"))
+        if r.get("ok"):
+            st = r.get("result") or {}
+            return (st.get("network") or {}).get("mode", ""), bool(st.get("network_initialized"))
+    except (OSError, ValueError):
+        pass
+    return None, None
+
+
+def sample(prev=None):
+    """一轮真实采样。prev=(t, counters, cpu) 时算速率/CPU%。"""
+    now = time.time()
+    iface = default_iface()
+    counters = net_counters(iface) if iface else None
+    cpu = cpu_times()
+    rx_rate = tx_rate = cpu_pct = None
+    if prev and counters and prev[1] and now > prev[0]:
+        dt = now - prev[0]
+        rx_rate = max(0.0, (counters[0] - prev[1][0]) / dt)
+        tx_rate = max(0.0, (counters[1] - prev[1][1]) / dt)
+    if prev and cpu and prev[2] and cpu[0] > prev[2][0]:
+        cpu_pct = round((1 - (cpu[1] - prev[2][1]) / (cpu[0] - prev[2][0])) * 100)
+    is_wifi = bool(iface and os.path.isdir(f"/sys/class/net/{iface}/wireless"))
+    return ({"iface": iface, "ip": iface_ipv4(iface), "wifi": is_wifi,
+             "rx_rate": rx_rate, "tx_rate": tx_rate, "cpu": cpu_pct,
+             "mem": mem_pct(), "disk": disk_pct()},
+            (now, counters, cpu))
+
+
+def fmt_rate(v):
+    if v is None:
+        return "未知"
+    if v < 1024:
+        return f"{v:.0f} B/s"
+    if v < 1024 ** 2:
+        return f"{v / 1024:.0f} KB/s"
+    return f"{v / 1024 ** 2:.1f} MB/s"
+
+
+def fmt_pct(v):
+    return "未知" if v is None else f"{v}%"
+
+
+def main():
+    if "--selftest" in sys.argv:
+        _d, prev = sample()
+        time.sleep(1.0)
+        d, _ = sample(prev)
+        mode, init = netd_mode()
+        print(json.dumps({**d, "mode": mode, "network_initialized": init,
+                          "time": time.strftime("%F %T")}, ensure_ascii=False))
+        return 0
+    cfg_path = os.path.expanduser("~/.config/moyeos/status-widget.json")
+    try:
+        cfg = json.load(open(cfg_path, encoding="utf-8"))
+    except (OSError, ValueError):
+        cfg = {}
+    if cfg.get("hidden"):
+        return 0
+    import gi
+    gi.require_version("Gtk", "3.0")
+    gi.require_version("Gdk", "3.0")
+    from gi.repository import Gdk, GLib, Gtk
+    md.load_gtk_css()
+
+    win = Gtk.Window(title="MoyeOS 状态")
+    win.get_style_context().add_class("moyeos-status")
+    win.get_style_context().add_class("moyeos-window")
+    win.set_decorated(False)
+    win.set_keep_below(True)
+    win.set_skip_taskbar_hint(True)
+    win.set_skip_pager_hint(True)
+    win.stick()
+    win.set_accept_focus(False)
+    win.set_default_size(252, -1)
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+    box.set_border_width(16)
+    win.add(box)
+
+    def label(cls=None, xalign=0.0):
+        l = Gtk.Label(label="…")
+        l.set_xalign(xalign)
+        if cls:
+            l.get_style_context().add_class(cls)
+        return l
+
+    top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+    date_l = label("moye-date")
+    close_b = Gtk.Button(label="×")
+    close_b.set_tooltip_text("关闭状态组件（下次登录回来）")
+    close_b.connect("clicked", lambda *_: Gtk.main_quit())
+    top.pack_start(date_l, True, True, 0)
+    top.pack_end(close_b, False, False, 0)
+    box.pack_start(top, False, False, 0)
+    clock_l = label("moye-clock")
+    box.pack_start(clock_l, False, False, 0)
+    net_l, ip_l, mode_l = label(), label("moye-muted"), label("moye-muted")
+    rate_l = label()
+    for w in (net_l, ip_l, mode_l, rate_l):
+        box.pack_start(w, False, False, 0)
+    bars = {}
+    for key, name in (("cpu", "CPU"), ("mem", "内存"), ("disk", "磁盘")):
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        nl = Gtk.Label(label=name); nl.set_xalign(0); nl.set_size_request(42, -1)
+        bar = Gtk.ProgressBar(); bar.set_valign(Gtk.Align.CENTER)
+        vl = label(); vl.set_size_request(52, -1)
+        row.pack_start(nl, False, False, 0)
+        row.pack_start(bar, True, True, 0)
+        row.pack_start(vl, False, False, 0)
+        box.pack_start(row, False, False, 2)
+        bars[key] = (bar, vl)
+
+    # 拖动：任意空白处按住拖（无边框窗口自己接管）
+    win.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
+    win.connect("button-press-event",
+                lambda w, e: w.begin_move_drag(e.button, int(e.x_root),
+                                               int(e.y_root), e.time)
+                if e.button == 1 else False)
+
+    state = {"prev": None, "tick": 0, "mode": (None, None), "wifi": (False, None, None),
+             "sig": md.installed_signature()}
+
+    def refresh():
+        state["tick"] += 1
+        now = time.localtime()
+        week = "一二三四五六日"[now.tm_wday]
+        date_l.set_text(time.strftime("%m月%d日", now) + f"  周{week}")
+        clock_l.set_text(time.strftime("%H:%M", now))
+        d, state["prev"] = sample(state["prev"])
+        if state["tick"] % 10 == 1:
+            state["mode"] = netd_mode()
+            state["wifi"] = wifi_info(d["iface"])
+            sig = md.installed_signature()
+            if sig != state["sig"]:  # 装/卸了 Manager：左栏图标立刻跟上
+                state["sig"] = sig
+                subprocess.Popen(["moyeos-launch", "--refresh-icons", "--restart-panel"],
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if d["iface"] is None:
+            net_l.set_text("● 网络未知（没有可用接口）")
+            ip_l.set_text("管理 IP 未知")
+        elif d["wifi"]:
+            _w, ssid, sig_dbm = state["wifi"]
+            net_l.set_text("● Wi-Fi 已连接" + (f"  {ssid}" if ssid else "")
+                           + (f"  {sig_dbm} dBm" if sig_dbm is not None else ""))
+            ip_l.set_text(f"{d['iface']}  {d['ip'] or 'IP 未知'}")
+        else:
+            net_l.set_text("● 有线网络" + ("  已连接" if d["ip"] else "  未拿到地址"))
+            ip_l.set_text(f"{d['iface']}  {d['ip'] or 'IP 未知'}")
+        mode, init = state["mode"]
+        mode_l.set_text("网络模式未知（netd 没响应）" if mode is None
+                        else MODE_LABEL.get(mode, mode or "尚未初始化")
+                        + ("" if init else " · 未完成初始化" if mode else ""))
+        rate_l.set_text(f"↑ {fmt_rate(d['tx_rate'])}    ↓ {fmt_rate(d['rx_rate'])}")
+        for key, (bar, vl) in bars.items():
+            v = d[key]
+            bar.set_fraction(0.0 if v is None else max(0.0, min(1.0, v / 100)))
+            vl.set_text(fmt_pct(v))
+        return True
+
+    win.show_all()
+    # 默认贴右侧（留 Dock 与边距）；用户拖过的位置下次记住
+    screen = Gdk.Screen.get_default()
+    geo = screen.get_monitor_geometry(screen.get_primary_monitor())
+    w, h = win.get_size()
+    x = cfg.get("x", geo.x + geo.width - max(w, 252) - 22)
+    y = cfg.get("y", geo.y + 26)
+    win.move(int(x), int(y))
+
+    def save_pos(*_a):
+        try:
+            os.makedirs(os.path.dirname(cfg_path), exist_ok=True)
+            px, py = win.get_position()
+            cfg.update({"x": px, "y": py})
+            json.dump(cfg, open(cfg_path, "w", encoding="utf-8"))
+        except OSError:
+            pass
+        return False
+    win.connect("destroy", save_pos)  # 关闭/退出时记位置
+    refresh()
+    GLib.timeout_add(1000, refresh)
+    Gtk.main()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

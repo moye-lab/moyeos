@@ -74,6 +74,8 @@ func openAPISpec() map[string]any {
 	add("/api/v1/network/firewall", "get", "Current nftables rules", true)
 	add("/api/v1/network/diagnose", "post", "Ping/DNS/traceroute diagnosis", true)
 	add("/api/v1/apps", "get", "Installed apps", true)
+	add("/api/v1/desktop/intent", "post", "Desktop launcher page intent (loopback only, whitelisted page)", false)
+	add("/api/v1/desktop/intent", "get", "Take pending desktop page intent", true)
 	add("/api/v1/apps/install", "post", "Install app bundle", true)
 	add("/api/v1/apps/uninstall", "post", "Uninstall app", true)
 	add("/api/v1/system/update", "get", "Update status (cached apt data)", true)

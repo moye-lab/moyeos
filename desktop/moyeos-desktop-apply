@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""登录时套用 MoyeOS 桌面中依赖真实显示器的部分（1.0.2 阶段 4）。
+
+壁纸：xfdesktop 的属性名带真实显示器名（monitorVirtual-1 /
+monitorDP-1…），构建期猜不出来，所以登录时按 xrandr 实测的显示器
+与宽度选 1920/1366 档壁纸写 xfconf。只在用户没改过壁纸时套用
+（~/.config/moyeos/wallpaper-applied 标记；用户自己换了壁纸不抢）。
+同时按 Manager 安装状态刷新左栏图标（不重启 panel：autostart 与
+panel 并发，状态组件发现变化时会补重启）。
+"""
+import os
+import re
+import subprocess
+import sys
+
+
+def monitors():
+    try:
+        out = subprocess.run(["xrandr", "--query"], capture_output=True,
+                             text=True, timeout=10).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    mons = []
+    for line in out.splitlines():
+        m = re.match(r"^(\S+) connected (?:primary )?(\d+)x(\d+)", line)
+        if m:
+            mons.append((m.group(1), int(m.group(2))))
+    return mons
+
+
+def xfconf(prop, typ, value):
+    r = subprocess.run(["xfconf-query", "-c", "xfce4-desktop", "-p", prop,
+                        "-s", str(value)], capture_output=True)
+    if r.returncode != 0:
+        subprocess.run(["xfconf-query", "-c", "xfce4-desktop", "-p", prop,
+                        "-n", "-t", typ, "-s", str(value)], capture_output=True)
+
+
+def main():
+    marker = os.path.expanduser("~/.config/moyeos/wallpaper-applied")
+    force = "--force" in sys.argv
+    if force or not os.path.exists(marker):
+        mons = monitors() or [("0", 1920)]
+        for name, width in mons:
+            img = ("/usr/share/backgrounds/moyeos/moyeos-wallpaper-1920x1080.png"
+                   if width >= 1600 else
+                   "/usr/share/backgrounds/moyeos/moyeos-wallpaper-1366x768.png")
+            for ws in range(4):
+                base = f"/backdrop/screen0/monitor{name}/workspace{ws}"
+                xfconf(base + "/last-image", "string", img)
+                xfconf(base + "/image-style", "int", 5)   # zoomed
+                xfconf(base + "/color-style", "int", 0)
+        os.makedirs(os.path.dirname(marker), exist_ok=True)
+        open(marker, "w").write("moyeos 1.0.2 wallpaper applied; delete to re-apply\n")
+    subprocess.run(["moyeos-launch", "--refresh-icons"], capture_output=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

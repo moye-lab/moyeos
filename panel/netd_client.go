@@ -4,6 +4,7 @@ package main
 
 import (
 	"bufio"
+	"errors"
 	"encoding/json"
 	"fmt"
 	"net"
@@ -69,6 +70,15 @@ func (c *netdClient) callTimeout(method string, params any, out any, timeout tim
 	}
 	line, err := bufio.NewReader(conn).ReadBytes('\n')
 	if err != nil {
+		// 阶段 3 Part C 实测：极端慢机器上 apply 超过 Panel 的 600 秒
+		// 等待，netd 那边其实还在做并最终成功，UI 却报"失败"——结论
+		// 与机器状态相反。读超时单独给码：请求已送达、结果未知，前端
+		// 必须轮询真实状态再下结论，不许报失败、更不许自动重试 apply。
+		var ne net.Error
+		if errors.As(err, &ne) && ne.Timeout() {
+			return &netdError{code: "still_running", message: fmt.Sprintf(
+				"%s 已送达 netd，等待 %s 仍无响应（机器太慢）；netd 可能还在处理，结果以当前状态为准", method, timeout)}
+		}
 		return fmt.Errorf("read from netd: %w", err)
 	}
 	var resp ipc.Response

@@ -283,6 +283,10 @@ type Status struct {
 	// PendingApply 非空 = 有一份远程应用在 180 秒确认窗口里（08 §1），
 	// UI 经新地址重连后靠它拿到确认 id 与剩余秒数。
 	PendingApply *PendingApplyInfo `json:"pending_apply,omitempty"`
+	// ApplyInProgress：有 apply/rollback 正在 netd 里跑（applyMu 被占）。
+	// 慢机器上 Panel 等待超时后，UI 靠它轮询到"做完了"再下结论，
+	// 而不是把还在跑的应用误报失败（阶段 3 Part C 观察项）。
+	ApplyInProgress bool `json:"apply_in_progress"`
 }
 
 type InterfaceState struct {

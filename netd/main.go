@@ -124,6 +124,16 @@ func okResp(result any) ipc.Response {
 	return ipc.Response{OK: true, Result: raw}
 }
 
+// applyInProgress 用 TryLock 探 applyMu：拿到说明没人在跑（立刻还），
+// 拿不到说明 apply/rollback 正在进行。不阻塞状态查询。
+func (s *server) applyInProgress() bool {
+	if s.applyMu.TryLock() {
+		s.applyMu.Unlock()
+		return false
+	}
+	return true
+}
+
 // handle 分发白名单方法；未知方法一律拒绝。
 func (s *server) handle(req ipc.Request) ipc.Response {
 	if !ipc.Allowlist[req.Method] {
@@ -151,6 +161,7 @@ func (s *server) handle(req ipc.Request) ipc.Response {
 			ConfigVersion:      cfg.Version,
 			UptimeSeconds:      int64(time.Since(s.startedAt).Seconds()),
 			PendingApply:       pending,
+			ApplyInProgress:    s.applyInProgress(),
 		})
 	case ipc.MethodGetInterfaces:
 		return okResp(map[string]any{"interfaces": s.interfaces()})

@@ -33,8 +33,9 @@ const (
 var frontendFS embed.FS
 
 type server struct {
-	auth *authStore
-	netd *netdClient
+	auth   *authStore
+	netd   *netdClient
+	intent desktopIntent
 }
 
 type apiError struct {
@@ -511,6 +512,7 @@ func (s *server) newMux() http.Handler {
 	mux.HandleFunc("/api/v1/system/backup", onlyGET(s.requireAuth(s.backupExportHandler)))
 	mux.HandleFunc("/api/v1/system/backup/restore", methodOnly(http.MethodPost, s.requireAuth(s.backupRestoreHandler)))
 	mux.HandleFunc("/api/v1/network/status", onlyGET(s.requireAuth(s.netdStatusHandler)))
+	mux.HandleFunc("/api/v1/desktop/intent", s.desktopIntentHandler)
 	// OpenAPI：真实 JSON 规格；文档 UI 路径显式 404 JSON，
 	// 绝不回落 SPA HTML（见 openapi.go）。
 	mux.HandleFunc("/openapi.json", onlyGET(openAPIHandler))
