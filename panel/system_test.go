@@ -74,6 +74,8 @@ func doGet(t *testing.T, path string) (int, map[string]any) {
 	t.Helper()
 	srv, token := testServer(t)
 	req := httptest.NewRequest(http.MethodGet, path, nil)
+	req.Host = "127.0.0.1:8090"
+	req.RemoteAddr = "127.0.0.1:12345"
 	req.AddCookie(&http.Cookie{Name: sessionCookie, Value: token})
 	rec := httptest.NewRecorder()
 	srv.newMux().ServeHTTP(rec, req)
@@ -152,6 +154,8 @@ func TestAPIErrorShape(t *testing.T) {
 	// 非 GET -> 405 + 统一错误结构
 	srv, _ := testServer(t)
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/health", strings.NewReader("{}"))
+	req.Host = "127.0.0.1:8090"
+	req.RemoteAddr = "127.0.0.1:12345"
 	rec := httptest.NewRecorder()
 	srv.newMux().ServeHTTP(rec, req)
 	if rec.Code != http.StatusMethodNotAllowed {

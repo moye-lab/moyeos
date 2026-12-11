@@ -1,0 +1,14 @@
+#!/bin/sh
+# MoyeOS: 预信任桌面启动器，避免 XFCE「未信任的程序启动器」弹窗。
+# 由 /etc/xdg/autostart 在桌面用户会话内运行（带 session bus，
+# gio metadata 才能写入 gvfs-metadata）。幂等：每次登录重复执行无害，
+# 新安装应用生成的桌面入口也会在下次登录时被信任。
+set -u
+desktop_dir="${XDG_DESKTOP_DIR:-$HOME/Desktop}"
+[ -d "$desktop_dir" ] || exit 0
+for f in "$desktop_dir"/moyeos*.desktop; do
+  [ -f "$f" ] || continue
+  chmod +x "$f" 2>/dev/null || true
+  gio set "$f" metadata::trusted true 2>/dev/null || true
+done
+exit 0

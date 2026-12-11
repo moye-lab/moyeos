@@ -97,8 +97,8 @@ def main():
         (f"{BASE}/../cores/wg", "/usr/bin/wg", "0100755"),
         (f"{BASE}/../cores/wg-quick", "/usr/bin/wg-quick", "0100755"),
         (f"{BASE}/../cores/traceroute", "/usr/bin/traceroute", "0100755"),
-        (text_file("registry.json", REGISTRY), "/var/lib/moyeos/apps/registry.json", "0100644"),
-        (text_file("netd.json", NETD_JSON), "/etc/moyeos/netd.json", "0100644"),
+        (text_file("registry.json", REGISTRY), "/var/lib/moyeos/apps/registry.json", "0100600"),
+        (text_file("netd.json", NETD_JSON), "/etc/moyeos/netd.json", "0100600"),
         (text_file("os-release", os_release), "/etc/os-release", "0100644"),
         (text_file("grub.cfg", grub_cfg), "/boot/grub/grub.cfg", "0100644"),
     ]

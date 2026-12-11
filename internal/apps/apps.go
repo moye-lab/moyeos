@@ -165,7 +165,9 @@ func (m *Manager) loadRegistry() (registry, error) {
 
 func (m *Manager) saveRegistry(r registry) error {
 	sort.Slice(r.Apps, func(i, j int) bool { return r.Apps[i].Manifest.ID < r.Apps[j].Manifest.ID })
-	if err := os.MkdirAll(filepath.Dir(m.registryPath()), 0o755); err != nil {
+	// /var/lib/moyeos/apps 为 0710 root:moyeos（仅穿越，见
+	// security-audit 权限表）；MkdirAll 不改已存在目录。
+	if err := os.MkdirAll(filepath.Dir(m.registryPath()), 0o710); err != nil {
 		return err
 	}
 	data, err := json.MarshalIndent(r, "", "  ")
@@ -215,9 +217,25 @@ func copyFile(src, dst string, mode os.FileMode) error {
 	return os.Rename(tmp, dst)
 }
 
-func desktopEntry(man Manifest, programPath string) string {
+var shortNames = map[string]string{
+	"moyeos-center":            "Center",
+	"moyeos-mihomo-manager":    "Mihomo",
+	"moyeos-docker-manager":    "Docker",
+	"moyeos-adguard-manager":   "AdGuard",
+	"moyeos-wireguard-manager": "WireGuard",
+	"moyeos-hello":             "Hello",
+}
+
+// desktopEntry: short=true 时桌面图标用短名防截断，菜单保留全名。
+func desktopEntry(man Manifest, programPath string, short bool) string {
+	name := man.Name
+	if short {
+		if n, ok := shortNames[man.ID]; ok {
+			name = n
+		}
+	}
 	return fmt.Sprintf("[Desktop Entry]\nType=Application\nName=%s\nComment=%s\nExec=%s\nIcon=%s\nTerminal=false\nCategories=Network;\nX-MoyeOS-App-ID=%s\nX-MoyeOS-App-Version=%s\n",
-		man.Name, man.Description, programPath, man.ID, man.ID, man.Version)
+		name, man.Description, programPath, "/usr/share/icons/hicolor/512x512/apps/"+man.ID+".png", man.ID, man.Version)
 }
 
 func (m *Manager) unitContent(man Manifest) string {
@@ -257,6 +275,63 @@ func chownDesktopUser(dir string) {
 	}
 }
 
+// chownMoyeosGroup 把目录属组改为 moyeos（存在时），使组内
+// 桌面用户/panel 能按目录权限穿越；不存在时静默（测试环境）。
+func chownMoyeosGroup(dir string) {
+	g, err := user.LookupGroup("moyeos")
+	if err != nil {
+		return
+	}
+	if gid, err := strconv.Atoi(g.Gid); err == nil {
+		_ = os.Chown(dir, -1, gid)
+	}
+}
+
+// ensureAppDirs 按目录定权限创建应用配置/数据/日志目录
+// （docs/security-audit.md 权限表，不一刀切 0755）：
+//   - /etc/moyeos 0750 root:moyeos，/etc/moyeos/apps 0710
+//   - /var/lib/moyeos 0710、/var/lib/moyeos/apps 0710
+//     （0710 = 仅穿越不列目录，admin.json/registry 仍 0600）
+//   - /var/log/moyeos/apps 0710
+//   - 应用叶子目录 0750 属桌面用户 moye（GUI 需写自己的数据）
+//
+// 此前 /var/lib/moyeos 为 0700 panel 属主，moye 根本穿越不进
+// 自己的应用数据目录；0710+moyeos 组修复且不放宽文件本身。
+func (m *Manager) ensureAppDirs(id string) error {
+	parents := []struct {
+		path string
+		mode os.FileMode
+	}{
+		{filepath.Join(m.Prefix, "etc/moyeos"), 0o750},
+		{filepath.Join(m.Prefix, "etc/moyeos/apps"), 0o710},
+		{filepath.Join(m.Prefix, "var/lib/moyeos"), 0o710},
+		{filepath.Join(m.Prefix, "var/lib/moyeos/apps"), 0o710},
+		{filepath.Join(m.Prefix, "var/log/moyeos"), 0o750},
+		{filepath.Join(m.Prefix, "var/log/moyeos/apps"), 0o710},
+	}
+	for _, p := range parents {
+		if err := os.MkdirAll(p.path, p.mode); err != nil {
+			return err
+		}
+		// MkdirAll 不修正已存在目录（如镜像 umask 建出的 0770），
+		// 显式 chmod/chgrp 对齐权限表。
+		if err := os.Chmod(p.path, p.mode); err != nil {
+			return err
+		}
+		chownMoyeosGroup(p.path)
+	}
+	for _, d := range []string{m.configDir(id), m.dataDir(id), m.logDir(id)} {
+		if err := os.MkdirAll(d, 0o750); err != nil {
+			return err
+		}
+		if err := os.Chmod(d, 0o750); err != nil {
+			return err
+		}
+		chownDesktopUser(d) // GUI（桌面用户）需写配置/数据
+	}
+	return nil
+}
+
 // Install 从 BundleDir/<bundleID> 安装（或升级）应用。
 func (m *Manager) Install(bundleID string) (Entry, error) {
 	if !ValidID(bundleID) {
@@ -293,14 +368,11 @@ func (m *Manager) Install(bundleID string) (Entry, error) {
 			return Entry{}, fmt.Errorf("install icon: %w", err)
 		}
 	}
-	for _, d := range []string{m.configDir(man.ID), m.dataDir(man.ID), m.logDir(man.ID)} {
-		if err := os.MkdirAll(d, 0o755); err != nil {
-			return Entry{}, err
-		}
-		chownDesktopUser(d) // GUI（桌面用户）需写配置/数据
+	if err := m.ensureAppDirs(man.ID); err != nil {
+		return Entry{}, err
 	}
-	entry := desktopEntry(man, programPath)
 	for i, p := range m.desktopPaths(man.ID) {
+		entry := desktopEntry(man, programPath, i != 0) // 0=菜单全名，其余桌面短名
 		if i == 2 {
 			if _, err := os.Stat(m.DesktopHome); err != nil {
 				continue // 桌面用户 home 不存在则跳过
@@ -312,6 +384,18 @@ func (m *Manager) Install(bundleID string) (Entry, error) {
 		if err := os.WriteFile(p, []byte(entry), 0o755); err != nil {
 			return Entry{}, err
 		}
+		if i == 2 {
+			chownDesktopUser(p) // XFCE 桌面入口须属桌面用户才显示图标/可信
+			if m.Prefix == "" {
+				// 预信任启动器，避免 XFCE「未信任的程序启动器」弹窗
+				// gio metadata 需 session bus（gvfs-metadata），无 bus 时静默失败、
+				// XFCE 仍弹「未信任的程序启动器」；经 dbus-run-session 写入。
+				_ = exec.Command("runuser", "-u", "moye", "--", "dbus-run-session", "--", "gio", "set", p, "metadata::trusted", "true").Run()
+			}
+		}
+	}
+	if m.Prefix == "" {
+		_ = exec.Command("gtk-update-icon-cache", "-f", "/usr/share/icons/hicolor").Run()
 	}
 	if man.Service != nil {
 		if err := os.MkdirAll(filepath.Dir(m.unitPath(man.ID)), 0o755); err != nil {
@@ -355,11 +439,8 @@ func (m *Manager) RegisterExisting(man Manifest, programPath string) (Entry, err
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	for _, d := range []string{m.configDir(man.ID), m.dataDir(man.ID), m.logDir(man.ID)} {
-		if err := os.MkdirAll(d, 0o755); err != nil {
-			return Entry{}, err
-		}
-		chownDesktopUser(d) // GUI（桌面用户）需写配置/数据
+	if err := m.ensureAppDirs(man.ID); err != nil {
+		return Entry{}, err
 	}
 	r, err := m.loadRegistry()
 	if err != nil {

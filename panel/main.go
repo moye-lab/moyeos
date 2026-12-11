@@ -26,7 +26,7 @@ import (
 
 const (
 	appName    = "MoyeOS"
-	appVersion = "1.0.0"
+	appVersion = "1.0.1"
 )
 
 //go:embed frontend/dist
@@ -105,18 +105,47 @@ func decodeJSONLimit(w http.ResponseWriter, r *http.Request, v any, limit int64)
 	return true
 }
 
+// networkState 查询 netd 的网络初始化状态；netd 不可用时如实
+// 返回未初始化 + 原因，绝不默认报已初始化。
+func (s *server) networkState() (ipc.NetworkState, error) {
+	var status ipc.Status
+	// health/setup-status 高频调用，netd 无响应时 2 秒内如实降级。
+	if err := s.netd.callTimeout(ipc.MethodGetStatus, nil, &status, 2*time.Second); err != nil {
+		return ipc.NetworkState{Reasons: []string{"netd_unavailable"}}, err
+	}
+	if status.Network.Reasons == nil {
+		status.Network.Reasons = []string{}
+	}
+	return status.Network, nil
+}
+
+// setupState 区分账号初始化与网络初始化：setup_required/
+// account_setup_done 只谈账号，network_initialized 只谈路由。
+func (s *server) setupState() map[string]any {
+	ns, err := s.networkState()
+	state := map[string]any{
+		"setup_required":      s.auth.setupRequired(),
+		"account_setup_done":  !s.auth.setupRequired(),
+		"network_initialized": ns.Initialized,
+		"network":             ns,
+	}
+	if err != nil {
+		state["network_state_error"] = err.Error()
+	}
+	return state
+}
+
 func (s *server) healthHandler(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{
-		"status":         "ok",
-		"name":           appName,
-		"version":        appVersion,
-		"setup_required": s.auth.setupRequired(),
-		"time":           time.Now().Format(time.RFC3339),
-	})
+	body := s.setupState()
+	body["status"] = "ok"
+	body["name"] = appName
+	body["version"] = appVersion
+	body["time"] = time.Now().Format(time.RFC3339)
+	writeJSON(w, http.StatusOK, body)
 }
 
 func (s *server) setupStatusHandler(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{"setup_required": s.auth.setupRequired()})
+	writeJSON(w, http.StatusOK, s.setupState())
 }
 
 type passwordRequest struct {
@@ -126,8 +155,8 @@ type passwordRequest struct {
 
 // setupHandler 首次初始化：仅回环、仅未初始化时可用。
 func (s *server) setupHandler(w http.ResponseWriter, r *http.Request) {
-	if !isLoopbackRequest(r) {
-		writeError(w, http.StatusForbidden, "loopback_only", "首次初始化只能在本机完成")
+	if !isLoopbackRequest(r) && !isPrivateRequest(r) {
+		writeError(w, http.StatusForbidden, "lan_only", "首次初始化只能在本机或局域网完成")
 		return
 	}
 	if !s.auth.setupRequired() {
@@ -163,13 +192,22 @@ func (s *server) setupHandler(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		setSessionCookie(w, token)
 	}
+	// 账号初始化完成 ≠ 网络初始化完成：如实附带网络状态，
+	// 前端据此进入 WAN/LAN 向导，不得宣称路由已初始化。
+	ns, nsErr := s.networkState()
 	resp := map[string]any{
-		"setup_done":          true,
+		"setup_done":          true, // 兼容旧字段，仅指账号
+		"account_setup_done":  true,
+		"network_initialized": ns.Initialized,
+		"network":             ns,
 		"system_password_set": netdErr == nil && result.SystemPasswordSet,
 		"autologin_removed":   netdErr == nil && result.AutologinRemoved,
 	}
 	if netdErr != nil {
 		resp["netd_error"] = netdErr.Error()
+	}
+	if nsErr != nil {
+		resp["network_state_error"] = nsErr.Error()
 	}
 	writeJSON(w, http.StatusOK, resp)
 }
@@ -232,6 +270,21 @@ func (s *server) interfacesHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "interfaces_failed", err.Error())
 		return
+	}
+	// 以 netd 已保存配置标注角色与所有者；netd 不可用时保留
+	// 按接口类型推导的默认所有者（Docker/Wi-Fi/kernel/NM）。
+	var cfg ipc.Config
+	if err := s.netd.callTimeout(ipc.MethodGetConfig, nil, &cfg, 2*time.Second); err == nil {
+		roles := map[string]ipc.Role{}
+		for _, ic := range cfg.Interfaces {
+			roles[ic.Name] = ic.Role
+		}
+		for i := range ifaces {
+			if role, ok := roles[ifaces[i].Name]; ok {
+				ifaces[i].Role = string(role)
+				ifaces[i].Owner = ipc.InterfaceOwner(ifaces[i].Name, role)
+			}
+		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"interfaces": ifaces})
 }
@@ -415,23 +468,74 @@ func (s *server) newMux() http.Handler {
 	mux.HandleFunc("/api/v1/system/update", onlyGET(s.requireAuth(s.updateStatusHandler)))
 	mux.HandleFunc("/api/v1/system/update/check", methodOnly(http.MethodPost, s.requireAuth(s.updateCheckHandler)))
 	mux.HandleFunc("/api/v1/system/update/apply", methodOnly(http.MethodPost, s.requireAuth(s.updateApplyHandler)))
+	mux.HandleFunc("/api/v1/system/remote", onlyGET(s.requireAuth(s.remoteStatusHandler)))
+	mux.HandleFunc("/api/v1/system/remote/toggle", methodOnly(http.MethodPost, s.requireAuth(s.remoteToggleHandler)))
 	mux.HandleFunc("/api/v1/system/logs", onlyGET(s.requireAuth(s.logsHandler)))
 	mux.HandleFunc("/api/v1/system/backup", onlyGET(s.requireAuth(s.backupExportHandler)))
 	mux.HandleFunc("/api/v1/system/backup/restore", methodOnly(http.MethodPost, s.requireAuth(s.backupRestoreHandler)))
+	mux.HandleFunc("/api/v1/network/status", onlyGET(s.requireAuth(s.netdStatusHandler)))
+	// OpenAPI：真实 JSON 规格；文档 UI 路径显式 404 JSON，
+	// 绝不回落 SPA HTML（见 openapi.go）。
+	mux.HandleFunc("/openapi.json", onlyGET(openAPIHandler))
+	mux.HandleFunc("/api/v1/openapi.json", onlyGET(openAPIHandler))
+	for _, p := range []string{
+		"/docs", "/docs/", "/swagger", "/swagger/",
+		"/swagger-ui", "/swagger-ui/", "/swagger.json",
+		"/redoc", "/redoc/", "/api/docs", "/api/docs/",
+		"/api/openapi.json", "/api/swagger", "/api/swagger/",
+	} {
+		mux.HandleFunc(p, noDocsUIHandler)
+	}
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "not_found", "接口不存在")
 	})
 	mux.Handle("/", staticHandler())
-	return originCheck(mux)
+	return hostOriginCheck(mux)
 }
 
-// originCheck 是 CSRF 纵深防御（会话 Cookie 已是 SameSite=Strict）：
-// 带 Origin 头的跨源请求一律拒绝；无 Origin（本机 curl/桌面壳）放行。
-func originCheck(next http.Handler) http.Handler {
+// hostOriginCheck 防 DNS rebinding + CSRF：Host 必须在白名单
+// （127.0.0.1/localhost/::1，MOYEOS_ALLOWED_HOSTS 可追加逗号分隔主机名），
+// Origin 若存在其 host 也必须在白名单。恶意域名解析到 127.0.0.1 时
+// Host 为恶意域名，直接 403（setup 同样受此保护，不只靠 RemoteAddr）。
+func allowedHost(hostport string) bool {
+	host := hostport
+	if h, _, err := net.SplitHostPort(hostport); err == nil {
+		host = h
+	}
+	host = strings.Trim(host, "[]")
+	if host == "localhost" || host == "moyeos.local" || host == "moyeos" {
+		return true
+	}
+	if ip := net.ParseIP(host); ip != nil && (ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast()) {
+		return true
+	}
+	for _, extra := range strings.Split(os.Getenv("MOYEOS_ALLOWED_HOSTS"), ",") {
+		if strings.TrimSpace(extra) != "" && strings.EqualFold(host, strings.TrimSpace(extra)) {
+			return true
+		}
+	}
+	return false
+}
+
+func hostOriginCheck(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !isLoopbackRequest(r) {
+			if !isPrivateRequest(r) {
+				writeError(w, http.StatusForbidden, "wan_blocked", "管理界面仅限局域网访问")
+				return
+			}
+			if !lanWebEnabled() {
+				writeError(w, http.StatusForbidden, "lan_web_disabled", "局域网 Web 访问已关闭")
+				return
+			}
+		}
+		if !allowedHost(r.Host) {
+			writeError(w, http.StatusForbidden, "host_not_allowed", "Host 不在白名单（防 DNS rebinding）")
+			return
+		}
 		if origin := r.Header.Get("Origin"); origin != "" {
 			u, err := url.Parse(origin)
-			if err != nil || u.Host != r.Host {
+			if err != nil || !allowedHost(u.Host) {
 				writeError(w, http.StatusForbidden, "cross_origin", "跨源请求被拒绝")
 				return
 			}
@@ -455,6 +559,9 @@ func validateListenAddr(addr string) error {
 		return nil
 	}
 	ip := net.ParseIP(host)
+	if ip != nil && ip.IsUnspecified() {
+		return nil // LAN Web 默认开；WAN 由来源校验+nftables 拦截
+	}
 	if ip == nil || !ip.IsLoopback() {
 		return fmt.Errorf("MOYEOS_ADDR %q is not loopback; set MOYEOS_ALLOW_REMOTE=1 to expose the panel beyond this machine", addr)
 	}
@@ -464,7 +571,7 @@ func validateListenAddr(addr string) error {
 func main() {
 	addr := os.Getenv("MOYEOS_ADDR")
 	if addr == "" {
-		addr = "127.0.0.1:8090"
+		addr = "0.0.0.0:8090"
 	}
 	adminPath := os.Getenv("MOYEOS_ADMIN_FILE")
 	if adminPath == "" {

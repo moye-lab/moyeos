@@ -1,7 +1,15 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 
-interface Health { status: string; name: string; version: string; setup_required: boolean; time: string }
+interface NetworkState {
+  initialized: boolean; interfaces_configured: boolean; wan_assigned: boolean
+  lan_assigned: boolean; dhcp_enabled: boolean; dnsmasq_generated: boolean
+  nftables_generated: boolean; generated_files_verified: boolean; reasons: string[]
+}
+interface Health {
+  status: string; name: string; version: string; setup_required: boolean
+  account_setup_done: boolean; network_initialized: boolean; network: NetworkState; time: string
+}
 interface SystemInfo {
   name: string; version: string; hostname: string; os_name: string
   os_version: string; kernel: string; arch: string; uptime_seconds: number
@@ -10,8 +18,13 @@ interface Usage { total_bytes: number; used_bytes: number; available_bytes: numb
 interface Resources { cpu_percent: number; memory: Usage; disk: Usage & { mount: string } }
 interface InterfaceInfo {
   name: string; up: boolean; mac: string; ips: string[]; rx_bytes: number; tx_bytes: number
+  role: string; owner: string
 }
-interface NetdStatus { version: string; setup_done: boolean; config_version: number; uptime_seconds: number }
+interface NetdStatus {
+  version: string; setup_done: boolean; account_setup_done: boolean
+  network_initialized: boolean; network: NetworkState
+  config_version: number; uptime_seconds: number
+}
 interface UpgradablePackage { name: string; candidate: string; current?: string; arch?: string }
 interface UpdateStatus {
   version: string; checked_at?: string; upgradable: number
@@ -42,7 +55,9 @@ const pages: { id: PageId; label: string; planned: string }[] = [
   { id: 'system', label: '系统管理', planned: '' },
 ]
 
-const view = ref<'loading' | 'setup' | 'login' | 'center'>('loading')
+const view = ref<'loading' | 'setup' | 'network-wizard' | 'login' | 'center'>('loading')
+const wizardSkipped = ref(false)
+const wizardMsg = ref('')
 const page = ref<PageId>('overview')
 const connected = ref(false)
 const lastError = ref('')
@@ -105,6 +120,12 @@ async function refresh() {
       netd.value = null
       netdError.value = e instanceof Error ? e.message : String(e)
     }
+    // 账号已创建但网络未初始化：进入 WAN/LAN 向导（可跳过，
+    // 跳过仅本次会话；绝不把账号完成当作路由已初始化）。
+    if (netd.value && !netd.value.network_initialized && !wizardSkipped.value) {
+      await loadNetConfig()
+      view.value = 'network-wizard'
+    }
   } catch (e) {
     if (e instanceof ApiError && e.status === 401) { view.value = 'login'; return }
     if (e instanceof ApiError && e.status === 409) { view.value = 'setup'; return }
@@ -122,6 +143,12 @@ async function submitSetup() {
     })
     if (!res.system_password_set) {
       setupNote.value = '管理员密码已创建，但系统账号密码设置失败（netd 未响应），请检查 moyeos-netd 服务。'
+    }
+    // 账号初始化完成不等于网络初始化完成；下一步是 WAN/LAN 向导。
+    wizardSkipped.value = false
+    if (!res.network_initialized) {
+      setupNote.value = (setupNote.value ? setupNote.value + ' ' : '') +
+        '账号已创建，网络尚未初始化：请在向导中分配 WAN/LAN 后应用配置。'
     }
     password.value = ''; confirm.value = ''
     await refresh()
@@ -349,28 +376,68 @@ function addBridge() {
   newBridge.value = { name: 'br0', members: '', address: '' }
 }
 
-async function applyNetwork() {
+async function applyNetwork(): Promise<boolean> {
   netBusy.value = true
-  netMsg.value = '正在应用（校验→备份→下发→健康检查，失败自动回滚）…'
+  netMsg.value = '正在应用（校验→备份→下发→落盘回读校验→健康检查，失败自动回滚）…'
   try {
     const res = await fetchJSON<any>('/api/v1/network/apply', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(buildConfig()),
     })
-    netMsg.value = `应用成功：${res.note}（健康检查 ${res.health ?? '-'}）`
     await loadNetConfig()
+    try { netd.value = await fetchJSON<NetdStatus>('/api/v1/netd/status') } catch { /* 状态复核失败不掩盖应用结果 */ }
+    if (res.applied_to_network && res.config_persisted && res.persist_verified && res.network_initialized) {
+      netMsg.value = `应用成功且已落盘校验，网络已初始化：${res.note}（健康检查 ${res.health ?? '-'}）`
+      return true
+    }
+    const reasons = (res.network?.reasons ?? []).join(', ') || '未知'
+    netMsg.value = `配置已应用但网络尚未初始化（applied=${!!res.applied_to_network}，` +
+      `落盘=${!!res.config_persisted}，回读校验=${!!res.persist_verified}）：${reasons}。${res.note ?? ''}`
+    return false
   } catch (e) {
-    netMsg.value = `应用失败：${e instanceof Error ? e.message : String(e)}`
+    netMsg.value = `应用失败（已自动回滚，未保存为新配置）：${e instanceof Error ? e.message : String(e)}`
+    return false
   } finally {
     netBusy.value = false
   }
+}
+
+async function applyFromWizard() {
+  wizardMsg.value = ''
+  const ok = await applyNetwork()
+  wizardMsg.value = netMsg.value
+  if (ok && netd.value?.network_initialized) {
+    view.value = 'center'
+    page.value = 'overview'
+  }
+}
+
+function skipWizard() {
+  wizardSkipped.value = true
+  view.value = 'center'
+}
+
+async function openWizard() {
+  wizardSkipped.value = false
+  wizardMsg.value = ''
+  await loadNetConfig()
+  view.value = 'network-wizard'
+}
+
+// 可分配为 WAN/LAN 的接口：排除 lo、Docker 接口与 Wi-Fi
+// （所有权划分见 docs/network-ownership.md）。
+function assignableInterfaces() {
+  return interfaces.value.filter(i =>
+    i.name !== 'lo' && i.owner !== 'Docker' && !i.name.startsWith('wl'))
 }
 
 async function rollbackNetwork() {
   netBusy.value = true
   try {
     const res = await fetchJSON<any>('/api/v1/network/rollback', { method: 'POST' })
-    netMsg.value = `已回滚：${res.note}`
+    netMsg.value = res.config_persisted && res.persist_verified
+      ? `已回滚并落盘校验（网络初始化=${!!res.network_initialized}）：${res.note}`
+      : `回滚结果未通过落盘校验：${res.note}`
     await loadNetConfig()
   } catch (e) {
     netMsg.value = `回滚失败：${e instanceof Error ? e.message : String(e)}`
@@ -483,13 +550,28 @@ async function loadLogs() {
   } finally { logBusy.value = false }
 }
 
+const remote = ref<Record<string, any>>({})
+const remoteMsg = ref('')
+async function loadRemote() {
+  try { remote.value = await fetchJSON('/api/v1/system/remote') }
+  catch (e) { remoteMsg.value = e instanceof Error ? e.message : String(e) }
+}
+async function toggleRemote(service: string, enabled: boolean) {
+  if (enabled && !window.confirm(`开启 ${service} 远程访问？仅建议在局域网内使用，切勿暴露到公网/WAN。`)) return
+  try {
+    await fetchJSON('/api/v1/system/remote/toggle', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ service, enabled }) })
+    remoteMsg.value = `${service} 已${enabled ? '开启' : '关闭'}`
+    await loadRemote()
+  } catch (e) { remoteMsg.value = e instanceof Error ? e.message : String(e) }
+}
+
 function openPage(id: PageId) {
   page.value = id
   if (['wanlan', 'dhcp', 'dns', 'firewall', 'nat', 'portforward', 'routing', 'vlan', 'bridge'].includes(id)) void loadNetConfig()
   if (id === 'firewall') void loadFirewall()
   if (id === 'devices') void loadDevices()
   if (id === 'apps') void loadApps()
-  if (id === 'system') { void loadUpdateStatus(); void loadLogs() }
+  if (id === 'system') { void loadUpdateStatus(); void loadLogs(); void loadRemote() }
 }
 
 onMounted(() => {
@@ -507,17 +589,58 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
   </main>
 
   <main v-else-if="view === 'setup'" class="auth-page">
-    <h1>MoyeOS 首次初始化</h1>
+    <h1>MoyeOS 首次初始化（第 1 步：账号）</h1>
     <p class="detail">
       本系统没有默认密码。请设置管理员密码（至少 8 位）：
       它同时作为系统账号 <code>moye</code> 的登录密码。
-      初始化完成后桌面自动登录将关闭，下次开机用此密码登录。
+      账号创建后桌面自动登录将关闭，下次开机用此密码登录。
+      <strong>账号创建完成不等于网络已初始化</strong>：下一步向导
+      分配 WAN/LAN 并应用配置后，路由/DHCP/DNS/NAT 才生效。
     </p>
     <label>管理员密码<input v-model="password" type="password" autocomplete="new-password" /></label>
     <label>再次输入<input v-model="confirm" type="password" autocomplete="new-password"
       @keyup.enter="submitSetup" /></label>
     <p v-if="authError" class="error">{{ authError }}</p>
-    <button class="primary" @click="submitSetup">完成初始化</button>
+    <button class="primary" @click="submitSetup">创建账号，下一步配置网络</button>
+  </main>
+
+  <main v-else-if="view === 'network-wizard'" class="auth-page">
+    <h1>首次初始化（第 2 步：网络）</h1>
+    <p class="detail">第 1 步账号已完成。<strong>网络尚未初始化</strong>：
+      请选择 WAN（上行）与 LAN（内网）接口并应用配置。应用会校验、
+      备份、下发 systemd-networkd/dnsmasq/nftables、落盘回读校验
+      并做健康检查，失败自动回滚且在此显示原因。</p>
+    <p class="detail" v-if="netd">未初始化原因：{{ netd.network.reasons.join(', ') || '-' }}</p>
+    <p class="error" v-if="assignableInterfaces().length < 2">
+      可分配接口不足 2 个（已排除 lo、Docker 接口与 Wi-Fi），
+      请确认第二张网卡已连接/被系统识别后再重试，或先跳过进入 Center。
+    </p>
+    <label>WAN 接口（DHCP 上行，归 systemd-networkd）
+      <select v-model="wanName">
+        <option value="" disabled>请选择</option>
+        <option v-for="i in assignableInterfaces()" :key="i.name" :value="i.name">
+          {{ i.name }}{{ i.up ? '' : '（未启用）' }} {{ i.mac }}
+        </option>
+      </select>
+    </label>
+    <label>LAN 接口（内网，归 systemd-networkd）
+      <select v-model="lanName">
+        <option value="" disabled>请选择</option>
+        <option v-for="i in assignableInterfaces()" :key="i.name" :value="i.name">
+          {{ i.name }}{{ i.up ? '' : '（未启用）' }} {{ i.mac }}
+        </option>
+      </select>
+    </label>
+    <label>LAN 地址（CIDR）<input v-model="lanAddress" /></label>
+    <label>DHCP 地址池起始<input v-model="poolStart" /></label>
+    <label>DHCP 地址池结束<input v-model="poolEnd" /></label>
+    <label>DNS 上游（逗号分隔）<input v-model="upstreamDns" /></label>
+    <p class="detail">Wi-Fi 与未分配接口归 NetworkManager，docker0/veth*/br-* 归 Docker，
+      不在此分配，避免多方抢同一接口。</p>
+    <p v-if="wizardMsg" class="error">{{ wizardMsg }}</p>
+    <button class="primary" :disabled="netBusy || !wanName || !lanName || wanName === lanName"
+      @click="applyFromWizard">应用配置并验证网络初始化</button>
+    <button class="ghost" :disabled="netBusy" @click="skipWizard">稍后配置，进入 Center</button>
   </main>
 
   <main v-else-if="view === 'login'" class="auth-page">
@@ -553,6 +676,12 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
 
       <template v-if="page === 'overview'">
         <h2>系统概览</h2>
+        <p v-if="netd && !netd.network_initialized" class="error">
+          网络尚未初始化（账号已创建）：{{ netd.network.reasons.join(', ') }}。
+          路由/DHCP/DNS/NAT 未生效。
+          <button class="ghost" @click="openWizard">打开 WAN/LAN 向导</button>
+        </p>
+        <p v-else-if="netdError" class="error">netd 不可用，网络状态未知：{{ netdError }}</p>
         <section class="cards">
           <article class="card">
             <h3>CPU 使用率</h3>
@@ -598,11 +727,13 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
         <section class="panel">
           <div class="table-wrap" v-if="interfaces.length">
             <table>
-              <thead><tr><th>名称</th><th>状态</th><th>IP 地址</th><th>MAC</th><th>接收</th><th>发送</th></tr></thead>
+              <thead><tr><th>名称</th><th>状态</th><th>角色</th><th>管理者</th><th>IP 地址</th><th>MAC</th><th>接收</th><th>发送</th></tr></thead>
               <tbody>
                 <tr v-for="iface in interfaces" :key="iface.name">
                   <td>{{ iface.name }}</td>
                   <td>{{ iface.up ? '已启用' : '已禁用' }}</td>
+                  <td>{{ iface.role }}</td>
+                  <td>{{ iface.owner }}</td>
                   <td>{{ iface.ips.length ? iface.ips.join('，') : '-' }}</td>
                   <td class="mono">{{ iface.mac || '-' }}</td>
                   <td>{{ formatBytes(iface.rx_bytes) }}</td>
@@ -612,7 +743,9 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
             </table>
           </div>
           <p class="detail" v-else>等待后端数据…</p>
-          <p class="detail">接口角色在 WAN/LAN 页面配置并经 netd 下发（systemd-networkd）。</p>
+          <p class="detail">所有权：已分配 WAN/LAN 归 systemd-networkd（NetworkManager 中 unmanaged）；
+            Wi-Fi/未分配归 NetworkManager；docker0/veth*/br-* 归 Docker；lo 归 kernel。
+            角色在 WAN/LAN 页面配置并经 netd 下发，生成文件持久化在 /etc，重启生效。</p>
         </section>
       </template>
 
@@ -626,13 +759,13 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
           <label>WAN 接口（DHCP 上行）
             <select v-model="wanName">
               <option value="" disabled>请选择</option>
-              <option v-for="i in interfaces.filter(x => x.name !== 'lo')" :key="i.name" :value="i.name">{{ i.name }}</option>
+              <option v-for="i in assignableInterfaces()" :key="i.name" :value="i.name">{{ i.name }}</option>
             </select>
           </label>
           <label>LAN 接口
             <select v-model="lanName">
               <option value="" disabled>请选择</option>
-              <option v-for="i in interfaces.filter(x => x.name !== 'lo')" :key="i.name" :value="i.name">{{ i.name }}</option>
+              <option v-for="i in assignableInterfaces()" :key="i.name" :value="i.name">{{ i.name }}</option>
             </select>
           </label>
           <label>LAN 地址（CIDR）<input v-model="lanAddress" /></label>
@@ -642,7 +775,7 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
           <label>备用 WAN 接口（多 WAN，可空）
             <select v-model="wan2Name">
               <option value="">无</option>
-              <option v-for="i in interfaces.filter(x => x.name !== 'lo')" :key="i.name" :value="i.name">{{ i.name }}</option>
+              <option v-for="i in assignableInterfaces()" :key="i.name" :value="i.name">{{ i.name }}</option>
             </select>
           </label>
           <label class="inline"><input type="checkbox" v-model="failoverEnabled" /> 启用故障切换（备用 WAN 高路由优先级）</label>
@@ -753,7 +886,7 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
           <p class="detail" v-else>暂无 VLAN。</p>
           <label>父接口
             <select v-model="newVlan.parent"><option value="" disabled>请选择</option>
-              <option v-for="i in interfaces.filter(x => x.name !== 'lo')" :key="i.name" :value="i.name">{{ i.name }}</option>
+              <option v-for="i in assignableInterfaces()" :key="i.name" :value="i.name">{{ i.name }}</option>
             </select></label>
           <label>VLAN ID（1-4094）<input v-model.number="newVlan.id" type="number" /></label>
           <label>地址（CIDR，可空）<input v-model="newVlan.address" /></label>
@@ -856,11 +989,11 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
           <p class="detail" v-else>暂无已注册应用。</p>
           <p v-if="appMsg" class="detail">{{ appMsg }}</p>
           <div class="row-actions">
-            <button class="primary" @click="installApp('moyeos-mihomo-manager')">安装 Mihomo Manager</button>
-            <button class="primary" @click="installApp('moyeos-docker-manager')">安装 Docker Manager</button>
-            <button class="primary" @click="installApp('moyeos-adguard-manager')">安装 AdGuard Manager</button>
-            <button class="primary" @click="installApp('moyeos-wireguard-manager')">安装 WireGuard Manager</button>
-            <button class="ghost" @click="installApp('moyeos-hello')">安装示例应用 Hello</button>
+            <button v-if="!apps.some(a => a.manifest.id === 'moyeos-mihomo-manager')" class="primary" @click="installApp('moyeos-mihomo-manager')">安装 Mihomo Manager</button>
+            <button v-if="!apps.some(a => a.manifest.id === 'moyeos-docker-manager')" class="primary" @click="installApp('moyeos-docker-manager')">安装 Docker Manager</button>
+            <button v-if="!apps.some(a => a.manifest.id === 'moyeos-adguard-manager')" class="primary" @click="installApp('moyeos-adguard-manager')">安装 AdGuard Manager</button>
+            <button v-if="!apps.some(a => a.manifest.id === 'moyeos-wireguard-manager')" class="primary" @click="installApp('moyeos-wireguard-manager')">安装 WireGuard Manager</button>
+            <button v-if="!apps.some(a => a.manifest.id === 'moyeos-hello')" class="ghost" @click="installApp('moyeos-hello')">安装示例应用 Hello</button>
           </div>
         </section>
       </template>
@@ -872,11 +1005,30 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
           <dl class="info" v-if="netd">
             <div><dt>状态</dt><dd>运行中</dd></div>
             <div><dt>版本</dt><dd>{{ netd.version }}</dd></div>
-            <div><dt>初始化</dt><dd>{{ netd.setup_done ? '已完成' : '未完成' }}</dd></div>
+            <div><dt>账号初始化</dt><dd>{{ netd.account_setup_done ? '已完成' : '未完成' }}</dd></div>
+            <div><dt>网络初始化</dt><dd>{{ netd.network_initialized ? '已完成' : '未完成：' + netd.network.reasons.join(', ') }}</dd></div>
             <div><dt>配置版本</dt><dd>{{ netd.config_version }}</dd></div>
             <div><dt>运行时间</dt><dd>{{ formatUptime(netd.uptime_seconds) }}</dd></div>
           </dl>
           <p class="error" v-else>netd 不可用：{{ netdError }}</p>
+        </section>
+        <section class="panel">
+          <h3>远程访问（默认关闭）</h3>
+          <p class="detail">SSH 与远程桌面（xrdp）默认关闭。开启后仅建议局域网使用，
+            切勿把 22/3389 端口转发到公网/WAN。</p>
+          <p class="detail">局域网 Web 管理：{{ remote.lan_web?.enabled === false ? '已关闭' : '已开启' }}
+            <span v-for="ip in (remote.lan_web?.ips ?? [])" :key="ip"> http://{{ ip }}:8090</span>
+            （无显示器时用局域网其他设备浏览器打开；WAN 不可达）</p>
+          <dl class="info">
+            <div><dt>SSH</dt><dd>{{ remote.ssh?.active ? '运行中' : '已关闭' }}</dd></div>
+            <div><dt>远程桌面 xrdp</dt><dd>{{ remote.xrdp?.active ? '运行中' : '已关闭' }}</dd></div>
+          </dl>
+          <p v-if="remoteMsg" class="detail">{{ remoteMsg }}</p>
+          <div class="row-actions">
+            <button class="ghost" @click="toggleRemote('lan_web', remote.lan_web?.enabled === false)">{{ remote.lan_web?.enabled === false ? '开启局域网 Web' : '关闭局域网 Web' }}</button>
+            <button class="ghost" @click="toggleRemote('ssh', !remote.ssh?.active)">{{ remote.ssh?.active ? '关闭 SSH' : '开启 SSH' }}</button>
+            <button class="ghost" @click="toggleRemote('xrdp', !remote.xrdp?.active)">{{ remote.xrdp?.active ? '关闭远程桌面' : '开启远程桌面' }}</button>
+          </div>
         </section>
         <section class="panel">
           <h3>系统更新</h3>

@@ -10,8 +10,10 @@
 警告：接管 53 端口会与 moyeos-dnsmasq 的 DHCP/DNS 冲突，本应用默认
 使用 5353 且绝不自动接管 53。
 """
+import grp
 import json
 import os
+import shlex
 import socket
 import sys
 import time
@@ -154,7 +156,31 @@ def daemon():
         time.sleep(5)
 
 
+def ensure_moyeos_group():
+    """会话组未刷新时经 sg moyeos 重执行（netd socket 需 moyeos 组）。"""
+    if os.environ.get("MOYEOS_SG") or os.geteuid() == 0:
+        return
+    if not os.path.exists(NETD_SOCK) or os.access(NETD_SOCK, os.W_OK):
+        return
+    try:
+        g = grp.getgrnam("moyeos")
+    except KeyError:
+        return
+    import pwd
+    if pwd.getpwuid(os.getuid()).pw_name not in g.gr_mem and os.getgid() != g.gr_gid:
+        return
+    if g.gr_gid in os.getgroups():
+        return
+    os.environ["MOYEOS_SG"] = "1"
+    cmd = shlex.join([sys.executable, os.path.abspath(__file__)] + sys.argv[1:])
+    try:
+        os.execvp("sg", ["sg", "moyeos", "-c", cmd])
+    except OSError:
+        pass
+
+
 def selftest():
+    ensure_moyeos_group()
     for needle in ("port: 5353", "127.0.0.1:3000", "223.5.5.5"):
         assert needle in DEFAULT_CONFIG, needle
     assert "port: 53\n" not in DEFAULT_CONFIG
@@ -164,6 +190,7 @@ def selftest():
 
 
 def window():
+    ensure_moyeos_group()
     try:
         import gi
         gi.require_version("Gtk", "3.0")

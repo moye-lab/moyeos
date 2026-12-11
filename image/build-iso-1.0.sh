@@ -1,33 +1,59 @@
 #!/usr/bin/env bash
-# MoyeOS 1.0.0 install ISO builder.
+# MoyeOS 1.0.1 install ISO builder.
 # Remasters the official Debian 13 netinst ISO: injects preseed-1.0.cfg,
-# install-rootfs.sh and the compressed MoyeOS root partition image
-# (disk-build/root.img from build-disk-image.sh). Installation is fully
-# offline; d-i only asks for the target disk, then late_command writes
-# the MoyeOS root filesystem and installs GRUB (BIOS + UEFI).
+# install-rootfs.sh and the MoyeOS rootfs tarball
+# (disk-build/root.tar.gz from build-disk-image.sh). Installation is
+# fully offline; d-i only asks for the target disk, then late_command
+# extracts the MoyeOS root filesystem onto /target and installs GRUB
+# (BIOS + UEFI). Tar extraction (not dd of a partition image) because
+# d-i holds open files on the base system: unmount+overwrite corrupts
+# the new fs via detached-superblock writeback and remount then fails.
 set -euo pipefail
 BASE="$(cd "$(dirname "$0")/.." && pwd)"
-NETINST="${MOYEOS_NETINST:-$BASE/../iso-build/debian-13.8.0-amd64-netinst.iso}"
-ROOTIMG="${MOYEOS_ROOTIMG:-$BASE/disk-build/root.img}"
-OUT="${MOYEOS_ISO_OUT:-$BASE/../dist/MoyeOS-1.0.0-amd64.iso}"
-WORK="${MOYEOS_ISO_WORK:-/root/moyeos-iso-build-1.0.0}"
+
+# Pinned Debian installer base. Bump version + SHA256 together (from the
+# official SHA256SUMS next to the ISO) and re-test the install; a
+# different netinst is rejected unless MOYEOS_NETINST_SHA256 is set to
+# that ISO's hash explicitly. See image/BUILD-DEPS.md.
+DEBIAN_NETINST_VERSION="13.8.0"
+DEBIAN_NETINST_SHA256="3770c7a54890f7574a68a8b402e553806a81d6bccfb379554caad3a9a857931e"
+NETINST="${MOYEOS_NETINST:-$BASE/../iso-build/debian-$DEBIAN_NETINST_VERSION-amd64-netinst.iso}"
+NETINST_SHA256="${MOYEOS_NETINST_SHA256:-$DEBIAN_NETINST_SHA256}"
+ROOTTAR="${MOYEOS_ROOTTAR:-$BASE/disk-build/root.tar.gz}"
+OUT="${MOYEOS_ISO_OUT:-$BASE/../dist/MoyeOS-1.0.1-amd64.iso}"
+WORK="${MOYEOS_ISO_WORK:-/root/moyeos-iso-build-1.0.1}"
 log() { echo "[moyeos-iso] $*"; }
 die() { echo "[moyeos-iso] ERROR: $*" >&2; exit 1; }
 [ -f "$NETINST" ] || die "netinst ISO missing: $NETINST"
-[ -f "$ROOTIMG" ] || die "root image missing: $ROOTIMG (run build-disk-image.sh first)"
-command -v xorriso >/dev/null || die "xorriso missing"
+[ -f "$ROOTTAR" ] || die "rootfs tarball missing: $ROOTTAR (run build-disk-image.sh first)"
+[ -f "$BASE/image/preseed-1.0.cfg" ] || die "preseed missing: $BASE/image/preseed-1.0.cfg"
+[ -f "$BASE/image/install-rootfs.sh" ] || die "installer script missing: $BASE/image/install-rootfs.sh"
+for t in xorriso python3 gzip sha256sum stat dd; do
+  command -v "$t" >/dev/null || die "missing host tool: $t (see image/BUILD-DEPS.md)"
+done
+
+# Clean build: MOYEOS_CLEAN=1 drops the whole work dir (cached
+# extracted netinst) so nothing stale can leak in.
+if [ "${MOYEOS_CLEAN:-0}" = 1 ]; then
+  if [ -z "$WORK" ] || [ "$WORK" = "/" ]; then
+    die "refusing MOYEOS_CLEAN with unsafe MOYEOS_ISO_WORK=$WORK"
+  fi
+  log "MOYEOS_CLEAN=1: removing $WORK"
+  rm -rf "$WORK"
+fi
 mkdir -p "$WORK" "$(dirname "$OUT")"
 
-if [ ! -f "$WORK/root.img.gz" ]; then
-  log "shrinking + compressing root image (installer grows it back)"
-  cp --sparse=always "$ROOTIMG" "$WORK/root-shrink.img"
-  e2fsck -fy "$WORK/root-shrink.img" >/dev/null 2>&1 || true
-  resize2fs -M "$WORK/root-shrink.img"
-  gzip -1 -c "$WORK/root-shrink.img" > "$WORK/root.img.gz.tmp"
-  mv "$WORK/root.img.gz.tmp" "$WORK/root.img.gz"
-  rm -f "$WORK/root-shrink.img"
-fi
-ls -lh "$WORK/root.img.gz"
+log "verifying Debian $DEBIAN_NETINST_VERSION netinst SHA256"
+NETINST_ACTUAL_SHA256="$(sha256sum "$NETINST" | awk '{print $1}')"
+[ "$NETINST_ACTUAL_SHA256" = "$NETINST_SHA256" ] \
+  || die "netinst SHA256 mismatch for $NETINST: got $NETINST_ACTUAL_SHA256, pinned $NETINST_SHA256 (wrong/corrupt Debian ISO; see image/BUILD-DEPS.md)"
+
+ls -lh "$ROOTTAR"
+# Manifest the installer verifies before touching the target disk.
+gzip -t "$ROOTTAR" || die "root.tar.gz failed gzip integrity check"
+cp "$ROOTTAR" "$WORK/root.tar.gz"
+(cd "$WORK" && sha256sum root.tar.gz > root.tar.gz.sha256)
+log "root.tar.gz SHA256 manifest: $(cat "$WORK/root.tar.gz.sha256")"
 
 rm -rf "$WORK/iso-root"
 mkdir -p "$WORK/iso-root"
@@ -40,7 +66,8 @@ log "injecting MoyeOS preseed + rootfs"
 cp "$BASE/image/preseed-1.0.cfg" "$WORK/iso-root/preseed.cfg"
 mkdir -p "$WORK/iso-root/moyeos"
 cp "$BASE/image/install-rootfs.sh" "$WORK/iso-root/moyeos/install-rootfs.sh"
-cp "$WORK/root.img.gz" "$WORK/iso-root/moyeos/root.img.gz"
+cp "$WORK/root.tar.gz" "$WORK/iso-root/moyeos/root.tar.gz"
+cp "$WORK/root.tar.gz.sha256" "$WORK/iso-root/moyeos/root.tar.gz.sha256"
 
 
 # Embed preseed.cfg into installer initrds (d-i auto-loads /preseed.cfg
@@ -75,22 +102,22 @@ params = ('auto=true priority=critical preseed/file=/cdrom/preseed.cfg '
           'netcfg/get_hostname=moyeos netcfg/get_domain= console-setup/ask_detect=false')
 grub = root / 'boot/grub/grub.cfg'
 text = grub.read_text()
-entry = ("menuentry --hotkey=m 'MoyeOS 1.0.0 Install' {\n"
+entry = ("menuentry --hotkey=m 'MoyeOS 1.0.1 Install' {\n"
          "    set background_color=black\n"
          f"    linux    /install.amd/vmlinuz {params} vga=788 console=ttyS0,115200 --- quiet\n"
          "    initrd   /install.amd/gtk/initrd.gz\n}\n")
-assert 'MoyeOS 1.0.0 Install' not in text
+assert 'MoyeOS 1.0.1 Install' not in text
 text = text.replace("menuentry --hotkey=g 'Graphical install' {",
                     'set default=0\nset timeout=5\nset timeout_style=menu\n' + entry +
                     "menuentry --hotkey=g 'Graphical install' {", 1)
 grub.write_text(text)
 (root / 'isolinux/moyeos.cfg').write_text(
-    'label moyeos\n\tmenu label ^MoyeOS 1.0.0 Install\n\tmenu default\n'
+    'label moyeos\n\tmenu label ^MoyeOS 1.0.1 Install\n\tmenu default\n'
     '\tkernel /install.amd/vmlinuz\n'
     f'\tappend {params} vga=788 console=ttyS0,115200 initrd=/install.amd/gtk/initrd.gz --- quiet\n')
 menu = root / 'isolinux/menu.cfg'
 m = menu.read_text().replace('Debian GNU/Linux installer menu (BIOS mode)',
-                             'MoyeOS 1.0.0 installer menu (BIOS mode)')
+                             'MoyeOS 1.0.1 installer menu (BIOS mode)')
 m = m.replace('include gtk.cfg', 'include moyeos.cfg\ninclude gtk.cfg', 1)
 menu.write_text(m)
 gtk = root / 'isolinux/gtk.cfg'
@@ -101,14 +128,14 @@ spk = root / 'isolinux/spkgtk.cfg'
 s = spk.read_text().replace('timeout 300', 'timeout 50')
 s = s.replace('ontimeout /install.amd/vmlinuz vga=788 initrd=/install.amd/gtk/initrd.gz speakup.synth=soft --- quiet',
               'ontimeout moyeos')
-s = s.replace('otherwise speech synthesis will be started', 'otherwise MoyeOS 1.0.0 Install will be started')
+s = s.replace('otherwise speech synthesis will be started', 'otherwise MoyeOS 1.0.1 Install will be started')
 spk.write_text(s)
 print('iso-root modified')
 PYEOF
 
 log "packing ISO"
 rm -f "$OUT.tmp"
-xorriso -as mkisofs -r -V "MoyeOS 1.0.0 amd64" -J -joliet-long -cache-inodes \
+xorriso -as mkisofs -r -V "MoyeOS 1.0.1 amd64" -J -joliet-long -cache-inodes \
   -isohybrid-mbr "$WORK/isohybrid.bin" \
   -b isolinux/isolinux.bin -c isolinux/boot.cat \
   -boot-load-size 4 -boot-info-table -no-emul-boot \

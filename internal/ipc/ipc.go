@@ -189,11 +189,36 @@ func DefaultConfig() Config {
 
 // ---- 方法参数/结果 ----
 
+// NetworkState 是“网络初始化”状态，与账号 setup_done 严格区分：
+// 账号创建完成不代表路由已初始化。Initialized 仅当 netd 配置中
+// 接口非空、WAN 与 LAN 均已分配、DHCP 已启用，且 networkd
+// （WAN/LAN）、NetworkManager unmanaged、dnsmasq、nftables
+// 生成文件均已落盘且与当前配置生成结果一致时才为 true。
+// Reasons 为未初始化原因的稳定代码（已初始化时为空数组）。
+type NetworkState struct {
+	Initialized            bool     `json:"initialized"`
+	InterfacesConfigured   bool     `json:"interfaces_configured"`
+	WANAssigned            bool     `json:"wan_assigned"`
+	LANAssigned            bool     `json:"lan_assigned"`
+	DHCPEnabled            bool     `json:"dhcp_enabled"`
+	NetworkdWANGenerated   bool     `json:"networkd_wan_generated"`
+	NetworkdLANGenerated   bool     `json:"networkd_lan_generated"`
+	NMUnmanagedGenerated   bool     `json:"nm_unmanaged_generated"`
+	DNSMasqGenerated       bool     `json:"dnsmasq_generated"`
+	NFTablesGenerated      bool     `json:"nftables_generated"`
+	GeneratedFilesVerified bool     `json:"generated_files_verified"`
+	Reasons                []string `json:"reasons"`
+}
+
 type Status struct {
-	Version       string `json:"version"`
-	SetupDone     bool   `json:"setup_done"`
-	ConfigVersion int    `json:"config_version"`
-	UptimeSeconds int64  `json:"uptime_seconds"`
+	Version string `json:"version"`
+	// SetupDone 仅表示账号初始化（系统密码已设），不表示网络已初始化。
+	SetupDone          bool         `json:"setup_done"`
+	AccountSetupDone   bool         `json:"account_setup_done"`
+	NetworkInitialized bool         `json:"network_initialized"`
+	Network            NetworkState `json:"network"`
+	ConfigVersion      int          `json:"config_version"`
+	UptimeSeconds      int64        `json:"uptime_seconds"`
 }
 
 type InterfaceState struct {
@@ -202,14 +227,25 @@ type InterfaceState struct {
 	MAC  string   `json:"mac"`
 	IPs  []string `json:"ips"`
 	Role Role     `json:"role"` // 来自配置，未配置为 unused
+	// Owner 是该接口的管理者：systemd-networkd | NetworkManager |
+	// Docker | kernel（lo）。见 docs/network-ownership.md。
+	Owner string `json:"owner"`
 }
 
 type ApplyResult struct {
-	BackupPath       string `json:"backup_path,omitempty"`
-	AppliedToNetwork bool   `json:"applied_to_network"`
-	RolledBack       bool   `json:"rolled_back,omitempty"`
-	Health           string `json:"health,omitempty"`
-	Note             string `json:"note"`
+	BackupPath string `json:"backup_path,omitempty"`
+	// AppliedToNetwork 表示生成文件已下发且健康检查通过；
+	// ConfigPersisted/PersistVerified 表示配置已落盘并回读校验一致；
+	// NetworkInitialized 表示应用后网络初始化定义全部满足。
+	// 三者任一为 false 都不得宣称“路由已初始化”。
+	AppliedToNetwork   bool         `json:"applied_to_network"`
+	ConfigPersisted    bool         `json:"config_persisted"`
+	PersistVerified    bool         `json:"persist_verified"`
+	NetworkInitialized bool         `json:"network_initialized"`
+	Network            NetworkState `json:"network"`
+	RolledBack         bool         `json:"rolled_back,omitempty"`
+	Health             string       `json:"health,omitempty"`
+	Note               string       `json:"note"`
 }
 
 type InstallAppParams struct {
@@ -342,9 +378,13 @@ type Backup struct {
 }
 
 type RestoreBackupResult struct {
-	AppliedToNetwork bool     `json:"applied_to_network"`
-	BackupPath       string   `json:"backup_path,omitempty"` // 恢复前旧配置备份（可 rollback）
-	AppsInstalled    []string `json:"apps_installed"`
-	AppsSkipped      []string `json:"apps_skipped"`
-	Note             string   `json:"note"`
+	AppliedToNetwork   bool         `json:"applied_to_network"`
+	ConfigPersisted    bool         `json:"config_persisted"`
+	PersistVerified    bool         `json:"persist_verified"`
+	NetworkInitialized bool         `json:"network_initialized"`
+	Network            NetworkState `json:"network"`
+	BackupPath         string       `json:"backup_path,omitempty"` // 恢复前旧配置备份（可 rollback）
+	AppsInstalled      []string     `json:"apps_installed"`
+	AppsSkipped        []string     `json:"apps_skipped"`
+	Note               string       `json:"note"`
 }

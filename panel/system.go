@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"moyeos/internal/ipc"
 	"net"
 	"os"
 	"runtime"
@@ -53,6 +54,11 @@ type InterfaceInfo struct {
 	IPs     []string `json:"ips"`
 	RxBytes uint64   `json:"rx_bytes"`
 	TxBytes uint64   `json:"tx_bytes"`
+	// Role/Owner 见 docs/network-ownership.md：已分配 WAN/LAN
+	// 归 systemd-networkd，Wi-Fi/未分配归 NetworkManager，
+	// docker0/veth*/br-* 归 Docker，lo 归 kernel。
+	Role  string `json:"role"`
+	Owner string `json:"owner"`
 }
 
 // ---- 纯解析函数（可单元测试，不读文件） ----
@@ -291,10 +297,12 @@ func collectInterfaces() ([]InterfaceInfo, error) {
 	out := make([]InterfaceInfo, 0, len(ifaces))
 	for _, iface := range ifaces {
 		info := InterfaceInfo{
-			Name: iface.Name,
-			Up:   iface.Flags&net.FlagUp != 0,
-			MAC:  iface.HardwareAddr.String(),
-			IPs:  []string{},
+			Name:  iface.Name,
+			Up:    iface.Flags&net.FlagUp != 0,
+			MAC:   iface.HardwareAddr.String(),
+			IPs:   []string{},
+			Role:  string(ipc.RoleUnused),
+			Owner: ipc.InterfaceOwner(iface.Name, ipc.RoleUnused),
 		}
 		if addrs, err := iface.Addrs(); err == nil {
 			for _, addr := range addrs {

@@ -37,6 +37,8 @@ func doReq(t *testing.T, s *server, method, path, body, cookie string) (int, map
 		rdr = strings.NewReader("")
 	}
 	req := httptest.NewRequest(method, path, rdr)
+	req.Host = "127.0.0.1:8090"
+	req.RemoteAddr = "127.0.0.1:12345"
 	req.RemoteAddr = "127.0.0.1:12345"
 	if cookie != "" {
 		req.AddCookie(&http.Cookie{Name: sessionCookie, Value: cookie})
@@ -101,18 +103,20 @@ func TestSetupFlow(t *testing.T) {
 	}
 }
 
-func TestSetupLoopbackOnly(t *testing.T) {
+func TestSetupWANBlockedLANAllowed(t *testing.T) {
 	dir := t.TempDir()
 	s := &server{
 		auth: newAuthStore(filepath.Join(dir, "admin.json")),
 		netd: &netdClient{socketPath: filepath.Join(dir, "x.sock")},
 	}
 	req := httptest.NewRequest("POST", "/api/v1/setup", strings.NewReader(`{"password":"correct-horse-9"}`))
-	req.RemoteAddr = "192.168.1.50:12345"
+	req.Host = "127.0.0.1:8090"
+	req.RemoteAddr = "127.0.0.1:12345"
+	req.RemoteAddr = "203.0.113.9:12345"
 	rec := httptest.NewRecorder()
 	s.newMux().ServeHTTP(rec, req)
 	if rec.Code != http.StatusForbidden {
-		t.Errorf("non-loopback setup code = %d, want 403", rec.Code)
+		t.Errorf("WAN setup code = %d, want 403", rec.Code)
 	}
 }
 

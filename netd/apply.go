@@ -35,6 +35,41 @@ type applier struct {
 
 func (a *applier) path(rel string) string { return filepath.Join(a.prefix, rel) }
 
+// generatedFileMode 按目录定权限（不一刀切，见 security-audit 权限表）：
+// /etc/moyeos 下 dnsmasq/nftables 配置含网络拓扑且只由 root 服务读，
+// 0640；networkd/NM/sysctl/resolved 生成文件需各自守护进程
+// （systemd-network 用户、NM、systemd-sysctl）读取，0644。
+func generatedFileMode(rel string) os.FileMode {
+	if strings.HasPrefix(rel, "etc/moyeos/") {
+		return 0o640
+	}
+	return 0o644
+}
+
+// verifyGeneratedOnDisk 回读全部生成文件与目标内容比对，并确认
+// 不应存在的 managed 文件确已删除。任一不一致即应用失败回滚。
+func (a *applier) verifyGeneratedOnDisk(cfg ipc.Config) error {
+	files := generateFiles(cfg)
+	for rel, want := range files {
+		data, err := os.ReadFile(a.path(rel))
+		if err != nil {
+			return fmt.Errorf("generated file %s missing after write: %w", rel, err)
+		}
+		if string(data) != want {
+			return fmt.Errorf("generated file %s on disk differs from generated content", rel)
+		}
+	}
+	for _, rel := range managedFiles {
+		if _, ok := files[rel]; ok {
+			continue
+		}
+		if _, err := os.Stat(a.path(rel)); err == nil {
+			return fmt.Errorf("stale generated file %s still present", rel)
+		}
+	}
+	return nil
+}
+
 // dynamicManaged 返回现有动态生成文件（VLAN/网桥，20-moyeos-*）相对路径。
 func (a *applier) dynamicManaged() []string {
 	matches, _ := filepath.Glob(a.path("etc/systemd/network/20-moyeos-*"))
@@ -108,7 +143,7 @@ func (a *applier) restoreSnapshot(dir string) error {
 		if err := os.MkdirAll(filepath.Dir(a.path(rel)), 0o755); err != nil {
 			return err
 		}
-		if err := os.WriteFile(a.path(rel), data, 0o644); err != nil {
+		if err := os.WriteFile(a.path(rel), data, generatedFileMode(rel)); err != nil {
 			return err
 		}
 	}
@@ -125,7 +160,7 @@ func (a *applier) restoreSnapshot(dir string) error {
 		if err := os.MkdirAll(filepath.Dir(a.path(rel)), 0o755); err != nil {
 			return err
 		}
-		if err := os.WriteFile(a.path(rel), data, 0o644); err != nil {
+		if err := os.WriteFile(a.path(rel), data, generatedFileMode(rel)); err != nil {
 			return err
 		}
 	}
@@ -149,11 +184,20 @@ func (a *applier) writeFiles(cfg ipc.Config) error {
 		}
 	}
 	for rel, content := range files {
-		if err := os.MkdirAll(filepath.Dir(a.path(rel)), 0o755); err != nil {
+		// 父目录按目录定权限：etc/moyeos 0750，其余系统目录 0755。
+		// MkdirAll 不改已存在目录（镜像/安装脚本显式 chmod 对齐）。
+		dirMode := os.FileMode(0o755)
+		if strings.HasPrefix(rel, "etc/moyeos/") {
+			dirMode = 0o750
+		}
+		if err := os.MkdirAll(filepath.Dir(a.path(rel)), dirMode); err != nil {
 			return err
 		}
 		tmp := a.path(rel) + ".tmp"
-		if err := os.WriteFile(tmp, []byte(content), 0o644); err != nil {
+		if err := os.WriteFile(tmp, []byte(content), generatedFileMode(rel)); err != nil {
+			return err
+		}
+		if err := os.Chmod(tmp, generatedFileMode(rel)); err != nil {
 			return err
 		}
 		if err := os.Rename(tmp, a.path(rel)); err != nil {
@@ -309,6 +353,9 @@ func (a *applier) applyNetwork(cfg ipc.Config) (ipc.ApplyResult, error) {
 	if err := a.writeFiles(cfg); err != nil {
 		return fail("write generated files", err)
 	}
+	if err := a.verifyGeneratedOnDisk(cfg); err != nil {
+		return fail("verify generated files on disk", err)
+	}
 	if err := a.validateGenerated(cfg); err != nil {
 		return fail("validate generated files", err)
 	}
@@ -324,7 +371,11 @@ func (a *applier) applyNetwork(cfg ipc.Config) (ipc.ApplyResult, error) {
 	}
 	res.AppliedToNetwork = true
 	res.Health = "ok"
-	res.Note = "network config applied: systemd-networkd + dnsmasq + nftables"
+	// 按目标配置 + 磁盘生成文件判定；调用方落盘后还会以已保存
+	// 配置复核并填充 ConfigPersisted/PersistVerified。
+	res.Network = computeNetworkState(cfg, a.prefix)
+	res.NetworkInitialized = res.Network.Initialized
+	res.Note = applyNote(res.Network)
 	return res, nil
 }
 
@@ -376,6 +427,9 @@ func (a *applier) bootRecover(cfg ipc.Config) error {
 		return nil
 	}
 	if err := a.writeFiles(cfg); err != nil {
+		return err
+	}
+	if err := a.verifyGeneratedOnDisk(cfg); err != nil {
 		return err
 	}
 	if err := a.validateGenerated(cfg); err != nil {

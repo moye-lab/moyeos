@@ -9,9 +9,11 @@ Docker Engine 是独立系统服务，关闭本窗口/daemon 不会停止任何�
 
 警告：Docker socket 权限等同 root。
 """
+import grp
 import http.client
 import json
 import os
+import shlex
 import socket
 import sys
 import time
@@ -84,6 +86,31 @@ def strip_docker_frames(data):
     return b"".join(out).decode("utf-8", "replace")
 
 
+def ensure_docker_group():
+    """setup 后加入 docker 组但桌面会话未刷新时，经 sg docker 重执行，
+    无需注销/管理员手动处理。已在会话组内或非成员则不动作。"""
+    if os.environ.get("MOYEOS_DOCKER_SG") or os.geteuid() == 0:
+        return
+    if not os.path.exists(DOCKER_SOCK) or os.access(DOCKER_SOCK, os.W_OK):
+        return
+    try:
+        g = grp.getgrnam("docker")
+    except KeyError:
+        return
+    import pwd
+    user = pwd.getpwuid(os.getuid()).pw_name
+    if user not in g.gr_mem and os.getgid() != g.gr_gid:
+        return
+    if g.gr_gid in os.getgroups():
+        return
+    os.environ["MOYEOS_DOCKER_SG"] = "1"
+    cmd = shlex.join([sys.executable, os.path.abspath(__file__)] + sys.argv[1:])
+    try:
+        os.execvp("sg", ["sg", "docker", "-c", cmd])
+    except OSError:
+        pass
+
+
 def daemon():
     for d in (data_dir(), log_dir()):
         os.makedirs(d, exist_ok=True)
@@ -109,16 +136,19 @@ def daemon():
 
 
 def selftest():
+    ensure_docker_group()
     frame = bytes([1, 0, 0, 0, 0, 0, 0, 5]) + b"hello" \
         + bytes([2, 0, 0, 0, 0, 0, 0, 3]) + b"err"
     assert strip_docker_frames(frame) == "helloerr"
     assert strip_docker_frames(b"plain tty output") == "plain tty output"
     print(f"{APP_ID} selftest ok (socket={DOCKER_SOCK} "
-          f"exists={os.path.exists(DOCKER_SOCK)})")
+          f"exists={os.path.exists(DOCKER_SOCK)} "
+          f"writable={os.access(DOCKER_SOCK, os.W_OK)})")
     return 0
 
 
 def window():
+    ensure_docker_group()
     try:
         import gi
         gi.require_version("Gtk", "3.0")

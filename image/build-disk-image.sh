@@ -13,7 +13,7 @@
 # uids (the sandbox workspace mount does not), hence /root by default.
 set -euo pipefail
 
-VERSION="${MOYEOS_VERSION:-1.0.0}"
+VERSION="${MOYEOS_VERSION:-1.0.1}"
 BASE="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="${MOYEOS_WORK:-/root/moyeos-disk-build-phase23}"
 ROOTFS="$WORK/rootfs"
@@ -35,16 +35,69 @@ ROOT_SIZE=$((DISK_SECTORS - ROOT_START - 2048))
 log() { echo "[moyeos] $*"; }
 die() { echo "[moyeos] ERROR: $*" >&2; exit 1; }
 
+# Pinned third-party cores (Mihomo/AdGuard Home) live outside the repo;
+# image/fetch-cores.sh owns the versions + SHA256 pins. See
+# image/BUILD-DEPS.md for the full build dependency list.
+CORES_DIR="${MOYEOS_CORES_DIR:-$BASE/../cores}"
+
 [ "$(id -u)" = "0" ] || die "must run as root"
-[ -f "$PANEL" ] || die "panel binary missing: $PANEL"
-[ -f "$SERVICE" ] || die "panel service missing: $SERVICE"
-[ -f "$NETD" ] || die "netd binary missing: $NETD"
-[ -f "$CENTER" ] || die "center binary missing: $CENTER"
-[ -f "$NETD_SERVICE" ] || die "netd service missing: $NETD_SERVICE"
-for t in debootstrap qemu-img sfdisk mkfs.ext4 mkfs.vfat mcopy python3; do
-  command -v "$t" >/dev/null || die "missing host tool: $t"
+# Clean build: MOYEOS_CLEAN=1 drops the cached rootfs work dir (the
+# .debootstrap-done/.rootfs-done markers otherwise reuse it as-is, see
+# the cache note below) so the image is built from scratch.
+if [ "${MOYEOS_CLEAN:-0}" = 1 ]; then
+  if [ -z "$WORK" ] || [ "$WORK" = "/" ]; then
+    die "refusing MOYEOS_CLEAN with unsafe MOYEOS_WORK=$WORK"
+  fi
+  log "MOYEOS_CLEAN=1: removing $WORK"
+  rm -rf "$WORK"
+fi
+for f in "$PANEL" "$SERVICE" "$NETD" "$CENTER" "$NETD_SERVICE" \
+         "$BASE/deploy/moyeos-dnsmasq.service" \
+         "$BASE/deploy/moyeos-nftables.service" \
+         "$BASE/center/src-tauri/icons/icon.png"; do
+  [ -f "$f" ] || die "build input missing: $f (see image/BUILD-DEPS.md)"
 done
+for a in moyeos-hello moyeos-center moyeos-mihomo-manager \
+         moyeos-docker-manager moyeos-adguard-manager moyeos-wireguard-manager; do
+  [ -f "$BASE/apps/$a/manifest.json" ] || die "app bundle manifest missing: apps/$a/manifest.json"
+  [ -f "$BASE/apps/$a/icon.png" ] || die "app bundle icon missing: apps/$a/icon.png"
+  # moyeos-center ships as the Tauri binary above, not an apps/ binary.
+  [ "$a" = "moyeos-center" ] || [ -f "$BASE/apps/$a/$a" ] \
+    || die "app bundle binary missing: apps/$a/$a"
+done
+for t in debootstrap qemu-img sfdisk mkfs.ext4 mkfs.vfat mcopy mmd \
+         python3 truncate sha256sum awk install chroot mount umount; do
+  command -v "$t" >/dev/null || die "missing host tool: $t (see image/BUILD-DEPS.md)"
+done
+# Missing or wrong cores fail the build here, before any rootfs work:
+# shipping an image whose Mihomo/AdGuard managers have no core binary
+# is never acceptable.
+[ -x "$BASE/image/fetch-cores.sh" ] || die "image/fetch-cores.sh missing or not executable"
+"$BASE/image/fetch-cores.sh" --verify "$CORES_DIR" \
+  || die "pinned cores missing/mismatched in $CORES_DIR; run image/fetch-cores.sh first"
 mkdir -p "$WORK" "$BASE/dist" "$BASE/disk-build"
+
+# Cache invalidation: $WORK/.debootstrap-done and .rootfs-done make the
+# rootfs stage below a no-op on re-runs, keyed on nothing. Changing the
+# panel/netd/center binaries, the cores, app bundles or this script
+# does NOT invalidate a cached rootfs. We fingerprint those inputs and
+# warn loudly on drift (MOYEOS_STRICT_CACHE=1 turns the warning into a
+# failure); MOYEOS_CLEAN=1 is the way to force a from-scratch rootfs.
+inputs_fingerprint() {
+  sha256sum "$0" "$PANEL" "$NETD" "$CENTER" \
+    "$CORES_DIR/mihomo" "$CORES_DIR/AdGuardHome" 2>/dev/null | sha256sum | awk '{print $1}'
+}
+if [ -f "$WORK/.rootfs-done" ]; then
+  CURRENT_FINGERPRINT="$(inputs_fingerprint)"
+  CACHED_FINGERPRINT="$(cat "$WORK/.inputs-fingerprint" 2>/dev/null || echo none)"
+  if [ "$CURRENT_FINGERPRINT" != "$CACHED_FINGERPRINT" ]; then
+    log "WARNING: cached rootfs in $WORK was built from different inputs (script/panel/netd/center/cores changed); it will be reused as-is"
+    log "WARNING: run with MOYEOS_CLEAN=1 for a from-scratch rootfs"
+    if [ "${MOYEOS_STRICT_CACHE:-0}" = 1 ]; then
+      die "stale rootfs cache and MOYEOS_STRICT_CACHE=1; rerun with MOYEOS_CLEAN=1"
+    fi
+  fi
+fi
 
 # ---------- rootfs ----------
 if [ ! -f "$WORK/.rootfs-done" ]; then
@@ -222,15 +275,22 @@ PYEOF
     id moye >/dev/null 2>&1 || useradd -m -s /bin/bash moye
     # Phase 1: no public default password. moye password stays locked
     # until first-boot setup in MoyeOS Center (via netd complete_setup).
-    # docker group is granted only after setup (docker == root-equivalent,
-    # must not be available to the pre-setup autologin session).
-    usermod -aG sudo,ssl-cert moye
+    getent group moyeos >/dev/null || groupadd --system moyeos
+    getent group docker >/dev/null || groupadd --system docker
+    # moyeos+docker 组在首次登录前授予，避免 setup 后桌面会话组不生效
+    # 导致 Manager 报 socket 权限不足（用户实测）。
+    usermod -aG sudo,ssl-cert,moyeos,docker moye
     passwd -l moye
     passwd -l root
-    getent group moyeos >/dev/null || groupadd --system moyeos
     id moyeos-panel >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin -g moyeos moyeos-panel
     usermod -aG moyeos moyeos-panel
-    systemctl enable NetworkManager ssh docker xrdp lightdm systemd-timesyncd || true
+    systemctl enable NetworkManager docker lightdm systemd-timesyncd || true
+    systemctl disable ssh xrdp xrdp-sesman || true
+    # ssh.service 的 Alias=sshd.service 符号链接残留会使 is-enabled 仍报
+    # enabled（实测）；删别名与 wants 链接，Center 开启时 systemctl enable 重建。
+    rm -f /etc/systemd/system/sshd.service \
+          /etc/systemd/system/multi-user.target.wants/ssh.service \
+          /etc/systemd/system/sockets.target.wants/ssh.socket
     systemctl set-default graphical.target
   '
 
@@ -244,6 +304,11 @@ PYEOF
   install -m 0644 "$NETD_SERVICE" "$ROOTFS/etc/systemd/system/moyeos-netd.service"
   install -m 0644 "$BASE/deploy/moyeos-dnsmasq.service" "$ROOTFS/etc/systemd/system/moyeos-dnsmasq.service"
   install -m 0644 "$BASE/deploy/moyeos-nftables.service" "$ROOTFS/etc/systemd/system/moyeos-nftables.service"
+  # 桌面启动器预信任：autostart 在 moye 会话内写 gio metadata::trusted，
+  # 增量镜像/预装入口无构建期 metadata 时靠它兜底（幂等）。
+  install -m 0755 "$BASE/deploy/moyeos-trust-launchers" "$ROOTFS/usr/local/bin/moyeos-trust-launchers"
+  install -Dm 0644 "$BASE/deploy/moyeos-trust-launchers.desktop" "$ROOTFS/etc/xdg/autostart/moyeos-trust-launchers.desktop"
+  install -Dm 0755 "$BASE/deploy/xrdp-startwm.sh" "$ROOTFS/etc/xrdp/startwm.sh"
   # Phase 2 应用框架：bundle 目录 + Center 预装注册表
   mkdir -p "$ROOTFS/usr/share/moyeos/bundles/moyeos-hello" "$ROOTFS/usr/share/moyeos/bundles/moyeos-center" \
     "$ROOTFS/var/lib/moyeos/apps" "$ROOTFS/etc/moyeos/apps/moyeos-center" \
@@ -259,10 +324,15 @@ PYEOF
     install -m 0644 "$BASE/apps/$a/manifest.json" "$ROOTFS/usr/share/moyeos/bundles/$a/"
     install -m 0755 "$BASE/apps/$a/$a" "$ROOTFS/usr/share/moyeos/bundles/$a/"
     install -m 0644 "$BASE/apps/$a/icon.png" "$ROOTFS/usr/share/moyeos/bundles/$a/"
+    install -Dm 0644 "$BASE/apps/$a/icon.png" "$ROOTFS/usr/share/icons/hicolor/512x512/apps/$a.png"
   done
+  install -Dm 0644 "$BASE/apps/moyeos-hello/icon.png" "$ROOTFS/usr/share/icons/hicolor/512x512/apps/moyeos-hello.png"
+  chroot "$ROOTFS" gtk-update-icon-cache -f /usr/share/icons/hicolor || true
   mkdir -p "$ROOTFS/etc/wireguard"; chmod 700 "$ROOTFS/etc/wireguard"
-  [ -f "$BASE/../cores/mihomo" ] && install -m 0755 "$BASE/../cores/mihomo" "$ROOTFS/usr/local/bin/mihomo"
-  [ -f "$BASE/../cores/AdGuardHome" ] && install -m 0755 "$BASE/../cores/AdGuardHome" "$ROOTFS/usr/local/bin/AdGuardHome"
+  # Cores were verified against the pins before the build started;
+  # install unconditionally (a missing core already failed the build).
+  install -m 0755 "$CORES_DIR/mihomo" "$ROOTFS/usr/local/bin/mihomo"
+  install -m 0755 "$CORES_DIR/AdGuardHome" "$ROOTFS/usr/local/bin/AdGuardHome"
   cat > "$ROOTFS/var/lib/moyeos/apps/registry.json" <<'REGEOF'
 {
   "apps": [
@@ -270,7 +340,7 @@ PYEOF
       "manifest": {
         "id": "moyeos-center",
         "name": "MoyeOS Center",
-        "version": "1.0.0",
+        "version": "1.0.1",
         "description": "MoyeOS 本地网络管理中心（独立窗口，预装）",
         "icon": "icon.png",
         "exec": "moyeos-center",
@@ -303,20 +373,49 @@ JSONEOF
 autologin-user=moye
 autologin-user-timeout=0
 LDEOF
+  # Docker 接口所有权（docs/network-ownership.md）：首次 apply 前
+  # NetworkManager 也不得接管 docker0/veth*/br-*；netd apply 时
+  # 重生成同名文件并加入已分配 WAN/LAN。
+  install -Dm 0644 "$BASE/deploy/10-moyeos-unmanaged.conf" \
+    "$ROOTFS/etc/NetworkManager/conf.d/10-moyeos-unmanaged.conf"
+  # 目录权限逐个定（docs/security-audit.md 权限表，不一刀切 0755）。
+  # 构建机 umask 可能把 mkdir -p 建成 0770，必须显式 chmod 对齐
+  # unit 的 ConfigurationDirectoryMode/StateDirectoryMode，
+  # 否则 systemd 报 mode differs 警告。
   chroot "$ROOTFS" bash -c '
-    chown moyeos-panel:moyeos /var/lib/moyeos
-    chmod 700 /var/lib/moyeos /var/lib/moyeos-netd
+    chown root:moyeos /etc/moyeos
+    chmod 750 /etc/moyeos
+    chown root:moyeos /etc/moyeos/apps
+    chmod 710 /etc/moyeos/apps
+    chown moye:moye /etc/moyeos/apps/moyeos-center
+    chmod 750 /etc/moyeos/apps/moyeos-center
     chown root:moyeos /etc/moyeos/netd.json
     chmod 600 /etc/moyeos/netd.json
-  ' 
+    chown moyeos-panel:moyeos /var/lib/moyeos
+    chmod 710 /var/lib/moyeos
+    chown root:moyeos /var/lib/moyeos/apps
+    chmod 710 /var/lib/moyeos/apps
+    chown moye:moye /var/lib/moyeos/apps/moyeos-center
+    chmod 750 /var/lib/moyeos/apps/moyeos-center
+    chown root:moyeos /var/lib/moyeos/apps/registry.json
+    chmod 600 /var/lib/moyeos/apps/registry.json
+    chown root:moyeos /var/lib/moyeos-netd /var/lib/moyeos-netd/backups
+    chmod 700 /var/lib/moyeos-netd /var/lib/moyeos-netd/backups
+    chown root:moyeos /var/log/moyeos
+    chmod 750 /var/log/moyeos
+    chown root:moyeos /var/log/moyeos/apps
+    chmod 710 /var/log/moyeos/apps
+    chown moye:moye /var/log/moyeos/apps/moyeos-center
+    chmod 750 /var/log/moyeos/apps/moyeos-center
+  '
   mkdir -p "$ROOTFS/etc/skel/Desktop" "$ROOTFS/etc/profile.d" "$ROOTFS/home/moye/Desktop"
   cat > "$ROOTFS/etc/skel/Desktop/moyeos-panel.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application
-Name=MoyeOS Center
+Name=Center
 Comment=MoyeOS 本地网络管理中心（独立窗口）
 Exec=/usr/local/bin/moyeos-center
-Icon=moyeos-center
+Icon=/usr/share/icons/hicolor/512x512/apps/moyeos-center.png
 Terminal=false
 Categories=Network;
 EOF
@@ -328,8 +427,11 @@ export QT_IM_MODULE=fcitx
 export XMODIFIERS=@im=fcitx
 EOF
   cp "$ROOTFS/etc/skel/Desktop/moyeos-panel.desktop" "$ROOTFS/home/moye/Desktop/"
-  install -Dm 0644 "$ROOTFS/etc/skel/Desktop/moyeos-panel.desktop" "$ROOTFS/usr/share/applications/moyeos-center.desktop"
-  cp "$ROOTFS/etc/skel/.xsession" "$ROOTFS/home/moye/.xsession"
+  chmod 0755 "$ROOTFS/home/moye/Desktop/moyeos-panel.desktop"
+  chroot "$ROOTFS" runuser -u moye -- dbus-run-session -- gio set /home/moye/Desktop/moyeos-panel.desktop metadata::trusted true || true
+  sed 's/^Name=Center$/Name=MoyeOS Center/' "$ROOTFS/etc/skel/Desktop/moyeos-panel.desktop" > "$ROOTFS/usr/share/applications/moyeos-center.desktop"
+  chmod 0644 "$ROOTFS/usr/share/applications/moyeos-center.desktop"
+  cp "$ROOTFS/etc/skel/.xsession" "$ROOTFS/home/moye/.xsession"; chmod 0755 "$ROOTFS/etc/skel/.xsession" "$ROOTFS/home/moye/.xsession"
   chroot "$ROOTFS" chown -R moye:moye /home/moye
 
   cat > "$ROOTFS/usr/local/sbin/moyeos-grow-root" <<'EOF'
@@ -405,8 +507,15 @@ EOF
   trap - EXIT
   rm -f "$ROOTFS"/dev/null "$ROOTFS"/dev/zero "$ROOTFS"/dev/full \
         "$ROOTFS"/dev/random "$ROOTFS"/dev/urandom "$ROOTFS"/dev/tty
+  inputs_fingerprint > "$WORK/.inputs-fingerprint"
   touch "$WORK/.rootfs-done"
 fi
+
+# A cached rootfs (.rootfs-done from an older build) must still contain
+# the pinned cores; if it does not, fail instead of shipping an image
+# without them.
+"$BASE/image/fetch-cores.sh" --verify "$ROOTFS/usr/local/bin" \
+  || die "rootfs at $ROOTFS lacks the pinned cores (stale cache?); rerun with MOYEOS_CLEAN=1"
 
 # ---------- disk image ----------
 ROOT_UUID=$(cat /proc/sys/kernel/random/uuid)
@@ -444,6 +553,17 @@ chmod 644 "$ROOTFS"/etc/systemd/system/moyeos-*.service \
   "$ROOTFS"/etc/default/locale "$ROOTFS"/etc/timezone \
   "$ROOTFS"/etc/network/interfaces "$ROOTFS"/etc/profile.d/moyeos-fcitx5.sh \
   "$ROOTFS"/etc/skel/.xsession "$ROOTFS"/home/moye/.xsession 2>/dev/null || true
+
+# ISO payload: rootfs tarball. The installer extracts this onto the
+# d-i-mounted /target instead of dd'ing a partition image: d-i holds
+# open files on the base system, so unmounting and overwriting the
+# partition corrupts the new fs (detached superblock writeback) and
+# remounting the same device then fails EBUSY.
+log "creating rootfs tarball for ISO (disk-build/root.tar.gz)"
+tar --numeric-owner --xattrs --acls --selinux -czf "$BASE/disk-build/root.tar.gz.tmp" \
+  -C "$ROOTFS" --exclude=./proc --exclude=./sys --exclude=./dev \
+  --exclude=./run --exclude='./tmp/*' --exclude='./boot/efi/*' .
+mv "$BASE/disk-build/root.tar.gz.tmp" "$BASE/disk-build/root.tar.gz"
 
 log "creating root partition image (mkfs.ext4 -d)"
 ROOTIMG="$BASE/disk-build/root.img"
