@@ -186,10 +186,12 @@ func TestBypassToDesktopCleanupMatrix(t *testing.T) {
 	if _, err := os.Stat(s.applier.sysctlOwnershipFile()); !os.IsNotExist(err) {
 		t.Error("所有权应全部释放")
 	}
-	// 绝不 flush 别人的东西
+	// 绝不 flush 别人的防火墙（自己旧接口的 addr/route flush 是
+	// Part C 的接口释放，不在此列，见 TestDepartedIfaceRelease）
 	for _, c := range f.commands {
-		if strings.Contains(c, "flush") || strings.Contains(c, " -F") {
-			t.Errorf("出现 flush 类命令: %s", c)
+		if (strings.HasPrefix(c, "iptables") || strings.HasPrefix(c, "nft")) &&
+			(strings.Contains(c, "flush") || strings.Contains(c, " -F")) {
+			t.Errorf("出现防火墙 flush 类命令: %s", c)
 		}
 	}
 }
@@ -344,7 +346,7 @@ func TestRestoreRestartOrder(t *testing.T) {
 	f := newFakeSystem()
 	s := fakeServer(t, f)
 	f.commands = nil
-	if err := s.applier.restartServicesAfterRestore(); err != nil {
+	if err := s.applier.restartServicesAfterRestore(s.applier.managedIfacesOnDisk()); err != nil {
 		t.Fatal(err)
 	}
 	if idx(f.commands, "restart systemd-networkd") > idx(f.commands, "restart NetworkManager") {
@@ -354,7 +356,7 @@ func TestRestoreRestartOrder(t *testing.T) {
 		t.Fatal(resp.Error)
 	}
 	f.commands = nil
-	if err := s.applier.restartServicesAfterRestore(); err != nil {
+	if err := s.applier.restartServicesAfterRestore(s.applier.managedIfacesOnDisk()); err != nil {
 		t.Fatal(err)
 	}
 	if idx(f.commands, "restart NetworkManager") > idx(f.commands, "restart systemd-networkd") {
@@ -396,5 +398,97 @@ func TestDockerUserReconciliation(t *testing.T) {
 	}
 	if s.reconcileDockerUserRules() || len(f.moyeosRules()) != 0 {
 		t.Errorf("桌面模式不许把规则加回来: %v", f.rules)
+	}
+}
+
+// 阶段 3 Part C 真 VM 裁定之二：Docker 在跑（FORWARD DROP）时端口
+// 转发新连接被吃——DOCKER-USER 的 WAN->LAN 只有 established。
+// 修复后每条启用的转发在 DOCKER-USER 有同形条目（tcpudp 拆两条），
+// 周期对账认得它（已对不重写、PF 变了要重对）。
+func TestPortForwardDockerUserRules(t *testing.T) {
+	f := newFakeSystem()
+	s := fakeServer(t, f)
+	cfg := validConfig()
+	cfg.PortForwards = []ipc.PortForward{
+		{Name: "web", Proto: "tcp", WANPort: 18080, LANIP: "192.168.50.134", LANPort: 18082, Enabled: true},
+		{Name: "game", Proto: "tcpudp", WANPort: 27015, LANIP: "192.168.50.11", LANPort: 27015, Enabled: true},
+		{Name: "off", Proto: "udp", WANPort: 51820, LANIP: "192.168.50.12", LANPort: 51820, Enabled: false},
+	}
+	if resp := call(t, s, ipc.MethodApplyConfig, cfg); !resp.OK {
+		t.Fatal(resp.Error)
+	}
+	joined := strings.Join(f.moyeosRules(), "\n")
+	for _, want := range []string{
+		"-i eth0 -o eth1 -d 192.168.50.134 -p tcp -m tcp --dport 18082",
+		"-i eth0 -o eth1 -d 192.168.50.11 -p tcp -m tcp --dport 27015",
+		"-i eth0 -o eth1 -d 192.168.50.11 -p udp -m udp --dport 27015",
+	} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("DOCKER-USER 缺 PF 条目 %q:\n%s", want, joined)
+		}
+	}
+	if strings.Contains(joined, "51820") {
+		t.Error("禁用的转发不许进 DOCKER-USER")
+	}
+	if s.reconcileDockerUserRules() {
+		t.Error("含 PF 的规则集已对时不许重写")
+	}
+	// 链被 flush 成只有基础两条：对账必须把 PF 条目补回。
+	f.rules = []string{
+		"-A DOCKER-USER -i eth1 -o eth0 -m comment --comment moyeos -j ACCEPT",
+		"-A DOCKER-USER -i eth0 -o eth1 -m conntrack --ctstate RELATED,ESTABLISHED -m comment --comment moyeos -j ACCEPT",
+		"-A DOCKER-USER -j RETURN",
+	}
+	if !s.reconcileDockerUserRules() || len(f.moyeosRules()) != 5 {
+		t.Errorf("PF 条目缺失时对账应补齐: %v", f.rules)
+	}
+}
+
+// 阶段 3 Part C 真 VM 裁定之三：networkd 重启不撤 DHCP 地址/路由、
+// 不删 VLAN 接口，双网卡 router->desktop 后 NM 把 WAN 认成
+// "connected (externally)"、DNS 全死。离开管理的口必须显式释放，
+// 且在 NM 重启之前；仍在管理的口一根汗毛不碰。
+func TestDepartedIfaceRelease(t *testing.T) {
+	idx := func(cmds []string, substr string) int {
+		for i, c := range cmds {
+			if strings.Contains(c, substr) {
+				return i
+			}
+		}
+		return -1
+	}
+	f := newFakeSystem()
+	s := fakeServer(t, f)
+	cfg := validConfig()
+	cfg.VLANs = []ipc.VLANConfig{{Parent: "eth1", ID: 10, Address: "192.168.60.1/24"}}
+	if resp := call(t, s, ipc.MethodApplyConfig, cfg); !resp.OK {
+		t.Fatal(resp.Error)
+	}
+	f.commands = nil
+	// 原样再 apply：没有口离开，不许 flush 任何口。
+	if resp := call(t, s, ipc.MethodApplyConfig, cfg); !resp.OK {
+		t.Fatal(resp.Error)
+	}
+	if f.ran("addr flush") || f.ran("link del") {
+		t.Errorf("仍在管理的口被释放了: %v", f.commands)
+	}
+	f.commands = nil
+	if resp := call(t, s, ipc.MethodApplyConfig, desktopConfig()); !resp.OK {
+		t.Fatal(resp.Error)
+	}
+	for _, want := range []string{
+		"ip addr flush dev eth0 scope global", "ip route flush dev eth0",
+		"ip addr flush dev eth1 scope global", "ip link del dev eth1.10",
+	} {
+		if !f.ran(want) {
+			t.Errorf("切桌面缺释放命令 %q: %v", want, f.commands)
+		}
+	}
+	if !(idx(f.commands, "restart systemd-networkd") < idx(f.commands, "addr flush dev eth0") &&
+		idx(f.commands, "addr flush dev eth0") < idx(f.commands, "restart NetworkManager")) {
+		t.Errorf("顺序应 networkd 重启 -> 释放 -> NM 重启: %v", f.commands)
+	}
+	if f.ran("flush dev docker0") || f.ran("flush dev wlan0") {
+		t.Errorf("没管过的口不许碰: %v", f.commands)
 	}
 }

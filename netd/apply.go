@@ -290,7 +290,7 @@ func (a *applier) validateGenerated(cfg ipc.Config) error {
 // 随后撤址，机器就停在无 IPv4、NM 永远不发 DHCP 的状态（文件/
 // sysctl/规则全对，网是死的）。命令失败即返回错误触发回滚
 // （NM 不存在/未运行时容忍）。
-func (a *applier) restartServices(cfg ipc.Config) error {
+func (a *applier) restartServices(cfg ipc.Config, prev managedIfaces) error {
 	networkdOwns := false
 	for rel := range generateFiles(cfg) {
 		if strings.HasPrefix(rel, "etc/systemd/network/") {
@@ -306,15 +306,22 @@ func (a *applier) restartServices(cfg ipc.Config) error {
 		}
 		return nil
 	}
+	target := ifacesFromGenerated(generateFiles(cfg))
 	if networkdOwns {
 		_, _ = a.run("systemctl", "restart", "NetworkManager")
 		if err := restartNetworkd(); err != nil {
 			return err
 		}
+		if a.releaseDepartedIfaces(prev, target) {
+			// 有口刚交还 NM：它重启时那口还挂着 networkd 的
+			// DHCP 地址，再重启一次让它看到干净接口。
+			_, _ = a.run("systemctl", "restart", "NetworkManager")
+		}
 	} else {
 		if err := restartNetworkd(); err != nil {
 			return err
 		}
+		a.releaseDepartedIfaces(prev, target)
 		_, _ = a.run("systemctl", "restart", "NetworkManager")
 	}
 	// sysctl 运行时立即生效（sysctl.d 只在开机读）：期望值来自
@@ -430,6 +437,7 @@ func (a *applier) applyNetworkOpts(cfg ipc.Config, opts applyOptions) (ipc.Apply
 		return ipc.ApplyResult{}, fmt.Errorf("snapshot: %w", err)
 	}
 	res := ipc.ApplyResult{BackupPath: snap}
+	prev := a.managedIfacesOnDisk()
 	fail := func(stage string, cause error) (ipc.ApplyResult, error) {
 		// 失败必须进 journal：远程应用失败时连接往往已断，HTTP
 		// 响应回不去，journal 是事后唯一的诊断依据（阶段 3
@@ -439,12 +447,13 @@ func (a *applier) applyNetworkOpts(cfg ipc.Config, opts applyOptions) (ipc.Apply
 			res.Note = fmt.Sprintf("forced apply: %s failed, NOT rolling back to snapshot: %v", stage, cause)
 			return res, fmt.Errorf("%s: %w", stage, cause)
 		}
+		failed := a.managedIfacesOnDisk() // 失败配置可能已接管新口
 		if rerr := a.restoreSnapshot(snap); rerr != nil {
 			res.Note = fmt.Sprintf("%s failed (%v); rollback restore also failed: %v", stage, cause, rerr)
 			return res, fmt.Errorf("%s: %w (rollback restore failed: %v)", stage, cause, rerr)
 		}
 		// 用恢复后的文件重新拉起后端（旧配置形态未知，按文件存在性重启）。
-		_ = a.restartServicesAfterRestore()
+		_ = a.restartServicesAfterRestore(failed)
 		res.RolledBack = true
 		res.Note = fmt.Sprintf("%s failed, rolled back to snapshot: %v", stage, cause)
 		return res, fmt.Errorf("%s failed, rolled back: %w", stage, cause)
@@ -458,7 +467,7 @@ func (a *applier) applyNetworkOpts(cfg ipc.Config, opts applyOptions) (ipc.Apply
 	if err := a.validateGenerated(cfg); err != nil {
 		return fail("validate generated files", err)
 	}
-	if err := a.restartServices(cfg); err != nil {
+	if err := a.restartServices(cfg, prev); err != nil {
 		return fail("restart network services", err)
 	}
 	if !opts.force {
@@ -486,7 +495,7 @@ func (a *applier) applyNetworkOpts(cfg ipc.Config, opts applyOptions) (ipc.Apply
 // 静态地址的接口认成 "connected (externally)"，回滚完机器无
 // IPv4、永远不发 DHCP（阶段 3 Part B UI 真 VM 实证：首次向导
 // 应用失败回滚后 ens3 只剩 fe80）。
-func (a *applier) restartServicesAfterRestore() error {
+func (a *applier) restartServicesAfterRestore(prev managedIfaces) error {
 	networkdOwns := false
 	for _, n := range []string{"wan", "lan", "wan2", "bypass"} {
 		if _, err := os.Stat(a.path("etc/systemd/network/10-moyeos-" + n + ".network")); err == nil {
@@ -499,7 +508,8 @@ func (a *applier) restartServicesAfterRestore() error {
 	if _, err := a.run("systemctl", "restart", "systemd-networkd"); err != nil {
 		return err
 	}
-	if !networkdOwns {
+	released := a.releaseDepartedIfaces(prev, a.managedIfacesOnDisk())
+	if !networkdOwns || released {
 		_, _ = a.run("systemctl", "restart", "NetworkManager")
 	}
 	if _, err := os.Stat(a.path("etc/moyeos/dnsmasq.conf")); err == nil {
@@ -521,6 +531,8 @@ func (a *applier) restartServicesAfterRestore() error {
 	if _, err := os.Stat(a.path("etc/moyeos/nftables.conf")); err == nil {
 		_, _ = a.run("systemctl", "restart", "moyeos-nftables")
 		// 从恢复的 .network 文件解析接口名，重加 Docker 共存规则。
+		// 这里没有端口转发明细，PF 的 DOCKER-USER 条目由 15 秒
+		// 周期对账按已保存配置补回（失败的 apply 没落盘）。
 		wan := ifaceNameFromNetworkFile(a.path("etc/systemd/network/10-moyeos-wan.network"))
 		lan := ifaceNameFromNetworkFile(a.path("etc/systemd/network/10-moyeos-lan.network"))
 		wan2 := ifaceNameFromNetworkFile(a.path("etc/systemd/network/10-moyeos-wan2.network"))
@@ -545,6 +557,84 @@ func (a *applier) restartServicesAfterRestore() error {
 	return nil
 }
 
+// ---- 离开 networkd 管理的接口释放（阶段 3 Part C 真 VM 裁定）----
+// networkd 重启会撤静态地址，但不撤 DHCP 地址与路由（实测双网卡
+// router->desktop：LAN 静态没了，WAN 还挂着 networkd 的 DHCP
+// 地址+默认路由 proto dhcp，NM 把它认成 "connected (externally)"
+// 永远不发 DHCP，resolv.conf 悬空、本机与容器 DNS 全死，IP 还能
+// 通到租约过期为止——Part B #4 的顺序修复只救了静态地址那半）。
+// VLAN/网桥 netdev 文件删了接口也还在（ens4.10 残留 UP）。故
+// apply 前先记下旧生成文件管着哪些口，networkd 重启后把不再归
+// MoyeOS 的口显式释放：虚拟口删接口，物理口清 global 地址与
+// 路由（fe80 保留），NM 随后看到的是干净接口。只动自己旧文件
+// 里点过名的口，用户/Docker 的接口永不碰。
+
+type managedIfaces struct {
+	physical map[string]bool
+	virtual  map[string]bool // VLAN/网桥 netdev
+}
+
+func ifacesFromGenerated(files map[string]string) managedIfaces {
+	m := managedIfaces{physical: map[string]bool{}, virtual: map[string]bool{}}
+	name := func(content string) string {
+		for _, line := range strings.Split(content, "\n") {
+			if strings.HasPrefix(line, "Name=") {
+				return strings.TrimSpace(strings.TrimPrefix(line, "Name="))
+			}
+		}
+		return ""
+	}
+	for rel, content := range files {
+		if !strings.HasPrefix(rel, "etc/systemd/network/") {
+			continue
+		}
+		if n := name(content); n != "" && strings.HasSuffix(rel, ".netdev") {
+			m.virtual[n] = true
+		}
+	}
+	for rel, content := range files {
+		if !strings.HasPrefix(rel, "etc/systemd/network/") || !strings.HasSuffix(rel, ".network") {
+			continue
+		}
+		if n := name(content); n != "" && !m.virtual[n] {
+			m.physical[n] = true
+		}
+	}
+	return m
+}
+
+func (a *applier) managedIfacesOnDisk() managedIfaces {
+	files := map[string]string{}
+	matches, _ := filepath.Glob(a.path("etc/systemd/network/*-moyeos-*"))
+	for _, p := range matches {
+		if data, err := os.ReadFile(p); err == nil {
+			files["etc/systemd/network/"+filepath.Base(p)] = string(data)
+		}
+	}
+	return ifacesFromGenerated(files)
+}
+
+// releaseDepartedIfaces 释放 prev 管过、target 不再管的口，返回
+// 是否真释放过（调用方据此决定要不要再重启一次 NM 让它重新看口）。
+func (a *applier) releaseDepartedIfaces(prev, target managedIfaces) bool {
+	released := false
+	for n := range prev.virtual {
+		if !target.virtual[n] && !target.physical[n] {
+			_, _ = a.run("ip", "link", "del", "dev", n)
+			released = true
+		}
+	}
+	for n := range prev.physical {
+		if !target.physical[n] && !target.virtual[n] {
+			_, _ = a.run("ip", "addr", "flush", "dev", n, "scope", "global")
+			_, _ = a.run("ip", "route", "flush", "dev", n)
+			_, _ = a.run("ip", "-6", "route", "flush", "dev", n)
+			released = true
+		}
+	}
+	return released
+}
+
 func ifaceNameFromNetworkFile(path string) string {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -564,6 +654,7 @@ func ifaceNameFromNetworkFile(path string) string {
 // 生成文件集正确（unmanaged 在、路由文件不在），不重启 NM 抢
 // 它正在拿的 DHCP；未选模式不动。
 func (a *applier) bootRecover(cfg ipc.Config) error {
+	prev := a.managedIfacesOnDisk()
 	switch effectiveMode(cfg) {
 	case ipc.ModeRouter, ipc.ModeBypass:
 	case ipc.ModeDesktop:
@@ -583,5 +674,5 @@ func (a *applier) bootRecover(cfg ipc.Config) error {
 	if err := a.validateGenerated(cfg); err != nil {
 		return err
 	}
-	return a.restartServices(cfg)
+	return a.restartServices(cfg, prev)
 }

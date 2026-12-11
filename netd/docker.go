@@ -41,6 +41,14 @@ const dockerDNSInputRules = "\t\tiifname \"docker0\" udp dport 53 accept comment
 type dockerUserRule struct {
 	in, out     string
 	established bool
+	// 端口转发专用（阶段 3 Part C 真 VM 裁定）：WAN->LAN 的
+	// established 一条只放回程，DNAT 后的新连接仍被 Docker 的
+	// FORWARD DROP 吃掉——Docker 在跑时端口转发全死（1.0.1
+	// 验收那轮 FORWARD 恰好 ACCEPT、DOCKER-USER 还空着，侥幸
+	// 过的）。按 nft 的 moyeos-pf 同形逐条放，不整段放 WAN->LAN。
+	proto string
+	daddr string
+	dport int
 }
 
 func dockerUserRulesFor(cfg ipc.Config) []dockerUserRule {
@@ -52,20 +60,33 @@ func dockerUserRulesFor(cfg ipc.Config) []dockerUserRule {
 		x := cfg.Bypass.Interface
 		// 同口进出：正向一条其实覆盖回程，established 一条保留与
 		// 主路由同形（读规则的人不用猜回程谁放的），无害冗余。
-		return []dockerUserRule{{x, x, false}, {x, x, true}}
+		return []dockerUserRule{{in: x, out: x}, {in: x, out: x, established: true}}
 	case ipc.ModeRouter:
 		wan, lan := wanIface(cfg), lanIface(cfg)
 		if wan == nil || lan == nil {
 			return nil
 		}
-		rules := []dockerUserRule{{lan.Name, wan.Name, false}, {wan.Name, lan.Name, true}}
+		rules := []dockerUserRule{{in: lan.Name, out: wan.Name}, {in: wan.Name, out: lan.Name, established: true}}
 		if wan2 := wan2Iface(cfg); wan2 != nil {
 			// 1.0.1 只放了主 WAN：Docker 在跑时故障切换到 WAN2 的
 			// 转发会被 FORWARD DROP 吃掉，这里补齐（运行时规则，
 			// 不在 golden 生成文件里）。
 			rules = append(rules,
-				dockerUserRule{lan.Name, wan2.Name, false},
-				dockerUserRule{wan2.Name, lan.Name, true})
+				dockerUserRule{in: lan.Name, out: wan2.Name},
+				dockerUserRule{in: wan2.Name, out: lan.Name, established: true})
+		}
+		for _, pf := range cfg.PortForwards {
+			if !pf.Enabled {
+				continue
+			}
+			protos := []string{pf.Proto}
+			if pf.Proto == "tcpudp" {
+				protos = []string{"tcp", "udp"}
+			}
+			for _, p := range protos {
+				rules = append(rules, dockerUserRule{in: wan.Name, out: lan.Name,
+					proto: p, daddr: pf.LANIP, dport: pf.LANPort})
+			}
 		}
 		return rules
 	}
@@ -74,6 +95,13 @@ func dockerUserRulesFor(cfg ipc.Config) []dockerUserRule {
 
 func (r dockerUserRule) argv() []string {
 	args := []string{"-i", r.in, "-o", r.out}
+	if r.daddr != "" {
+		args = append(args, "-d", r.daddr)
+	}
+	if r.proto != "" {
+		args = append(args, "-p", r.proto, "-m", r.proto,
+			"--dport", strconv.Itoa(r.dport))
+	}
 	if r.established {
 		args = append(args, "-m", "conntrack", "--ctstate", "RELATED,ESTABLISHED")
 	}
@@ -181,7 +209,11 @@ func (a *applier) dockerUserRulesOK(cfg ipc.Config) bool {
 		for _, line := range mine {
 			if strings.Contains(line, "-i "+r.in+" ") &&
 				strings.Contains(line, "-o "+r.out+" ") &&
-				strings.Contains(line, "RELATED,ESTABLISHED") == r.established {
+				strings.Contains(line, "RELATED,ESTABLISHED") == r.established &&
+				(r.proto == "") == !strings.Contains(line, "--dport ") &&
+				(r.proto == "" || (strings.Contains(line, "-p "+r.proto+" ") &&
+					strings.Contains(line, "-d "+r.daddr) &&
+					strings.Contains(line, "--dport "+strconv.Itoa(r.dport)+" "))) {
 				found = true
 			}
 		}
