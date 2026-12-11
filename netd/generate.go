@@ -99,6 +99,16 @@ func wanNetworkContent(ic *ipc.InterfaceConfig, metric int, routes []ipc.StaticR
 
 // generateFiles 返回相对路径 -> 内容；不在 map 中的 managed 文件应被删除。
 func generateFiles(cfg ipc.Config) map[string]string {
+	// 1.0.2 模式分派（02）：bypass/desktop 独立分支（bypass.go），
+	// 下面主路由/旧配置主体原样，golden test 逐字锁死。
+	switch effectiveMode(cfg) {
+	case ipc.ModeBypass:
+		if cfg.Bypass != nil {
+			return generateBypassFiles(cfg)
+		}
+	case ipc.ModeDesktop:
+		return generateDesktopFiles(cfg)
+	}
 	files := map[string]string{}
 	wan, wan2, lan := wanIface(cfg), wan2Iface(cfg), lanIface(cfg)
 

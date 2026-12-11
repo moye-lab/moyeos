@@ -56,3 +56,18 @@
   config_load_failed）、降级三路（无备份拦/有备份恢复真下发/
   router 剥字段）。
 - `go vet ./... && go test ./...` 全过，golden 逐字不变。
+
+## 步骤 3：DNS/DHCP 解耦
+
+- 新增 `netd/bypass.go`：模式生成分派（主路由主体不碰）、旁路由
+  纯 DNS dnsmasq（回环+管理 IP、bind-interfaces、零 dhcp- 行）、
+  upstream 不生成 dnsmasq/不关 stub、桌面只生成 Docker unmanaged。
+- DNS 归属（08 §6(b)）：镜像 resolv.conf 出厂归 NM、resolved 未必
+  在跑，故 netd 显式写标记文件——dnsmasq 在跑指 127.0.0.1、
+  upstream 指主路由网关；不管 DNS 时只把自己留下的标记文件恢复为
+  NM 符号链接，用户手改的不动。dnsmasq 校验/启停改按生成文件
+  对账，不再绑 DHCP 开关；resolved 在跑才 try-restart。
+- 测试：纯 DNS 无 DHCP 行、upstream 无 dnsmasq、桌面单文件、
+  resolv.conf 三段流转（网关→NM 链接→用户文件不动→主路由回
+  127.0.0.1）。真解析（getent/curl）是阶段 3 VM 项，单测不冒充。
+- `go vet ./... && go test ./...` 全过，golden 逐字不变。
