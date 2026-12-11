@@ -308,11 +308,21 @@ func generateFiles(cfg ipc.Config) map[string]string {
 			// solicitation，只能等周期 RA）+ ICMPv6 错误报文
 			// （PMTU/不可达，丢了会黑洞）+ MLD。RA 本身是路由器
 			// output（无 output 链，默认 accept），不在 input。
-			fmt.Fprintf(&b, "\tchain input {\n\t\ttype filter hook input priority 0; policy drop;\n\t\tiifname \"lo\" accept\n\t\tct state established,related accept\n\t\tiifname \"%s\" accept\n\t\ticmp type echo-request accept\n\t\ticmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem, echo-request, echo-reply, mld-listener-query, mld-listener-report, mld-listener-done, mld2-listener-report, nd-router-solicit, nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert } accept\n%s\t}\n", lan.Name, custom("input"))
+			// Docker 桥（阶段 3 Part C 真 VM 裁定，golden 经用户
+			// 批准同步）：1.0.1 主路由 nft 只放 LAN->WAN，容器
+			// 出网/发布端口/容器 DNS 全被默认 drop 掐死（1.0.1
+			// 验收只验容器列出，没抓到）。与旁路由共用同一份
+			// 规则（docker.go）；Docker 的 iptables 仍是闸口。
+			dockerDNS := ""
+			if cfg.DHCP.Enabled {
+				dockerDNS = dockerDNSInputRules
+			}
+			fmt.Fprintf(&b, "\tchain input {\n\t\ttype filter hook input priority 0; policy drop;\n\t\tiifname \"lo\" accept\n\t\tct state established,related accept\n\t\tiifname \"%s\" accept\n\t\ticmp type echo-request accept\n\t\ticmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem, echo-request, echo-reply, mld-listener-query, mld-listener-report, mld-listener-done, mld2-listener-report, nd-router-solicit, nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert } accept\n%s%s\t}\n", lan.Name, dockerDNS, custom("input"))
 			fmt.Fprintf(&b, "\tchain forward {\n\t\ttype filter hook forward priority 0; policy drop;\n\t\tct state established,related accept\n\t\ticmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem, echo-request, echo-reply } accept\n\t\tiifname \"%s\" oifname \"%s\" counter accept\n", lan.Name, wan.Name)
 			if wan2 != nil {
 				fmt.Fprintf(&b, "\t\tiifname \"%s\" oifname \"%s\" counter accept\n", lan.Name, wan2.Name)
 			}
+			b.WriteString(dockerBridgeForwardRules)
 			// 端口转发回程/入站转发放行（DNAT 后目的为 LAN 主机）。
 			for _, pf := range cfg.PortForwards {
 				if !pf.Enabled {

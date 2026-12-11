@@ -4,8 +4,15 @@ package main
 // Golden 由 1.0.1 代码（分支起点 0d3631d，核心零改动时）生成并锁死；
 // 1.0.2 任何核心改动后必须逐字一致——文件集增减、任一字节变化都失败。
 // 有意变更主路由输出需单独说明+用户批准，然后才许
-// MOYEOS_UPDATE_GOLDEN=1 重新生成（见 docs/1.0.2/05-验收矩阵.md §1，
-// 含主路由 Docker 容器出网疑点：证明显式 bug 前不许悄悄改这里）。
+// MOYEOS_UPDATE_GOLDEN=1 重新生成（见 docs/1.0.2/05-验收矩阵.md §1）。
+//
+// 2026-12-11 阶段 3 Part C 经用户批准更新一次（显式 bug 真 VM
+// 实证后，不是悄悄改）：修复前镜像 discover 轮证明主路由容器
+// 出网/发布端口/DNS 全被 1.0.1 nft 默认 drop 掐死、resolv.conf
+// 回环独占致 Docker 换 8.8.8.8。Golden 差异只许是 nftables.conf
+// 里新增的 moyeos-docker-bridge / moyeos-docker-dns 行（有防火墙
+// 的四个配置；nat-only 与其余文件逐字未动），证据与逐行核对在
+// docs/1.0.2/stage3-log.md Part C。此后重新锁死。
 //
 // 配置集刻意自带字面量，不复用 validConfig()/phase4Config() 等测试
 // 辅助函数：辅助函数日后改动不应让 golden 假报警或假通过。

@@ -131,3 +131,44 @@ func TestBypassContainerDNSPath(t *testing.T) {
 		t.Error("upstream 无 dnsmasq，不许开 53")
 	}
 }
+
+// 阶段 3 Part C 真 VM 裁定（discover 轮，修复前镜像）：主路由 LAN
+// 客户端全通，但真容器出网超时、LAN 访问发布端口超时、容器
+// resolv.conf 被 Docker 换成 8.8.8.8/8.8.4.4——1.0.1 nft forward
+// 只放 LAN->WAN、input 不放桥、resolv.conf 只有回环。修复后
+// 主路由与旁路由共用桥/DNS 规则，resolv 列 LAN IP；无防火墙时
+// 无 filter 链（容器本就通），DHCP 关时不开 53。
+func TestRouterContainerPath(t *testing.T) {
+	servers, owned := dnsServersForHost(validConfig())
+	if !owned || len(servers) != 2 || servers[0] != "127.0.0.1" || servers[1] != "192.168.50.1" {
+		t.Fatalf("主路由 resolv 列表应 [127.0.0.1 LAN-IP], got %v %v", servers, owned)
+	}
+	nft := generateFiles(validConfig())["etc/moyeos/nftables.conf"]
+	for _, want := range []string{
+		`iifname "docker0" counter accept comment "moyeos-docker-bridge"`,
+		`oifname "br-*" counter accept comment "moyeos-docker-bridge"`,
+		`iifname "docker0" udp dport 53 accept comment "moyeos-docker-dns"`,
+		`iifname "br-*" tcp dport 53 accept comment "moyeos-docker-dns"`,
+	} {
+		if !strings.Contains(nft, want) {
+			t.Errorf("主路由 nft 缺 %q:\n%s", want, nft)
+		}
+	}
+	noDHCP := validConfig()
+	noDHCP.DHCP.Enabled = false
+	nft = generateFiles(noDHCP)["etc/moyeos/nftables.conf"]
+	if strings.Contains(nft, "moyeos-docker-dns") {
+		t.Error("DHCP 关无 dnsmasq，不许开 53")
+	}
+	if !strings.Contains(nft, "moyeos-docker-bridge") {
+		t.Error("DHCP 关容器仍要出网，桥放行不能跟着没")
+	}
+	if _, owned := dnsServersForHost(noDHCP); owned {
+		t.Error("DHCP 关 resolv.conf 不归 MoyeOS")
+	}
+	natOnly := validConfig()
+	natOnly.Firewall = false
+	if nft := generateFiles(natOnly)["etc/moyeos/nftables.conf"]; strings.Contains(nft, "policy drop") {
+		t.Errorf("无防火墙不许有 filter 链:\n%s", nft)
+	}
+}

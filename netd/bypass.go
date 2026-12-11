@@ -75,8 +75,8 @@ func dnsServerForHost(cfg ipc.Config) (string, bool) {
 // DNS 绕过 MoyeOS、局域网名字解不出、无外网时全挂。本机 glibc
 // 先用 127.0.0.1（不依赖接口状态），容器拿到管理 IP（dnsmasq
 // 本就监听管理 IP，nft input 同步放行 Docker 桥到 53）。主路由
-// 模式同病（127.0.0.1 独占），但它的 nft 在 golden 里、容器出网
-// 验收在阶段 3 Part C，届时连同 golden 一并裁定，这里不动。
+// 模式同病，阶段 3 Part C 真 VM 实证后同修（LAN IP，golden 经
+// 用户批准同步更新，见 stage3-log Part C）。
 // 已知取舍：容器 resolv.conf 是启动时快照，切桌面/换管理 IP 后
 // 旧容器 DNS 指旧地址，重启容器才刷新（Docker 固有行为，netd
 // 不擅自重启用户容器）。
@@ -88,6 +88,12 @@ func dnsServersForHost(cfg ipc.Config) ([]string, bool) {
 	if effectiveMode(cfg) == ipc.ModeBypass && cfg.Bypass != nil &&
 		cfg.Bypass.DNSMode == ipc.DNSModeMoyeOS {
 		return []string{primary, managementIP(cfg)}, true
+	}
+	if effectiveMode(cfg) == ipc.ModeRouter && cfg.DHCP.Enabled && lanIP(cfg) != "" {
+		// 阶段 3 Part C 真 VM 裁定：主路由同病实证（容器
+		// resolv.conf 被换 8.8.8.8/8.8.4.4 "Used default
+		// nameservers"），dnsmasq 本就监听 LAN IP，列它。
+		return []string{primary, lanIP(cfg)}, true
 	}
 	return []string{primary}, true
 }
@@ -160,19 +166,12 @@ func bypassNFTablesContent(cfg ipc.Config) string {
 		// 容器经管理 IP 查 dnsmasq（resolv.conf 第二行，见
 		// dnsServersForHost）：input 默认 drop 不放行 Docker 桥，
 		// 容器 DNS 照样死（阶段 3 Part B）。
-		sb.WriteString("\t\tiifname \"docker0\" udp dport 53 accept comment \"moyeos-docker-dns\"\n" +
-			"\t\tiifname \"docker0\" tcp dport 53 accept comment \"moyeos-docker-dns\"\n" +
-			"\t\tiifname \"br-*\" udp dport 53 accept comment \"moyeos-docker-dns\"\n" +
-			"\t\tiifname \"br-*\" tcp dport 53 accept comment \"moyeos-docker-dns\"\n")
+		sb.WriteString(dockerDNSInputRules)
 	}
 	sb.WriteString("\t}\n")
 	fmt.Fprintf(&sb, "\tchain forward {\n\t\ttype filter hook forward priority 0; policy drop;\n"+
 		"\t\tct state established,related accept\n"+
-		// 通配符接口名不进集合（nft 版本间集合通配支持不一），拆独立规则。
-		"\t\tiifname \"docker0\" counter accept comment \"moyeos-docker-bridge\"\n"+
-		"\t\tiifname \"br-*\" counter accept comment \"moyeos-docker-bridge\"\n"+
-		"\t\toifname \"docker0\" counter accept comment \"moyeos-docker-bridge\"\n"+
-		"\t\toifname \"br-*\" counter accept comment \"moyeos-docker-bridge\"\n"+
+		dockerBridgeForwardRules+
 		"\t\tiifname \"%s\" oifname \"%s\" ip saddr %s ip daddr != %s counter accept comment \"moyeos-bypass-forward\"\n"+
 		"\t}\n", x, x, subnet, subnet)
 	fmt.Fprintf(&sb, "\tchain postrouting {\n\t\ttype nat hook postrouting priority 100; policy accept;\n"+

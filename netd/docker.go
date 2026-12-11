@@ -16,6 +16,28 @@ import (
 	"moyeos/internal/ipc"
 )
 
+// nft 侧的 Docker 桥放行（旁路由/主路由共用一份，防再漂移）。
+// MoyeOS 的 nft input/forward 默认 drop：不放行桥，容器出网、
+// 发布端口、容器 DNS 全死（旁路由阶段 3 Part B、主路由 Part C
+// 真 VM 先后实证：LAN 客户端全通，容器 egress 超时、LAN 访问
+// 发布端口超时）。放行 nft 不等于放行一切——Docker 自己的
+// iptables FORWARD 仍在闸口（policy DROP + DOCKER 链只放 DNAT
+// 过的发布端口与 established），WAN 直打 172.17 容器地址仍被
+// iptables 丢；nft accept 覆盖不了别的表的 drop。
+// 通配符接口名不进集合（nft 版本间集合通配支持不一），拆独立规则。
+const dockerBridgeForwardRules = "\t\tiifname \"docker0\" counter accept comment \"moyeos-docker-bridge\"\n" +
+	"\t\tiifname \"br-*\" counter accept comment \"moyeos-docker-bridge\"\n" +
+	"\t\toifname \"docker0\" counter accept comment \"moyeos-docker-bridge\"\n" +
+	"\t\toifname \"br-*\" counter accept comment \"moyeos-docker-bridge\"\n"
+
+// 容器经管理/LAN IP 查本机 dnsmasq（resolv.conf 第二行，见
+// dnsServersForHost）：input 默认 drop 不放行 Docker 桥到 53，
+// 容器 DNS 照样死。只在 dnsmasq 真在跑时生成。
+const dockerDNSInputRules = "\t\tiifname \"docker0\" udp dport 53 accept comment \"moyeos-docker-dns\"\n" +
+	"\t\tiifname \"docker0\" tcp dport 53 accept comment \"moyeos-docker-dns\"\n" +
+	"\t\tiifname \"br-*\" udp dport 53 accept comment \"moyeos-docker-dns\"\n" +
+	"\t\tiifname \"br-*\" tcp dport 53 accept comment \"moyeos-docker-dns\"\n"
+
 type dockerUserRule struct {
 	in, out     string
 	established bool
