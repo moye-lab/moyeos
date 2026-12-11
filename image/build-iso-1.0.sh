@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # MoyeOS 1.0.1 install ISO builder.
 # Remasters the official Debian 13 netinst ISO: injects preseed-1.0.cfg,
-# install-rootfs.sh and the compressed MoyeOS root partition image
-# (disk-build/root.img from build-disk-image.sh). Installation is fully
-# offline; d-i only asks for the target disk, then late_command writes
-# the MoyeOS root filesystem and installs GRUB (BIOS + UEFI).
+# install-rootfs.sh and the MoyeOS rootfs tarball
+# (disk-build/root.tar.gz from build-disk-image.sh). Installation is
+# fully offline; d-i only asks for the target disk, then late_command
+# extracts the MoyeOS root filesystem onto /target and installs GRUB
+# (BIOS + UEFI). Tar extraction (not dd of a partition image) because
+# d-i holds open files on the base system: unmount+overwrite corrupts
+# the new fs via detached-superblock writeback and remount then fails.
 set -euo pipefail
 BASE="$(cd "$(dirname "$0")/.." && pwd)"
 
@@ -16,21 +19,21 @@ DEBIAN_NETINST_VERSION="13.8.0"
 DEBIAN_NETINST_SHA256="3770c7a54890f7574a68a8b402e553806a81d6bccfb379554caad3a9a857931e"
 NETINST="${MOYEOS_NETINST:-$BASE/../iso-build/debian-$DEBIAN_NETINST_VERSION-amd64-netinst.iso}"
 NETINST_SHA256="${MOYEOS_NETINST_SHA256:-$DEBIAN_NETINST_SHA256}"
-ROOTIMG="${MOYEOS_ROOTIMG:-$BASE/disk-build/root.img}"
+ROOTTAR="${MOYEOS_ROOTTAR:-$BASE/disk-build/root.tar.gz}"
 OUT="${MOYEOS_ISO_OUT:-$BASE/../dist/MoyeOS-1.0.1-amd64.iso}"
 WORK="${MOYEOS_ISO_WORK:-/root/moyeos-iso-build-1.0.1}"
 log() { echo "[moyeos-iso] $*"; }
 die() { echo "[moyeos-iso] ERROR: $*" >&2; exit 1; }
 [ -f "$NETINST" ] || die "netinst ISO missing: $NETINST"
-[ -f "$ROOTIMG" ] || die "root image missing: $ROOTIMG (run build-disk-image.sh first)"
+[ -f "$ROOTTAR" ] || die "rootfs tarball missing: $ROOTTAR (run build-disk-image.sh first)"
 [ -f "$BASE/image/preseed-1.0.cfg" ] || die "preseed missing: $BASE/image/preseed-1.0.cfg"
 [ -f "$BASE/image/install-rootfs.sh" ] || die "installer script missing: $BASE/image/install-rootfs.sh"
-for t in xorriso python3 gzip e2fsck resize2fs sha256sum stat dd; do
+for t in xorriso python3 gzip sha256sum stat dd; do
   command -v "$t" >/dev/null || die "missing host tool: $t (see image/BUILD-DEPS.md)"
 done
 
 # Clean build: MOYEOS_CLEAN=1 drops the whole work dir (cached
-# root.img.gz + extracted netinst) so nothing stale can leak in.
+# extracted netinst) so nothing stale can leak in.
 if [ "${MOYEOS_CLEAN:-0}" = 1 ]; then
   if [ -z "$WORK" ] || [ "$WORK" = "/" ]; then
     die "refusing MOYEOS_CLEAN with unsafe MOYEOS_ISO_WORK=$WORK"
@@ -45,31 +48,12 @@ NETINST_ACTUAL_SHA256="$(sha256sum "$NETINST" | awk '{print $1}')"
 [ "$NETINST_ACTUAL_SHA256" = "$NETINST_SHA256" ] \
   || die "netinst SHA256 mismatch for $NETINST: got $NETINST_ACTUAL_SHA256, pinned $NETINST_SHA256 (wrong/corrupt Debian ISO; see image/BUILD-DEPS.md)"
 
-# Cache invalidation for the compressed root image: reuse root.img.gz
-# only when the fingerprint of the current root.img (size + mtime)
-# matches the one recorded when it was compressed. A rebuilt root.img
-# therefore always produces a fresh root.img.gz; MOYEOS_CLEAN=1 forces
-# it unconditionally.
-ROOTIMG_FINGERPRINT="$(stat -c '%s %y' "$ROOTIMG")"
-if [ -f "$WORK/root.img.gz" ] \
-   && [ -f "$WORK/root.img.fingerprint" ] \
-   && [ "$(cat "$WORK/root.img.fingerprint")" = "$ROOTIMG_FINGERPRINT" ]; then
-  log "reusing cached root.img.gz (root image unchanged)"
-else
-  log "shrinking + compressing root image (installer grows it back)"
-  cp --sparse=always "$ROOTIMG" "$WORK/root-shrink.img"
-  e2fsck -fy "$WORK/root-shrink.img" >/dev/null 2>&1 || true
-  resize2fs -M "$WORK/root-shrink.img"
-  gzip -1 -c "$WORK/root-shrink.img" > "$WORK/root.img.gz.tmp"
-  mv "$WORK/root.img.gz.tmp" "$WORK/root.img.gz"
-  rm -f "$WORK/root-shrink.img"
-  printf '%s\n' "$ROOTIMG_FINGERPRINT" > "$WORK/root.img.fingerprint"
-fi
-ls -lh "$WORK/root.img.gz"
-# Manifest the installer verifies before overwriting the target disk.
-gzip -t "$WORK/root.img.gz" || die "root.img.gz failed gzip integrity check"
-(cd "$WORK" && sha256sum root.img.gz > root.img.gz.sha256)
-log "root.img.gz SHA256 manifest: $(cat "$WORK/root.img.gz.sha256")"
+ls -lh "$ROOTTAR"
+# Manifest the installer verifies before touching the target disk.
+gzip -t "$ROOTTAR" || die "root.tar.gz failed gzip integrity check"
+cp "$ROOTTAR" "$WORK/root.tar.gz"
+(cd "$WORK" && sha256sum root.tar.gz > root.tar.gz.sha256)
+log "root.tar.gz SHA256 manifest: $(cat "$WORK/root.tar.gz.sha256")"
 
 rm -rf "$WORK/iso-root"
 mkdir -p "$WORK/iso-root"
@@ -82,8 +66,8 @@ log "injecting MoyeOS preseed + rootfs"
 cp "$BASE/image/preseed-1.0.cfg" "$WORK/iso-root/preseed.cfg"
 mkdir -p "$WORK/iso-root/moyeos"
 cp "$BASE/image/install-rootfs.sh" "$WORK/iso-root/moyeos/install-rootfs.sh"
-cp "$WORK/root.img.gz" "$WORK/iso-root/moyeos/root.img.gz"
-cp "$WORK/root.img.gz.sha256" "$WORK/iso-root/moyeos/root.img.gz.sha256"
+cp "$WORK/root.tar.gz" "$WORK/iso-root/moyeos/root.tar.gz"
+cp "$WORK/root.tar.gz.sha256" "$WORK/iso-root/moyeos/root.tar.gz.sha256"
 
 
 # Embed preseed.cfg into installer initrds (d-i auto-loads /preseed.cfg

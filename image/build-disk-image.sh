@@ -554,6 +554,17 @@ chmod 644 "$ROOTFS"/etc/systemd/system/moyeos-*.service \
   "$ROOTFS"/etc/network/interfaces "$ROOTFS"/etc/profile.d/moyeos-fcitx5.sh \
   "$ROOTFS"/etc/skel/.xsession "$ROOTFS"/home/moye/.xsession 2>/dev/null || true
 
+# ISO payload: rootfs tarball. The installer extracts this onto the
+# d-i-mounted /target instead of dd'ing a partition image: d-i holds
+# open files on the base system, so unmounting and overwriting the
+# partition corrupts the new fs (detached superblock writeback) and
+# remounting the same device then fails EBUSY.
+log "creating rootfs tarball for ISO (disk-build/root.tar.gz)"
+tar --numeric-owner --xattrs --acls --selinux -czf "$BASE/disk-build/root.tar.gz.tmp" \
+  -C "$ROOTFS" --exclude=./proc --exclude=./sys --exclude=./dev \
+  --exclude=./run --exclude='./tmp/*' --exclude='./boot/efi/*' .
+mv "$BASE/disk-build/root.tar.gz.tmp" "$BASE/disk-build/root.tar.gz"
+
 log "creating root partition image (mkfs.ext4 -d)"
 ROOTIMG="$BASE/disk-build/root.img"
 rm -f "$ROOTIMG"; truncate -s $((ROOT_SIZE * 512)) "$ROOTIMG"

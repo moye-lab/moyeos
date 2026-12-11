@@ -1,6 +1,6 @@
 #!/bin/sh
 # MoyeOS late_command: replace the d-i base system on /target with the
-# full MoyeOS root filesystem image shipped on the ISO, then install
+# full MoyeOS root filesystem tarball shipped on the ISO, then install
 # GRUB (BIOS + UEFI removable) and regenerate fstab/grub.cfg for the
 # actual target UUIDs. Runs inside debian-installer (busybox sh).
 #
@@ -12,10 +12,13 @@
 set -ex
 exec 3>&1
 exec > /tmp/moyeos-install.log 2>&1
+# d-i runs late_command with cwd inside /target; we delete /target
+# contents below, so leave it before doing anything else.
+cd /
 
 SUCCESS=0
 ERROR_SHOWN=0
-log() { echo "[moyeos-install] $*"; }
+log() { echo "[moyeos-install] $*"; echo "[moyeos-install] $*" >&3 2>/dev/null || true; }
 show_error() {
   [ "$ERROR_SHOWN" = 1 ] && return 0
   ERROR_SHOWN=1
@@ -31,6 +34,13 @@ fail() {
 }
 on_exit() {
   _rc=$?
+  # Preserve the install log on the target whenever it is mounted
+  # (base system before overwrite, MoyeOS rootfs after), so a failure
+  # is diagnosable from the installed disk, not only the installer RAM.
+  if awk '$2 == "/target" {found=1} END {exit !found}' /proc/mounts; then
+    mkdir -p /target/var/log 2>/dev/null || true
+    cp /tmp/moyeos-install.log /target/var/log/moyeos-install.log 2>/dev/null || true
+  fi
   if [ "$_rc" -ne 0 ] && [ "$SUCCESS" -ne 1 ]; then
     log "ERROR: install aborted (exit $_rc)"
     show_error "install aborted (exit $_rc)"
@@ -59,25 +69,38 @@ if [ -z "$DISK" ] || [ ! -b "$DISK" ]; then
 fi
 log "disk: $DISK"
 
-IMAGE=/cdrom/moyeos/root.img.gz
-MANIFEST=/cdrom/moyeos/root.img.gz.sha256
-[ -s "$IMAGE" ] || fail "root filesystem image missing or empty: $IMAGE"
+IMAGE=/cdrom/moyeos/root.tar.gz
+MANIFEST=/cdrom/moyeos/root.tar.gz.sha256
+[ -s "$IMAGE" ] || fail "root filesystem tarball missing or empty: $IMAGE"
+[ -d /target ] || fail "/target not mounted by installer"
 
-# d-i has no gzip/sha256sum; borrow the base system's tools + loader/libs
-# before unmounting /target.
+# d-i has no gzip/tar; borrow the base system's tools + loader/libs
+# before deleting the base system contents.
 GZIP=""
+TAR=""
 SHA256SUM=""
 command -v gzip >/dev/null 2>&1 && GZIP=gzip
+# d-i's tar is BusyBox: no --numeric-owner/--xattrs/--acls/--selinux.
+# Only accept a GNU tar; otherwise borrow the base system's GNU tar.
+if tar --version 2>/dev/null | grep -qi gnu; then TAR=tar; fi
 command -v sha256sum >/dev/null 2>&1 && SHA256SUM=sha256sum
-if [ -z "$GZIP" ] || [ -z "$SHA256SUM" ]; then
+if [ -z "$GZIP" ] || [ -z "$TAR" ] || [ -z "$SHA256SUM" ]; then
   if [ -f /target/lib64/ld-linux-x86-64.so.2 ] && [ -f /target/lib/x86_64-linux-gnu/libc.so.6 ]; then
     cp /target/lib64/ld-linux-x86-64.so.2 /tmp/moyeos-ld.so || fail "cannot borrow dynamic loader from base system"
     cp /target/lib/x86_64-linux-gnu/libc.so.6 /tmp/ || fail "cannot borrow libc from base system"
+    for _lib in libacl.so.1 libselinux.so.1 libpcre2-8.so.0; do
+      cp "/target/lib/x86_64-linux-gnu/$_lib" /tmp/ 2>/dev/null || true
+    done
     chmod +x /tmp/moyeos-ld.so
     if [ -z "$GZIP" ] && [ -f /target/usr/bin/gzip ]; then
       cp /target/usr/bin/gzip /tmp/moyeos-gzip || fail "cannot borrow gzip from base system"
       chmod +x /tmp/moyeos-gzip
       GZIP="/tmp/moyeos-ld.so --library-path /tmp /tmp/moyeos-gzip"
+    fi
+    if [ -z "$TAR" ] && [ -f /target/usr/bin/tar ]; then
+      cp /target/usr/bin/tar /tmp/moyeos-tar || fail "cannot borrow tar from base system"
+      chmod +x /tmp/moyeos-tar
+      TAR="/tmp/moyeos-ld.so --library-path /tmp /tmp/moyeos-tar"
     fi
     if [ -z "$SHA256SUM" ] && [ -f /target/usr/bin/sha256sum ]; then
       cp /target/usr/bin/sha256sum /tmp/moyeos-sha256sum || fail "cannot borrow sha256sum from base system"
@@ -87,15 +110,15 @@ if [ -z "$GZIP" ] || [ -z "$SHA256SUM" ]; then
   fi
 fi
 [ -n "$GZIP" ] || fail "gzip unavailable (not in installer, not in base system); cannot unpack root filesystem"
+[ -n "$TAR" ] || fail "tar unavailable (not in installer, not in base system); cannot unpack root filesystem"
 
-# Integrity check BEFORE overwriting the target partition: a corrupt
-# image must abort here, not halfway through dd. gzip -t verifies the
-# full stream CRC; the SHA256 manifest (written by build-iso-1.0.sh)
-# additionally pins the exact image bytes when present.
-log "verifying root filesystem image integrity"
-$GZIP -t "$IMAGE" || fail "root filesystem image failed gzip integrity check: $IMAGE"
+# Integrity check BEFORE deleting the base system: a corrupt tarball
+# must abort here. gzip -t verifies the full stream CRC; the SHA256
+# manifest (written by build-iso-1.0.sh) pins the exact bytes.
+log "verifying root filesystem tarball integrity"
+$GZIP -t "$IMAGE" || fail "root filesystem tarball failed gzip integrity check: $IMAGE"
 if [ -f "$MANIFEST" ]; then
-  [ -n "$SHA256SUM" ] || fail "SHA256 manifest present but sha256sum unavailable; refusing to install unverified image"
+  [ -n "$SHA256SUM" ] || fail "SHA256 manifest present but sha256sum unavailable; refusing to install unverified tarball"
   EXPECTED_SHA=$(awk 'NR == 1 {print $1; exit}' "$MANIFEST")
   case "$EXPECTED_SHA" in
     *[!0-9a-fA-F]*|"") fail "SHA256 manifest is malformed: $MANIFEST" ;;
@@ -103,28 +126,35 @@ if [ -f "$MANIFEST" ]; then
   [ "${#EXPECTED_SHA}" -eq 64 ] || fail "SHA256 manifest is malformed (not 64 hex chars): $MANIFEST"
   ACTUAL_SHA=$($SHA256SUM "$IMAGE" | awk '{print $1}')
   [ "$ACTUAL_SHA" = "$EXPECTED_SHA" ] \
-    || fail "root filesystem image SHA256 mismatch: got $ACTUAL_SHA, manifest $EXPECTED_SHA"
-  log "root filesystem image SHA256 verified"
+    || fail "root filesystem tarball SHA256 mismatch: got $ACTUAL_SHA, manifest $EXPECTED_SHA"
+  log "root filesystem tarball SHA256 verified"
 else
   log "WARNING: no SHA256 manifest on ISO ($MANIFEST); gzip integrity check only"
 fi
 
-umount /target/boot/efi 2>/dev/null || true
-umount /target 2>/dev/null || true
-# Writing to a still-mounted filesystem would corrupt it; refuse.
-if awk '$2 == "/target" || $2 == "/target/boot/efi" {found=1} END {exit !found}' /proc/mounts; then
-  fail "/target is still mounted; refusing to overwrite it"
-fi
-
-log "writing MoyeOS root filesystem (this takes a few minutes)"
-# POSIX sh has no pipefail: the pre-write gzip -t + SHA256 checks above
-# are what make a silent gzip failure here practically impossible; dd
-# failure (short write, I/O error) still aborts via the pipeline status.
-$GZIP -dc "$IMAGE" | dd of="$ROOTDEV" bs=4M || fail "writing root filesystem to $ROOTDEV failed"
-sync
-
-mkdir -p /target
-mount "$ROOTDEV" /target || fail "cannot mount freshly written root filesystem $ROOTDEV"
+# Extract onto the still-mounted /target. Do NOT unmount and dd a
+# partition image: d-i holds open files on the base system, so the
+# detached filesystem writes back dirty metadata over the new rootfs
+# (superblock corruption, VM-verified) and remounting the same device
+# then fails EBUSY. Deleting contents under the live mount is safe:
+# open installer files become unlinked inodes on the same fs.
+log "mounts under /target (cwd=$(pwd)):"
+awk '$2 ~ "^/target(/|$)"' /proc/mounts || true
+for _m in $(awk '$2 ~ "^/target/" {print $2}' /proc/mounts | sort -r); do
+  log "unmounting submount $_m"
+  umount "$_m" || fail "cannot unmount submount $_m"
+done
+log "deleting base system contents on /target"
+for _d in /target/* /target/.[!.]*; do
+  [ -e "$_d" ] || [ -L "$_d" ] || continue
+  rm -rf "$_d" || fail "cannot delete base system path $_d"
+done
+log "extracting MoyeOS root filesystem (this takes a few minutes)"
+$GZIP -dc "$IMAGE" | $TAR --numeric-owner --xattrs --acls --selinux -xpf - -C /target \
+  || fail "extracting root filesystem tarball to /target failed"
+# Empty mountpoint dirs excluded from the tarball
+mkdir -p /target/proc /target/sys /target/dev /target/run /target/tmp /target/mnt
+chmod 1777 /target/tmp
 if [ -n "$ESPDEV" ]; then
   mkdir -p /target/boot/efi
   mount "$ESPDEV" /target/boot/efi || fail "cannot mount ESP $ESPDEV; UEFI boot would be missing"
@@ -132,7 +162,7 @@ else
   log "WARNING: no ESP detected; installing BIOS boot only"
 fi
 
-# Post-write rootfs sanity: this must actually be a MoyeOS system with
+# Post-extract rootfs sanity: this must actually be a MoyeOS system with
 # its key binaries, not a truncated or wrong image.
 [ -f /target/etc/os-release ] || fail "installed rootfs has no /etc/os-release; image is corrupt or wrong"
 grep -q "MoyeOS" /target/etc/os-release \
@@ -256,7 +286,7 @@ fi
 # Fresh identity on first boot
 : > /target/etc/machine-id
 rm -f /target/etc/ssh/ssh_host_*_key /target/etc/ssh/ssh_host_*_key.pub
-sync
 cp /tmp/moyeos-install.log /target/var/log/moyeos-install.log 2>/dev/null || true
+sync
 SUCCESS=1
 log "MoyeOS root filesystem installed"
