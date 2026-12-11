@@ -45,6 +45,18 @@ const (
 	MethodRollbackPending  = "rollback_pending_apply" // 立即回滚待确认应用
 )
 
+// NetworkMutationMethods 会真重启 NM/networkd/dnsmasq/nft 并跑
+// 健康检查（失败还要再整轮回滚），慢存储低成本盒子上一轮可以
+// 几分钟。两端超时都必须按它放宽（阶段 3 Part B 真 VM 两次实证：
+// 先 Panel 180 秒报 netd_unavailable 而 netd 随后成功下发；
+// Panel 放宽后 netd 连接自己的 180 秒 deadline 又让响应写不
+// 出去、客户端只见 EOF）。名单放契约层，防两端再漂移。
+var NetworkMutationMethods = map[string]bool{
+	MethodApplyConfig: true, MethodApplyGuarded: true,
+	MethodRollbackConfig: true, MethodRollbackPending: true,
+	MethodRestoreBackup: true, MethodPrepareDowngrade: true,
+}
+
 var Allowlist = map[string]bool{
 	MethodPing: true, MethodGetStatus: true, MethodGetInterfaces: true,
 	MethodGetConfig: true, MethodValidateConfig: true,

@@ -105,3 +105,29 @@ func TestResolvConfOwnership(t *testing.T) {
 		t.Errorf("主路由 resolv.conf 应指 dnsmasq: %s", data)
 	}
 }
+
+// 阶段 3 Part B 真 Docker 实证：宿主机 resolv.conf 只有 127.0.0.1
+// 时 Docker 给容器静默换 8.8.8.8/8.8.4.4。旁路由 moyeos DNS 必须
+// 列管理 IP，且 nft input 放行 Docker 桥到 53。
+func TestBypassContainerDNSPath(t *testing.T) {
+	servers, owned := dnsServersForHost(bypassConfig())
+	if !owned || len(servers) != 2 || servers[0] != "127.0.0.1" || servers[1] != "192.168.31.2" {
+		t.Fatalf("旁路由 resolv 列表应 [127.0.0.1 管理IP], got %v %v", servers, owned)
+	}
+	nft := generateFiles(bypassConfig())["etc/moyeos/nftables.conf"]
+	for _, want := range []string{
+		`iifname "docker0" udp dport 53 accept`, `iifname "br-*" tcp dport 53 accept`,
+	} {
+		if !strings.Contains(nft, want) {
+			t.Errorf("nft 缺容器 DNS 放行 %q:\n%s", want, nft)
+		}
+	}
+	up := bypassConfig()
+	up.Bypass.DNSMode = ipc.DNSModeUpstream
+	if servers, _ := dnsServersForHost(up); len(servers) != 1 || servers[0] != "192.168.31.1" {
+		t.Errorf("upstream 应只指主路由, got %v", servers)
+	}
+	if strings.Contains(generateFiles(up)["etc/moyeos/nftables.conf"], "moyeos-docker-dns") {
+		t.Error("upstream 无 dnsmasq，不许开 53")
+	}
+}

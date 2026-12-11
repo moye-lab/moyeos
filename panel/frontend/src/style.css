@@ -141,7 +141,9 @@ body {
 
 .info dd {
   margin: 2px 0 0;
-  white-space: nowrap;
+  /* 长值必须换行：nowrap 会让向导完成卡的说明和旁边的管理页
+     地址叠在一起（阶段 3 Part B 真截图实证），Center 内核行同病。 */
+  overflow-wrap: anywhere;
 }
 td.wrap { white-space: normal; word-break: break-all; }
 

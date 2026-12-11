@@ -8,8 +8,10 @@ package main
 // 规则原样保留，绝不 flush 链/表。
 
 import (
+	"log"
 	"strconv"
 	"strings"
+	"time"
 
 	"moyeos/internal/ipc"
 )
@@ -93,9 +95,9 @@ func (a *applier) removeMoyeOSDockerUserRules() {
 }
 
 // ensureDockerUserRules 对账到目标模式的规则集：先清自己的旧规则
-// 再按序插入。Docker 未运行/无链时静默跳过——Docker 之后启动会
-// 自己建链，MoyeOS 规则要等下次 apply/bootRecover 才补，阶段 3
-// 真 Docker 验收要实测这条（08 §6(a) 第 4 项，不许假设存活）。
+// 再按序插入。Docker 未运行/无链时静默跳过——阶段 3 Part B 实证
+// 开机时 bootRecover 正是这样跳过的（Docker 晚一分钟建桥），
+// 缺口由文件尾的周期对账补，不靠下次 apply。
 func (a *applier) ensureDockerUserRules(cfg ipc.Config) {
 	if !a.dockerUserChainExists() {
 		return
@@ -115,5 +117,85 @@ func (a *applier) removeMoyeOSFirewall() {
 	_, _ = a.run("nft", "delete", "table", "inet", "moyeos") // 不存在时报错，忽略
 	if a.dockerUserChainExists() {
 		a.removeMoyeOSDockerUserRules()
+	}
+}
+
+// ---- DOCKER-USER 周期对账（阶段 3 Part B 真 VM 裁定）----
+//
+// Docker 重启会保留 DOCKER-USER 里的 MoyeOS 规则（实证），但开机
+// 顺序是反的：netd After=local-fs、bootRecover 在 docker 建桥前
+// 就跑完（实测 20:22:47 re-applied，docker0 20:23:47 才有），
+// ensureDockerUserRules 看到无链静默跳过，此后 Docker 的 FORWARD
+// DROP 吃掉全部 MoyeOS 转发，直到有人重新 apply——每次重启必中。
+// 同理 Docker 后装/后启动、链被外部 flush 都一样。解法不是把
+// netd 排到 docker 后面（转发不该等 Docker，Docker 坏了网络更不
+// 该跟着坏），而是 netd 周期对账：链在、自己的规则不在/不对，
+// 就按当前配置补齐；链不在或规则已对，什么都不做。只动
+// comment=moyeos 的规则，与 apply 同一条 ensure 路径，applyMu
+// 串行防与 apply/回滚互踩。
+
+const dockerReconcileInterval = 15 * time.Second
+
+// dockerUserRulesOK 判断现有 DOCKER-USER 里 MoyeOS 规则是否正是
+// 目标集（接口对+established 逐条对，顺序不论；多一条旧模式残留
+// 也算不对）。
+func (a *applier) dockerUserRulesOK(cfg ipc.Config) bool {
+	out, err := a.run("iptables", "-S", "DOCKER-USER")
+	if err != nil {
+		return false
+	}
+	var mine []string
+	for _, line := range strings.Split(out, "\n") {
+		if strings.Contains(line, "--comment moyeos") {
+			mine = append(mine, line)
+		}
+	}
+	want := dockerUserRulesFor(cfg)
+	if len(mine) != len(want) {
+		return false
+	}
+	for _, r := range want {
+		found := false
+		for _, line := range mine {
+			if strings.Contains(line, "-i "+r.in+" ") &&
+				strings.Contains(line, "-o "+r.out+" ") &&
+				strings.Contains(line, "RELATED,ESTABLISHED") == r.established {
+				found = true
+			}
+		}
+		if !found {
+			return false
+		}
+	}
+	return true
+}
+
+// reconcileDockerUserRules 一轮对账，返回是否真补了规则。
+func (s *server) reconcileDockerUserRules() bool {
+	cfg, err := s.store.load()
+	if err != nil || len(dockerUserRulesFor(cfg)) == 0 {
+		return false // 桌面/未选/配置读不懂：没有要对账的
+	}
+	s.applyMu.Lock()
+	defer s.applyMu.Unlock()
+	// 锁内重读：等锁期间配置可能已被 apply/回滚换掉。
+	cfg, err = s.store.load()
+	if err != nil || len(dockerUserRulesFor(cfg)) == 0 {
+		return false
+	}
+	if !s.applier.dockerUserChainExists() || s.applier.dockerUserRulesOK(cfg) {
+		return false
+	}
+	s.applier.ensureDockerUserRules(cfg)
+	log.Printf("docker reconciliation: DOCKER-USER moyeos rules restored for mode %s "+
+		"(Docker started after netd, or chain was flushed)", effectiveMode(cfg))
+	return true
+}
+
+func (s *server) dockerReconcileLoop() {
+	t := time.NewTicker(dockerReconcileInterval)
+	defer t.Stop()
+	for range t.C {
+		s.reconcileDockerUserRules()
 	}
 }

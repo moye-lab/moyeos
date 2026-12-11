@@ -439,6 +439,11 @@ func serveConn(s *server, conn net.Conn) {
 			if jerr := json.Unmarshal(line, &req); jerr != nil {
 				resp = errResp("invalid_request", jerr.Error())
 			} else {
+				if ipc.NetworkMutationMethods[req.Method] {
+					// 连接 deadline 跟 Panel 同口径放宽（再加余量）：
+					// 否则 apply 成功、响应却写不出去（Part B 实证 EOF）。
+					_ = conn.SetDeadline(time.Now().Add(900 * time.Second))
+				}
 				resp = s.handle(req)
 			}
 			if enc.Encode(resp) != nil {
@@ -522,6 +527,10 @@ func main() {
 			log.Printf("boot recovery: network config re-applied")
 		}
 	}()
+	// DOCKER-USER 周期对账：开机 Docker 晚于 netd 建桥，bootRecover
+	// 时无链可写（阶段 3 Part B 实证，见 docker.go）。独立于上面
+	// 的恢复分支——pending 回滚后同样要对账当前配置。
+	go s.dockerReconcileLoop()
 
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, syscall.SIGTERM, syscall.SIGINT)

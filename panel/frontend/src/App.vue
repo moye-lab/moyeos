@@ -94,7 +94,13 @@ async function fetchJSON<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T
 }
 
+// 慢机器上一次 refresh 可能跑好几秒（TCG 实测）：3 秒定时器若再叠
+// 一个，后完成的那个会把人从向导里踢回 Center / 重置向导步骤。
+// 重入直接跳过；在向导里时 refresh 也不许改 view。
+let refreshing = false
 async function refresh() {
+  if (refreshing) return
+  refreshing = true
   try {
     health.value = await fetchJSON<Health>('/api/v1/health')
     connected.value = true
@@ -117,7 +123,7 @@ async function refresh() {
       prevCounters.set(iface.name, { rx: iface.rx_bytes, tx: iface.tx_bytes, t: now })
       return row
     })
-    view.value = 'center'
+    if (view.value !== 'network-wizard') view.value = 'center'
     lastError.value = ''
     try {
       netd.value = await fetchJSON<NetdStatus>('/api/v1/netd/status')
@@ -129,7 +135,7 @@ async function refresh() {
     // 账号已创建但网络未初始化：进入 WAN/LAN 向导（可跳过，
     // 跳过仅本次会话；绝不把账号完成当作路由已初始化）。
     // 有待确认窗口时绝不把人塞进向导：先在 Center 顶部处理确认/回滚。
-    if (netd.value && !netd.value.network_initialized && !netd.value.pending_apply && !wizardSkipped.value) {
+    if (view.value !== 'network-wizard' && netd.value && !netd.value.network_initialized && !netd.value.pending_apply && !wizardSkipped.value) {
       await prepareWizard()
     }
   } catch (e) {
@@ -137,6 +143,8 @@ async function refresh() {
     if (e instanceof ApiError && e.status === 409) { view.value = 'setup'; return }
     connected.value = false
     lastError.value = e instanceof Error ? e.message : String(e)
+  } finally {
+    refreshing = false
   }
 }
 

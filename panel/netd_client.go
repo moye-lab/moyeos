@@ -31,8 +31,18 @@ func newNetdClient() *netdClient {
 	return &netdClient{socketPath: path}
 }
 
+// 网络变更类方法 600 秒、其余 180 秒（名单与理由见
+// ipc.NetworkMutationMethods；guarded 时超时误报尤其危险：
+// 180 秒确认窗口已在走表而 UI 以为没应用）。
+func ipcTimeout(method string) time.Duration {
+	if ipc.NetworkMutationMethods[method] {
+		return 600 * time.Second
+	}
+	return 180 * time.Second
+}
+
 func (c *netdClient) call(method string, params any, out any) error {
-	return c.callTimeout(method, params, out, 180*time.Second)
+	return c.callTimeout(method, params, out, ipcTimeout(method))
 }
 
 func (c *netdClient) callTimeout(method string, params any, out any, timeout time.Duration) error {

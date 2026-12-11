@@ -301,3 +301,100 @@ func TestBootRecoverByMode(t *testing.T) {
 		t.Errorf("未选模式开机应无动作: %v %v", err, f3.commands)
 	}
 }
+
+// 阶段 3 Part B 真 VM：切桌面若先重启 NM，接口上还挂着 networkd
+// 静态地址，NM 认成 connected (externally) 后永不 DHCP。顺序钉死。
+func TestRestartOrderByDirection(t *testing.T) {
+	idx := func(cmds []string, substr string) int {
+		for i, c := range cmds {
+			if strings.Contains(c, substr) {
+				return i
+			}
+		}
+		return -1
+	}
+	f := newFakeSystem()
+	s := fakeServer(t, f)
+	if resp := call(t, s, ipc.MethodApplyConfig, bypassConfig()); !resp.OK {
+		t.Fatal(resp.Error)
+	}
+	if idx(f.commands, "restart NetworkManager") > idx(f.commands, "restart systemd-networkd") {
+		t.Errorf("进旁路由应 NM 先释放: %v", f.commands)
+	}
+	f.commands = nil
+	if resp := call(t, s, ipc.MethodApplyConfig, desktopConfig()); !resp.OK {
+		t.Fatal(resp.Error)
+	}
+	if idx(f.commands, "restart systemd-networkd") > idx(f.commands, "restart NetworkManager") {
+		t.Errorf("切桌面应 networkd 先撤址、NM 再接管: %v", f.commands)
+	}
+}
+
+// 阶段 3 Part B UI：回滚恢复路径同规矩——恢复后无 .network 文件时
+// networkd 先撤址；有则 NM 先释放。
+func TestRestoreRestartOrder(t *testing.T) {
+	idx := func(cmds []string, substr string) int {
+		for i, c := range cmds {
+			if strings.Contains(c, substr) {
+				return i
+			}
+		}
+		return -1
+	}
+	f := newFakeSystem()
+	s := fakeServer(t, f)
+	f.commands = nil
+	if err := s.applier.restartServicesAfterRestore(); err != nil {
+		t.Fatal(err)
+	}
+	if idx(f.commands, "restart systemd-networkd") > idx(f.commands, "restart NetworkManager") {
+		t.Errorf("恢复成无 networkd 接口应 networkd 先撤址: %v", f.commands)
+	}
+	if resp := call(t, s, ipc.MethodApplyConfig, bypassConfig()); !resp.OK {
+		t.Fatal(resp.Error)
+	}
+	f.commands = nil
+	if err := s.applier.restartServicesAfterRestore(); err != nil {
+		t.Fatal(err)
+	}
+	if idx(f.commands, "restart NetworkManager") > idx(f.commands, "restart systemd-networkd") {
+		t.Errorf("恢复成旁路由应 NM 先释放: %v", f.commands)
+	}
+}
+
+// 阶段 3 Part B：开机 Docker 晚于 netd，DOCKER-USER 无 MoyeOS 规则
+// 时周期对账补齐；已对/无链/桌面时什么都不做，用户规则不碰。
+func TestDockerUserReconciliation(t *testing.T) {
+	f := newFakeSystem()
+	s := fakeServer(t, f)
+	if resp := call(t, s, ipc.MethodApplyConfig, bypassConfig()); !resp.OK {
+		t.Fatal(resp.Error)
+	}
+	if s.reconcileDockerUserRules() {
+		t.Error("规则已对时不许重写")
+	}
+	// 模拟开机后 Docker 新建的链：只有 Docker/用户自己的规则。
+	f.rules = []string{"-A DOCKER-USER -i eth0 -o eth0 -m comment --comment user-own -j ACCEPT",
+		"-A DOCKER-USER -j RETURN"}
+	if !s.reconcileDockerUserRules() {
+		t.Fatal("规则缺失时应对账补齐")
+	}
+	if len(f.moyeosRules()) != 2 || len(f.rules) != 4 {
+		t.Fatalf("补齐后规则不对（用户规则须保留）: %v", f.rules)
+	}
+	if s.reconcileDockerUserRules() {
+		t.Error("补齐后第二轮应无动作")
+	}
+	f.dockerChain = false
+	f.rules = nil
+	if s.reconcileDockerUserRules() {
+		t.Error("Docker 未起/无链时应静默等下一轮")
+	}
+	f.dockerChain = true
+	if resp := call(t, s, ipc.MethodApplyConfig, desktopConfig()); !resp.OK {
+		t.Fatal(resp.Error)
+	}
+	if s.reconcileDockerUserRules() || len(f.moyeosRules()) != 0 {
+		t.Errorf("桌面模式不许把规则加回来: %v", f.rules)
+	}
+}
