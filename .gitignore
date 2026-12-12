@@ -5,3 +5,4 @@ dist/
 center/src-tauri/target/
 center/src-tauri/gen/
 disk-build/
+__pycache__/
