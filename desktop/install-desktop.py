@@ -221,12 +221,31 @@ def seed_user(home):
         shutil.copytree(os.path.join(cfg, "xfce4"), os.path.join(bak, "xfce4"),
                         dirs_exist_ok=True)
     put(os.path.join(xfconf, "xfce4-panel.xml"), panel_xml())
+    # 壁纸预置进 xfconf：不依赖 autostart 在首登时跑通（2026-12-12
+    # 飞牛真测白壁纸：autostart 未生效+壁纸目录 0770）。monitor0/1 是
+    # xfdesktop 的通用键，monitorVirtual-1 覆盖 virtio-gpu；登录时
+    # moyeos-desktop-apply 再按真实显示器名/宽度校正档位。
+    wp = "/usr/share/backgrounds/moyeos/moyeos-wallpaper-1920x1080.png"
+    mons = ""
+    for mon in ("monitor0", "monitor1", "monitorVirtual-1"):
+        ws = "".join(
+            f'        <property name="workspace{w}" type="empty">'
+            f'<property name="last-image" type="string" value="{wp}"/>'
+            f'<property name="image-style" type="int" value="5"/>'
+            f'<property name="color-style" type="int" value="0"/>'
+            f'</property>\n' for w in range(4))
+        mons += (f'      <property name="{mon}" type="empty">\n{ws}'
+                 f'      </property>\n')
     put(os.path.join(xfconf, "xfce4-desktop.xml"),
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<channel name="xfce4-desktop" version="1.0">\n'
         '  <property name="desktop-icons" type="empty">\n'
         '    <property name="style" type="int" value="0"/>\n'
-        '  </property>\n</channel>\n')
+        '  </property>\n'
+        '  <property name="backdrop" type="empty">\n'
+        '    <property name="screen0" type="empty">\n'
+        + mons +
+        '    </property>\n  </property>\n</channel>\n')
     put(os.path.join(xfconf, "xsettings.xml"), XSETTINGS)
     put(os.path.join(xfconf, "xfwm4.xml"), XFWM4)
     for pid, fn, name, comment, exec_, icon in LEFT + DOCK:
@@ -256,18 +275,25 @@ def main():
     # 桌面用户必须能读共享样式/壁纸/图标：构建环境 umask 可能是 007，
     # makedirs 建出的目录会是 0770，moye 读 css 直接权限不够（stage4
     # VM 实测：所有 GTK 程序 Theme parsing error、深蓝样式全失效）。
-    for d in ("/usr/share/moyeos", "/usr/share/moyeos/desktop",
-              "/usr/share/backgrounds/moyeos", ICONS,
-              "/usr/share/icons/hicolor/512x512", "/usr/share/icons/hicolor"):
-        try:
-            os.chmod(R(d), 0o755)
-        except OSError:
-            pass
     for n in os.listdir(f"{src}/assets"):
         if n.endswith(".png"):
             copy(f"{src}/assets/{n}", R(f"/usr/share/backgrounds/moyeos/{n}"))
     for n in os.listdir(f"{src}/assets/icons"):
         copy(f"{src}/assets/icons/{n}", R(f"{ICONS}/{n}"))
+    # chmod 必须在所有 copy 之后：此前在拷壁纸前 chmod，backgrounds
+    # 目录当时还不存在被 except 吞掉，copy 时 makedirs 以 umask 007
+    # 建成 0770，moye 读不了壁纸；/usr/local/lib/moyeos 漏在名单外
+    # 同样 0770，moyeos-launch import moyeos_desktop 直接失败、左栏
+    # 点击无声无息（2026-12-12 飞牛真测 + 本机 VM 复现实证）。
+    for d in ("/usr/local/lib/moyeos", "/usr/share/moyeos",
+              "/usr/share/moyeos/desktop", "/usr/share/backgrounds",
+              "/usr/share/backgrounds/moyeos", ICONS,
+              "/usr/share/icons/hicolor/512x512", "/usr/share/icons/hicolor",
+              "/usr/share/applications", "/etc/xdg/autostart"):
+        try:
+            os.chmod(R(d), 0o755)
+        except OSError:
+            pass
     put(R("/usr/share/applications/moyeos-center.desktop"),
         desktop_file("MoyeOS Center", "MoyeOS 本地网络管理中心（独立窗口）",
                      "moyeos-launch center", "moyeos-center"))
@@ -280,7 +306,7 @@ def main():
         put(R(f"/etc/xdg/autostart/{name}.desktop"),
             "[Desktop Entry]\nType=Application\n"
             f"Name={comment}\nExec={exec_}\nTerminal=false\n"
-            "X-GNOME-Autostart-enabled=true\nOnlyShowIn=XFCE;\n")
+            "X-GNOME-Autostart-enabled=true\n")  # 不写 OnlyShowIn：首登会话 XDG_CURRENT_DESKTOP 可能为空，真测 autostart 未生效
     seed_user(R("/etc/skel"))
     moye = R("/home/moye")
     if os.path.isdir(moye):

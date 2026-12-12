@@ -41,6 +41,8 @@ def main():
     force = "--force" in sys.argv
     if force or not os.path.exists(marker):
         mons = monitors() or [("0", 1920)]
+        # 通用键 monitor0/1 一并写：xfdesktop 在部分驱动上只认通用键
+        mons = mons + [("0", mons[0][1]), ("1", mons[0][1])]
         for name, width in mons:
             img = ("/usr/share/backgrounds/moyeos/moyeos-wallpaper-1920x1080.png"
                    if width >= 1600 else
