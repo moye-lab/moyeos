@@ -23,7 +23,7 @@ ICONS = "/usr/share/icons/hicolor/512x512/apps"
 DESKTOP_APPS = [  # 直接放桌面 ~/Desktop（xfdesktop 图标+名称）
     (11, "moyeos-01-center", "MoyeOS Center", "MoyeOS 本地网络管理中心（独立窗口）",
      "moyeos-launch center", "moyeos-center"),
-    (12, "moyeos-02-app-center", "应用中心", "安装与管理 MoyeOS 应用（本地应用中心）",
+    (12, "moyeos-02-app-center", "应用商店", "应用商店：系统能装的应用都在这里",
      "moyeos-launch app-center", "moyeos-app-center"),
     (13, "moyeos-03-mihomo-manager", "Mihomo", "Mihomo Manager 未安装——点开去应用中心安装",
      "moyeos-launch moyeos-mihomo-manager", "moyeos-mihomo-manager-gray"),
@@ -42,7 +42,7 @@ DOCK = [
     (24, "moyeos-terminal", "终端", "XFCE 终端", "moyeos-launch terminal", "moyeos-terminal"),
     (25, "moyeos-center", "MoyeOS Center", "MoyeOS 本地网络管理中心（独立窗口）",
      "moyeos-launch center", "moyeos-center"),
-    (26, "moyeos-app-center", "应用中心", "安装与管理 MoyeOS 应用（本地应用中心）",
+    (26, "moyeos-app-center", "应用商店", "应用商店：系统能装的应用都在这里",
      "moyeos-launch app-center", "moyeos-app-center"),
     (27, "moyeos-settings", "系统设置", "XFCE 系统设置", "moyeos-launch settings", "moyeos-settings"),
 ]
@@ -78,14 +78,14 @@ def panel_xml():
   <property name="panels" type="array">
     <value type="int" value="2"/>
     <property name="panel-2" type="empty">
-      <property name="position" type="string" value="p=8;x=0;y=0"/>
+      <property name="position" type="string" value="p=10;x=0;y=0"/>
       <property name="position-locked" type="bool" value="true"/>
       <property name="mode" type="uint" value="0"/>
       <property name="nrows" type="uint" value="1"/>
       <property name="size" type="uint" value="58"/>
       <property name="icon-size" type="uint" value="38"/>
-      <property name="length" type="double" value="100"/>
-      <property name="length-adjust" type="bool" value="true"/>
+      <property name="length" type="double" value="62"/>
+      <property name="length-adjust" type="bool" value="false"/>
       <property name="autohide-behavior" type="uint" value="0"/>
       <property name="background-style" type="uint" value="1"/>
       <property name="background-rgba" type="string" value="rgba(5,20,51,0.94)"/>
@@ -221,7 +221,7 @@ def seed_user(home):
         '    <property name="icon-size" type="uint" value="48"/>\n'
         '    <property name="single-click" type="bool" value="true"/>\n'
         '    <property name="show-home" type="bool" value="false"/>\n'
-        '    <property name="show-trash" type="bool" value="false"/>\n'
+        '    <property name="show-trash" type="bool" value="true"/>\n'
         '    <property name="show-filesystem" type="bool" value="false"/>\n'
         '    <property name="show-removable" type="bool" value="false"/>\n'
         '  </property>\n'
@@ -295,7 +295,7 @@ def main():
         desktop_file("MoyeOS Center", "MoyeOS 本地网络管理中心（独立窗口）",
                      "moyeos-launch center", "moyeos-center"))
     put(R("/usr/share/applications/moyeos-app-center.desktop"),
-        desktop_file("应用中心", "安装与管理 MoyeOS 应用（本地应用中心）",
+        desktop_file("应用商店", "应用商店：系统能装的应用都在这里",
                      "moyeos-launch app-center", "moyeos-app-center"))
     for name, exec_, comment in (
             ("moyeos-status-widget", "moyeos-status-widget", "MoyeOS 右侧状态组件"),

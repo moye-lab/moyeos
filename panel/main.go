@@ -82,6 +82,10 @@ func (s *server) requireAuth(next http.HandlerFunc) http.HandlerFunc {
 			writeError(w, http.StatusConflict, "setup_required", "尚未完成首次初始化")
 			return
 		}
+		if validLocalToken(r) {
+			next(w, r)
+			return
+		}
 		cookie, err := r.Cookie(sessionCookie)
 		if err != nil || !s.auth.validSession(cookie.Value) {
 			writeError(w, http.StatusUnauthorized, "unauthorized", "请先登录")
@@ -503,6 +507,11 @@ func (s *server) newMux() http.Handler {
 	mux.HandleFunc("/api/v1/apps", onlyGET(s.requireAuth(s.appsListHandler)))
 	mux.HandleFunc("/api/v1/apps/install", methodOnly(http.MethodPost, s.requireAuth(s.appsInstallHandler)))
 	mux.HandleFunc("/api/v1/apps/uninstall", methodOnly(http.MethodPost, s.requireAuth(s.appsUninstallHandler)))
+	mux.HandleFunc("/api/v1/store/catalog", onlyGET(s.requireAuth(s.storeCatalogHandler)))
+	mux.HandleFunc("/api/v1/store/install", methodOnly(http.MethodPost, s.requireAuth(s.storeOpHandler("install"))))
+	mux.HandleFunc("/api/v1/store/uninstall", methodOnly(http.MethodPost, s.requireAuth(s.storeOpHandler("uninstall"))))
+	mux.HandleFunc("/api/v1/store/upgrade", methodOnly(http.MethodPost, s.requireAuth(s.storeOpHandler("upgrade"))))
+	mux.HandleFunc("/api/v1/store/job", onlyGET(s.requireAuth(s.storeJobHandler)))
 	mux.HandleFunc("/api/v1/system/update", onlyGET(s.requireAuth(s.updateStatusHandler)))
 	mux.HandleFunc("/api/v1/system/update/check", methodOnly(http.MethodPost, s.requireAuth(s.updateCheckHandler)))
 	mux.HandleFunc("/api/v1/system/update/apply", methodOnly(http.MethodPost, s.requireAuth(s.updateApplyHandler)))
@@ -634,6 +643,7 @@ func main() {
 		log.Fatalf("%v", err)
 	}
 	s := &server{auth: newAuthStore(adminPath), netd: newNetdClient()}
+	initLocalToken()
 	srv := &http.Server{
 		Addr:              addr,
 		Handler:           s.newMux(),

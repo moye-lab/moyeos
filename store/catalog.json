@@ -1,0 +1,529 @@
+{
+  "categories": [
+    "网络与路由",
+    "系统与管理",
+    "Linux 桌面应用",
+    "Docker 应用",
+    "开发工具",
+    "二进制应用"
+  ],
+  "items": [
+    {
+      "id": "moyeos-mihomo-manager",
+      "kind": "bundle",
+      "name": "Mihomo",
+      "desc": "Mihomo 代理核心管理：订阅、节点、分组与连接",
+      "version": "1.0.2",
+      "size": "约 2 MB",
+      "category": "网络与路由",
+      "icon": "/usr/share/icons/hicolor/512x512/apps/moyeos-mihomo-manager.png"
+    },
+    {
+      "id": "moyeos-adguard-manager",
+      "kind": "bundle",
+      "name": "AdGuard",
+      "desc": "AdGuard Home DNS 去广告管理（默认不接管 53 端口）",
+      "version": "1.0.2",
+      "size": "约 2 MB",
+      "category": "网络与路由",
+      "icon": "/usr/share/icons/hicolor/512x512/apps/moyeos-adguard-manager.png"
+    },
+    {
+      "id": "moyeos-wireguard-manager",
+      "kind": "bundle",
+      "name": "WireGuard",
+      "desc": "WireGuard 隧道创建与启停（默认不改默认路由）",
+      "version": "1.0.2",
+      "size": "约 2 MB",
+      "category": "网络与路由",
+      "icon": "/usr/share/icons/hicolor/512x512/apps/moyeos-wireguard-manager.png"
+    },
+    {
+      "id": "moyeos-docker-manager",
+      "kind": "bundle",
+      "name": "Docker",
+      "desc": "Docker 容器与镜像管理",
+      "version": "1.0.2",
+      "size": "约 2 MB",
+      "category": "系统与管理",
+      "icon": "/usr/share/icons/hicolor/512x512/apps/moyeos-docker-manager.png",
+      "warning": "Docker socket 权限等同 root"
+    },
+    {
+      "id": "moyeos-center",
+      "kind": "bundle",
+      "name": "MoyeOS Center",
+      "desc": "本地网络管理中心（系统预装组件）",
+      "version": "1.0.2",
+      "size": "预装",
+      "category": "系统与管理",
+      "icon": "/usr/share/icons/hicolor/512x512/apps/moyeos-center.png"
+    },
+    {
+      "id": "apt-htop",
+      "kind": "apt",
+      "name": "htop",
+      "desc": "交互式进程与资源监视器",
+      "version": "Debian 仓库",
+      "size": "约 1 MB",
+      "category": "系统与管理"
+    },
+    {
+      "id": "apt-synaptic",
+      "kind": "apt",
+      "name": "Synaptic",
+      "desc": "图形化软件包管理器",
+      "version": "Debian 仓库",
+      "size": "约 10 MB",
+      "category": "系统与管理"
+    },
+    {
+      "id": "apt-gparted",
+      "kind": "apt",
+      "name": "GParted",
+      "desc": "图形化磁盘分区编辑器",
+      "version": "Debian 仓库",
+      "size": "约 15 MB",
+      "category": "系统与管理",
+      "warning": "分区操作有数据丢失风险"
+    },
+    {
+      "id": "apt-keepassxc",
+      "kind": "apt",
+      "name": "KeePassXC",
+      "desc": "本地密码管理器",
+      "version": "Debian 仓库",
+      "size": "约 40 MB",
+      "category": "系统与管理"
+    },
+    {
+      "id": "apt-firefox-esr",
+      "kind": "apt",
+      "name": "Firefox ESR",
+      "desc": "Mozilla 网页浏览器（长期支持版）",
+      "version": "Debian 仓库",
+      "size": "约 90 MB",
+      "category": "Linux 桌面应用"
+    },
+    {
+      "id": "apt-chromium",
+      "kind": "apt",
+      "name": "Chromium",
+      "desc": "Chromium 开源浏览器",
+      "version": "Debian 仓库",
+      "size": "约 120 MB",
+      "category": "Linux 桌面应用"
+    },
+    {
+      "id": "apt-libreoffice",
+      "kind": "apt",
+      "name": "LibreOffice",
+      "desc": "办公套件：文档、表格、演示",
+      "version": "Debian 仓库",
+      "size": "约 600 MB",
+      "category": "Linux 桌面应用"
+    },
+    {
+      "id": "apt-vlc",
+      "kind": "apt",
+      "name": "VLC",
+      "desc": "全能媒体播放器",
+      "version": "Debian 仓库",
+      "size": "约 80 MB",
+      "category": "Linux 桌面应用"
+    },
+    {
+      "id": "apt-mpv",
+      "kind": "apt",
+      "name": "mpv",
+      "desc": "轻量视频播放器",
+      "version": "Debian 仓库",
+      "size": "约 30 MB",
+      "category": "Linux 桌面应用"
+    },
+    {
+      "id": "apt-gimp",
+      "kind": "apt",
+      "name": "GIMP",
+      "desc": "图像编辑",
+      "version": "Debian 仓库",
+      "size": "约 200 MB",
+      "category": "Linux 桌面应用"
+    },
+    {
+      "id": "apt-inkscape",
+      "kind": "apt",
+      "name": "Inkscape",
+      "desc": "矢量图形编辑",
+      "version": "Debian 仓库",
+      "size": "约 150 MB",
+      "category": "Linux 桌面应用"
+    },
+    {
+      "id": "apt-mousepad",
+      "kind": "apt",
+      "name": "Mousepad",
+      "desc": "XFCE 文本编辑器",
+      "version": "Debian 仓库",
+      "size": "约 3 MB",
+      "category": "Linux 桌面应用"
+    },
+    {
+      "id": "apt-file-roller",
+      "kind": "apt",
+      "name": "归档管理器",
+      "desc": "压缩包图形化管理",
+      "version": "Debian 仓库",
+      "size": "约 5 MB",
+      "category": "Linux 桌面应用"
+    },
+    {
+      "id": "apt-gnome-calculator",
+      "kind": "apt",
+      "name": "计算器",
+      "desc": "GNOME 计算器",
+      "version": "Debian 仓库",
+      "size": "约 8 MB",
+      "category": "Linux 桌面应用"
+    },
+    {
+      "id": "apt-ristretto",
+      "kind": "apt",
+      "name": "Ristretto",
+      "desc": "XFCE 图片查看器",
+      "version": "Debian 仓库",
+      "size": "约 3 MB",
+      "category": "Linux 桌面应用"
+    },
+    {
+      "id": "apt-transmission",
+      "kind": "apt",
+      "name": "Transmission",
+      "desc": "BitTorrent 下载客户端",
+      "version": "Debian 仓库",
+      "size": "约 15 MB",
+      "category": "Linux 桌面应用"
+    },
+    {
+      "id": "apt-audacity",
+      "kind": "apt",
+      "name": "Audacity",
+      "desc": "音频录制与编辑",
+      "version": "Debian 仓库",
+      "size": "约 60 MB",
+      "category": "Linux 桌面应用"
+    },
+    {
+      "id": "apt-obs",
+      "kind": "apt",
+      "name": "OBS Studio",
+      "desc": "录屏与直播推流",
+      "version": "Debian 仓库",
+      "size": "约 120 MB",
+      "category": "Linux 桌面应用"
+    },
+    {
+      "id": "apt-thunderbird",
+      "kind": "apt",
+      "name": "Thunderbird",
+      "desc": "邮件客户端",
+      "version": "Debian 仓库",
+      "size": "约 90 MB",
+      "category": "Linux 桌面应用"
+    },
+    {
+      "id": "apt-flameshot",
+      "kind": "apt",
+      "name": "Flameshot",
+      "desc": "截图与标注工具",
+      "version": "Debian 仓库",
+      "size": "约 10 MB",
+      "category": "Linux 桌面应用"
+    },
+    {
+      "id": "apt-git",
+      "kind": "apt",
+      "name": "Git",
+      "desc": "版本控制",
+      "version": "Debian 仓库",
+      "size": "约 20 MB",
+      "category": "开发工具"
+    },
+    {
+      "id": "apt-vim",
+      "kind": "apt",
+      "name": "Vim",
+      "desc": "终端编辑器",
+      "version": "Debian 仓库",
+      "size": "约 10 MB",
+      "category": "开发工具"
+    },
+    {
+      "id": "apt-neovim",
+      "kind": "apt",
+      "name": "Neovim",
+      "desc": "现代终端编辑器",
+      "version": "Debian 仓库",
+      "size": "约 25 MB",
+      "category": "开发工具"
+    },
+    {
+      "id": "apt-tmux",
+      "kind": "apt",
+      "name": "tmux",
+      "desc": "终端复用器",
+      "version": "Debian 仓库",
+      "size": "约 2 MB",
+      "category": "开发工具"
+    },
+    {
+      "id": "apt-build-essential",
+      "kind": "apt",
+      "name": "build-essential",
+      "desc": "gcc/make 等编译工具链",
+      "version": "Debian 仓库",
+      "size": "约 200 MB",
+      "category": "开发工具"
+    },
+    {
+      "id": "apt-python3-pip",
+      "kind": "apt",
+      "name": "Python pip",
+      "desc": "Python 包管理器",
+      "version": "Debian 仓库",
+      "size": "约 15 MB",
+      "category": "开发工具"
+    },
+    {
+      "id": "apt-nodejs",
+      "kind": "apt",
+      "name": "Node.js",
+      "desc": "JavaScript 运行时",
+      "version": "Debian 仓库",
+      "size": "约 80 MB",
+      "category": "开发工具"
+    },
+    {
+      "id": "apt-golang",
+      "kind": "apt",
+      "name": "Go",
+      "desc": "Go 语言工具链",
+      "version": "Debian 仓库",
+      "size": "约 300 MB",
+      "category": "开发工具"
+    },
+    {
+      "id": "apt-sqlitebrowser",
+      "kind": "apt",
+      "name": "DB Browser for SQLite",
+      "desc": "SQLite 数据库图形工具",
+      "version": "Debian 仓库",
+      "size": "约 20 MB",
+      "category": "开发工具"
+    },
+    {
+      "id": "apt-docker-compose",
+      "kind": "apt",
+      "name": "Docker Compose",
+      "desc": "多容器编排工具",
+      "version": "Debian 仓库",
+      "size": "约 60 MB",
+      "category": "开发工具"
+    },
+    {
+      "id": "docker-nginx",
+      "kind": "docker",
+      "name": "Nginx",
+      "desc": "Web 服务器",
+      "version": "官方镜像",
+      "size": "约 50 MB",
+      "category": "Docker 应用",
+      "ports": [
+        "8080:80"
+      ]
+    },
+    {
+      "id": "docker-caddy",
+      "kind": "docker",
+      "name": "Caddy",
+      "desc": "自动 HTTPS 的 Web 服务器",
+      "version": "官方镜像",
+      "size": "约 50 MB",
+      "category": "Docker 应用",
+      "ports": [
+        "8081:80",
+        "8443:443"
+      ]
+    },
+    {
+      "id": "docker-jellyfin",
+      "kind": "docker",
+      "name": "Jellyfin",
+      "desc": "家庭媒体服务器",
+      "version": "官方镜像",
+      "size": "约 400 MB",
+      "category": "Docker 应用",
+      "ports": [
+        "8096:8096"
+      ]
+    },
+    {
+      "id": "docker-nextcloud",
+      "kind": "docker",
+      "name": "Nextcloud",
+      "desc": "私有云盘与协作",
+      "version": "官方镜像",
+      "size": "约 500 MB",
+      "category": "Docker 应用",
+      "ports": [
+        "8082:80"
+      ]
+    },
+    {
+      "id": "docker-gitea",
+      "kind": "docker",
+      "name": "Gitea",
+      "desc": "自托管 Git 服务",
+      "version": "官方镜像",
+      "size": "约 200 MB",
+      "category": "Docker 应用",
+      "ports": [
+        "3000:3000",
+        "2222:22"
+      ]
+    },
+    {
+      "id": "docker-portainer",
+      "kind": "docker",
+      "name": "Portainer",
+      "desc": "Docker 图形化管理",
+      "version": "官方镜像",
+      "size": "约 150 MB",
+      "category": "Docker 应用",
+      "warning": "挂载 Docker socket，权限等同 root",
+      "ports": [
+        "9000:9000"
+      ]
+    },
+    {
+      "id": "docker-uptime-kuma",
+      "kind": "docker",
+      "name": "Uptime Kuma",
+      "desc": "服务可用性监控",
+      "version": "官方镜像",
+      "size": "约 200 MB",
+      "category": "Docker 应用",
+      "ports": [
+        "3001:3001"
+      ]
+    },
+    {
+      "id": "docker-vaultwarden",
+      "kind": "docker",
+      "name": "Vaultwarden",
+      "desc": "Bitwarden 兼容密码库服务",
+      "version": "官方镜像",
+      "size": "约 100 MB",
+      "category": "Docker 应用",
+      "ports": [
+        "8083:80"
+      ]
+    },
+    {
+      "id": "docker-home-assistant",
+      "kind": "docker",
+      "name": "Home Assistant",
+      "desc": "智能家居中枢",
+      "version": "官方镜像",
+      "size": "约 600 MB",
+      "category": "Docker 应用",
+      "ports": [
+        "8123:8123"
+      ]
+    },
+    {
+      "id": "docker-qbittorrent",
+      "kind": "docker",
+      "name": "qBittorrent",
+      "desc": "BT 下载（Web UI）",
+      "version": "linuxserver 镜像",
+      "size": "约 150 MB",
+      "category": "Docker 应用",
+      "ports": [
+        "8084:8080"
+      ]
+    },
+    {
+      "id": "docker-syncthing",
+      "kind": "docker",
+      "name": "Syncthing",
+      "desc": "设备间文件同步",
+      "version": "官方镜像",
+      "size": "约 80 MB",
+      "category": "Docker 应用",
+      "ports": [
+        "8384:8384"
+      ]
+    },
+    {
+      "id": "docker-adguardhome",
+      "kind": "docker",
+      "name": "AdGuard Home (Docker)",
+      "desc": "DNS 去广告（容器版，与 Manager 二选一）",
+      "version": "官方镜像",
+      "size": "约 80 MB",
+      "category": "Docker 应用",
+      "warning": "DNS 端口默认映射 5353，避免与系统 DNS 冲突",
+      "ports": [
+        "3002:3000",
+        "5353:53/udp"
+      ]
+    },
+    {
+      "id": "docker-hello",
+      "kind": "docker",
+      "name": "hello-world",
+      "desc": "Docker 冒烟测试镜像（跑完即退）",
+      "version": "官方镜像",
+      "size": "约 20 KB",
+      "category": "Docker 应用"
+    },
+    {
+      "id": "bin-rclone",
+      "kind": "binary",
+      "name": "rclone",
+      "desc": "云存储同步命令行工具",
+      "version": "v1.68.2",
+      "size": "约 25 MB",
+      "category": "二进制应用"
+    },
+    {
+      "id": "bin-cloudflared",
+      "kind": "binary",
+      "name": "cloudflared",
+      "desc": "Cloudflare Tunnel 客户端",
+      "version": "2024.12.2",
+      "size": "约 40 MB",
+      "category": "二进制应用"
+    },
+    {
+      "id": "bin-frpc",
+      "kind": "binary",
+      "name": "frpc",
+      "desc": "frp 内网穿透客户端",
+      "version": "v0.61.1",
+      "size": "约 15 MB",
+      "category": "二进制应用"
+    },
+    {
+      "id": "bin-syncthing",
+      "kind": "binary",
+      "name": "Syncthing (二进制)",
+      "desc": "文件同步单二进制版",
+      "version": "v1.29.2",
+      "size": "约 30 MB",
+      "category": "二进制应用"
+    }
+  ],
+  "version": "1.0.2"
+}

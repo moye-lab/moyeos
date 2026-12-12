@@ -55,7 +55,7 @@ const pages: { id: PageId; label: string; planned: string }[] = [
   { id: 'devices', label: '在线设备', planned: '' },
   { id: 'traffic', label: '流量监控', planned: '' },
   { id: 'diagnostics', label: '网络诊断', planned: '' },
-  { id: 'apps', label: '应用中心', planned: '' },
+  { id: 'apps', label: '应用商店', planned: '' },
   { id: 'system', label: '系统管理', planned: '' },
 ]
 
@@ -85,8 +85,15 @@ class ApiError extends Error {
   }
 }
 
+const localToken = (() => {
+  const q = new URLSearchParams(location.search).get('local_token')
+  if (q) sessionStorage.setItem('moyeos_local_token', q)
+  return q || sessionStorage.getItem('moyeos_local_token') || ''
+})()
 async function fetchJSON<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(path, init)
+  const headers = new Headers(init?.headers)
+  if (localToken) headers.set('X-MoyeOS-Local-Token', localToken)
+  const res = await fetch(path, { ...init, headers })
   const body = await res.json().catch(() => ({}))
   if (!res.ok) {
     const msg = (body as any)?.error?.message ?? `${path} 返回 ${res.status}`
@@ -112,6 +119,9 @@ async function refresh() {
       fetchJSON<{ interfaces: InterfaceInfo[] }>('/api/v1/network/interfaces'),
     ])
     info.value = i; resources.value = r; interfaces.value = n.interfaces
+    for (const [k, v] of [['cpu', r.cpu_percent], ['mem', r.memory.used_percent], ['disk', r.disk.used_percent]] as const) {
+      hist.value[k] = [...hist.value[k].slice(-39), v]
+    }
     const now = Date.now()
     trafficRows.value = n.interfaces.map(iface => {
       const prev = prevCounters.get(iface.name)
@@ -199,6 +209,11 @@ async function logout() {
   view.value = 'login'
 }
 
+function formatRate(bps: number): string {
+  if (bps < 1024) return bps.toFixed(0) + ' B/s'
+  if (bps < 1024 * 1024) return (bps / 1024).toFixed(1) + ' KB/s'
+  return (bps / 1024 / 1024).toFixed(1) + ' MB/s'
+}
 function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes < 0) return '-'
   const units = ['B', 'KB', 'MB', 'GB', 'TB']
@@ -280,6 +295,15 @@ const newVlan = ref<VlanCfg>({ parent: '', id: 10, address: '' })
 const newBridge = ref({ name: 'br0', members: '', address: '' })
 const trafficRows = ref<{ name: string; rxRate: number; txRate: number; rx: number; tx: number }[]>([])
 let prevCounters = new Map<string, { rx: number; tx: number; t: number }>()
+const hist = ref<{ cpu: number[]; mem: number[]; disk: number[] }>({ cpu: [], mem: [], disk: [] })
+function spark(vals: number[]): string {
+  if (vals.length < 2) return ''
+  const max = Math.max(10, ...vals)
+  return vals.map((v, i) => `${(i / (vals.length - 1)) * 100},${34 - (v / max) * 30}`).join(' ')
+}
+function totalRate() {
+  return trafficRows.value.reduce((a, r) => ({ rx: a.rx + r.rxRate, tx: a.tx + r.txRate }), { rx: 0, tx: 0 })
+}
 
 async function loadNetConfig() {
   try {
@@ -316,6 +340,40 @@ async function loadApps() {
   }
 }
 
+interface StoreItem { id: string; kind: string; name: string; desc: string; version: string; size: string; category: string; warning?: string; ports?: string[]; installed: boolean; installed_version?: string }
+const storeItems = ref<StoreItem[]>([])
+const storeCats = ref<string[]>([])
+const storeCat = ref('全部')
+const storeQuery = ref('')
+const storeIndexState = ref('')
+const storeBusy = ref('')
+async function loadStore() {
+  try {
+    const res = await fetchJSON<any>('/api/v1/store/catalog')
+    storeItems.value = res.items; storeCats.value = res.categories
+    storeIndexState.value = res.index_state ?? ''
+  } catch (e) { appMsg.value = e instanceof Error ? e.message : String(e) }
+}
+function storeFiltered() {
+  return storeItems.value.filter(i =>
+    (storeCat.value === '全部' || i.category === storeCat.value) &&
+    (i.name + i.desc + i.id).toLowerCase().includes(storeQuery.value.toLowerCase()))
+}
+async function storeOp(op: string, item: StoreItem) {
+  if (op === 'uninstall' && !window.confirm(`卸载 ${item.name}？数据默认保留。`)) return
+  storeBusy.value = item.id; appMsg.value = `${item.name} ${op === 'install' ? '安装' : op === 'upgrade' ? '升级' : '卸载'}中…`
+  try {
+    const job = await fetchJSON<any>(`/api/v1/store/${op}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: item.id }) })
+    for (let i = 0; i < 600; i++) {
+      await new Promise(r => setTimeout(r, 2000))
+      const j = await fetchJSON<any>(`/api/v1/store/job?id=${job.id}`)
+      if (j.state === 'done') { appMsg.value = `${item.name} 操作完成，桌面图标将自动刷新。`; break }
+      if (j.state === 'failed') { appMsg.value = `失败：${j.error}`; break }
+    }
+    await loadStore(); await loadApps()
+  } catch (e) { appMsg.value = e instanceof Error ? e.message : String(e) }
+  storeBusy.value = ''
+}
 function buildConfig(): NetConfig {
   const ifaces: NetConfig['interfaces'] = [
     { name: wanName.value, role: 'wan', ipv4: { mode: 'dhcp' } },
@@ -1043,7 +1101,8 @@ function openPage(id: PageId) {
   if (['wanlan', 'dhcp', 'dns', 'firewall', 'nat', 'portforward', 'routing', 'vlan', 'bridge'].includes(id)) void loadNetConfig()
   if (id === 'firewall') void loadFirewall()
   if (id === 'devices') void loadDevices()
-  if (id === 'apps') void loadApps()
+  if (id === 'apps') { void loadApps(); void loadStore() }
+  if (id === 'overview') void loadDevices()
   if (id === 'system') { void loadUpdateStatus(); void loadLogs(); void loadRemote() }
 }
 
@@ -1307,8 +1366,17 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
         <p>Center · v{{ health?.version ?? '-' }}</p>
       </div>
       <nav>
-        <button v-for="p in pages" :key="p.id" :class="{ active: page === p.id }"
-          @click="openPage(p.id)">{{ p.label }}</button>
+        <button :class="{ active: page === 'overview' }" @click="openPage('overview')">⌂ 首页</button>
+        <button :class="{ active: page === 'interfaces' }" @click="openPage('interfaces')">▦ 系统信息</button>
+        <button :class="{ active: ['wanlan','dhcp','dns','firewall','nat','portforward','routing','vlan','bridge','devices','traffic','diagnostics'].includes(page) }" @click="openPage('wanlan')">◎ 网络设置</button>
+        <button :class="{ active: page === 'apps' }" @click="openPage('apps')">▞ 应用商店</button>
+        <button :class="{ active: page === 'system' }" @click="openPage('system')">▣ 远程管理</button>
+        <button @click="openPage('system')">↻ 更新升级</button>
+        <button @click="openPage('overview')">ⓘ 关于我们</button>
+      </nav>
+      <nav class="subnav" v-if="['interfaces','wanlan','dhcp','dns','firewall','nat','portforward','routing','vlan','bridge','devices','traffic','diagnostics'].includes(page)">
+        <button v-for="p in pages.filter(x => !['overview','apps','system'].includes(x.id))" :key="p.id"
+          :class="{ active: page === p.id }" @click="openPage(p.id)">{{ p.label }}</button>
       </nav>
       <div class="side-foot">
         <span class="status" :class="{ ok: connected, bad: !connected }">
@@ -1344,23 +1412,36 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
       <p v-if="lastError" class="error">连接失败：{{ lastError }}（每 3 秒自动重试）</p>
 
       <template v-if="page === 'overview'">
-        <section class="panel hero-ok">
-          <div class="ring" :class="{ warn: !netd?.network_initialized }">{{ netd?.network_initialized ? '✓' : '!' }}</div>
-          <div>
-            <h2>{{ !netd ? '网络状态未知' : netd.network_initialized ? '系统运行正常' : '网络还没初始化完' }}</h2>
-            <p class="detail">MoyeOS v{{ health?.version ?? '未知' }}
-              <span v-if="netd">· {{ modeLabel[currentMode()] }}模式</span>
-              <span v-if="netd?.network.management_ip">· 管理地址 {{ netd.network.management_ip }}</span>
-              <span v-if="netd?.apply_in_progress">· 正在应用网络配置…</span></p>
-            <div class="row-actions">
-              <button class="ghost" @click="openWizard">网络设置</button>
-              <button class="ghost" @click="openPage('apps')">应用中心</button>
-              <button class="ghost" @click="openPage('traffic')">流量监控</button>
-              <button class="ghost" @click="openPage('system')">系统工具</button>
-            </div>
-          </div>
+        <section class="hero-home">
+          <div class="hero-logo">M</div>
+          <div class="hero-title"><h2>MoyeOS</h2><p>一台设备，多种可能</p></div>
+          <span class="run-badge" :class="{ warn: !netd?.network_initialized }">
+            ● {{ netd?.network_initialized ? '运行正常' : '待初始化' }} · {{ health?.version ?? '' }}</span>
         </section>
-        <h2>系统概览</h2>
+        <section class="home-cards">
+          <article class="home-card"><div class="hc-icon">◎</div><div>
+            <h3>上游网络</h3><p class="ok-text">{{ netd?.network.gateway ? '已连接' : '未配置' }}</p>
+            <p class="detail">网关 {{ netd?.network.gateway || '-' }}</p></div></article>
+          <article class="home-card"><div class="hc-icon">⌂</div><div>
+            <h3>局域网</h3><p class="ok-text">{{ netd?.network_initialized ? '正常' : '未初始化' }}</p>
+            <p class="detail">{{ netd?.network.management_ip || '-' }} · {{ modeLabel[currentMode()] }}</p></div></article>
+          <article class="home-card"><div class="hc-icon">⇄</div><div>
+            <h3>上下行流量</h3>
+            <p>↑ {{ formatRate(totalRate().tx) }}</p><p>↓ {{ formatRate(totalRate().rx) }}</p></div></article>
+          <article class="home-card spark"><h3>CPU 使用率</h3>
+            <p class="big">{{ resources ? resources.cpu_percent.toFixed(0) + '%' : '-' }}</p>
+            <svg viewBox="0 0 100 36" preserveAspectRatio="none"><polyline :points="spark(hist.cpu)" fill="none" stroke="#38bdf8" stroke-width="2"/></svg></article>
+          <article class="home-card spark"><h3>内存使用率</h3>
+            <p class="big">{{ resources ? resources.memory.used_percent.toFixed(0) + '%' : '-' }}</p>
+            <svg viewBox="0 0 100 36" preserveAspectRatio="none"><polyline :points="spark(hist.mem)" fill="none" stroke="#e879f9" stroke-width="2"/></svg></article>
+          <article class="home-card spark"><h3>磁盘使用率</h3>
+            <p class="big">{{ resources ? resources.disk.used_percent.toFixed(0) + '%' : '-' }}</p>
+            <svg viewBox="0 0 100 36" preserveAspectRatio="none"><polyline :points="spark(hist.disk)" fill="none" stroke="#4ade80" stroke-width="2"/></svg></article>
+        </section>
+        <section class="panel devices-strip">
+          <div><h3>在线设备</h3><p class="big">{{ devices.length }} 台</p></div>
+          <button class="ghost" @click="openPage('devices')">查看详情 →</button>
+        </section>
         <p v-if="netd && !netd.network_initialized" class="error">
           网络尚未初始化（账号已创建）：{{ humanReasons(netd.network.reasons) }}。
           <button class="ghost" @click="openWizard">选择网络模式</button>
@@ -1694,33 +1775,32 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
       </template>
 
       <template v-else-if="page === 'apps'">
-        <h2>应用中心</h2>
-        <section class="panel">
-          <p class="detail">独立桌面应用：安装后生成桌面与菜单入口，后台服务与窗口分离，
-            卸载默认保留配置与数据。</p>
-          <div class="table-wrap" v-if="apps.length">
-            <table>
-              <thead><tr><th>应用</th><th>版本</th><th>说明</th><th>类型</th><th>操作</th></tr></thead>
-              <tbody>
-                <tr v-for="a in apps" :key="a.manifest.id">
-                  <td>{{ a.manifest.name }}</td>
-                  <td>{{ a.manifest.version }}</td>
-                  <td>{{ a.manifest.description ?? '-' }}</td>
-                  <td>{{ a.preinstalled ? '预装' : '已安装' }}</td>
-                  <td><button v-if="!a.preinstalled" class="ghost" @click="uninstallApp(a.manifest.id)">卸载</button></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <p class="detail" v-else>暂无已注册应用。</p>
-          <p v-if="appMsg" class="detail">{{ appMsg }}</p>
-          <div class="row-actions">
-            <button v-if="!apps.some(a => a.manifest.id === 'moyeos-mihomo-manager')" class="primary" @click="installApp('moyeos-mihomo-manager')">安装 Mihomo Manager</button>
-            <button v-if="!apps.some(a => a.manifest.id === 'moyeos-docker-manager')" class="primary" @click="installApp('moyeos-docker-manager')">安装 Docker Manager</button>
-            <button v-if="!apps.some(a => a.manifest.id === 'moyeos-adguard-manager')" class="primary" @click="installApp('moyeos-adguard-manager')">安装 AdGuard Manager</button>
-            <button v-if="!apps.some(a => a.manifest.id === 'moyeos-wireguard-manager')" class="primary" @click="installApp('moyeos-wireguard-manager')">安装 WireGuard Manager</button>
-            <button v-if="!apps.some(a => a.manifest.id === 'moyeos-hello')" class="ghost" @click="installApp('moyeos-hello')">安装示例应用 Hello</button>
-          </div>
+        <h2>应用商店</h2>
+        <p class="detail">系统能装的应用都在这里：自带应用、Linux 桌面应用、Docker 应用、二进制应用。
+          索引状态：{{ { verified: '远程索引已验签', 'cached-offline': '离线缓存索引', 'unreachable-bundled': '远程不可达，使用内置目录', 'unsigned-bundled': '远程未签名，使用内置目录', 'signature-invalid-bundled': '远程验签失败，使用内置目录' }[storeIndexState] ?? storeIndexState }}</p>
+        <div class="store-bar">
+          <button v-for="c in ['全部', ...storeCats]" :key="c" class="ghost"
+            :class="{ active: storeCat === c }" @click="storeCat = c">{{ c }}</button>
+          <input v-model="storeQuery" placeholder="搜索应用" class="store-search" />
+        </div>
+        <p v-if="appMsg" class="detail">{{ appMsg }}</p>
+        <section class="store-grid">
+          <article v-for="i in storeFiltered()" :key="i.id" class="store-card">
+            <div class="store-icon">{{ i.name.slice(0, 1) }}</div>
+            <h3>{{ i.name }}</h3>
+            <p class="detail">{{ i.desc }}</p>
+            <p class="detail">{{ i.category }} · {{ i.version }} · {{ i.size }}
+              <span v-if="i.ports?.length">· 端口 {{ i.ports.join(', ') }}</span></p>
+            <p v-if="i.warning" class="error">{{ i.warning }}</p>
+            <p class="ok-text" v-if="i.installed">已安装<span v-if="i.installed_version"> · {{ i.installed_version }}</span></p>
+            <div class="row-actions">
+              <button v-if="!i.installed" class="primary" :disabled="storeBusy === i.id" @click="storeOp('install', i)">安装</button>
+              <template v-else>
+                <button class="ghost" :disabled="storeBusy === i.id" @click="storeOp('upgrade', i)">升级</button>
+                <button v-if="i.id !== 'moyeos-center'" class="ghost" :disabled="storeBusy === i.id" @click="storeOp('uninstall', i)">卸载</button>
+              </template>
+            </div>
+          </article>
         </section>
       </template>
 

@@ -234,6 +234,8 @@ def main():
     box.pack_start(top, False, False, 0)
     clock_l = label("moye-clock")
     box.pack_start(clock_l, False, False, 0)
+    ver_l = label("moye-muted"); ver_l.set_text("MoyeOS 1.0.2")
+    box.pack_start(ver_l, False, False, 0)
     net_l, ip_l, mode_l = label(), label("moye-muted"), label("moye-muted")
     rate_l = label()
     for w in (net_l, ip_l, mode_l, rate_l):
@@ -249,6 +251,22 @@ def main():
         row.pack_start(vl, False, False, 0)
         box.pack_start(row, False, False, 2)
         bars[key] = (bar, vl)
+
+    # CPU 历史折线（真实采样，目标图右下小图）
+    chart = Gtk.DrawingArea(); chart.set_size_request(-1, 48)
+    box.pack_start(chart, False, False, 4)
+    cpu_hist = []
+    def draw_chart(_w, cr):
+        w, h = chart.get_allocated_width(), chart.get_allocated_height()
+        cr.set_source_rgba(0.15, 0.4, 0.9, 0.25); cr.rectangle(0, 0, w, h); cr.fill()
+        if len(cpu_hist) > 1:
+            cr.set_source_rgb(0.22, 0.74, 0.97); cr.set_line_width(2)
+            for i, v in enumerate(cpu_hist):
+                x = i / (len(cpu_hist) - 1) * w; y = h - 3 - (v / 100) * (h - 6)
+                cr.move_to(x, y) if i == 0 else cr.line_to(x, y)
+            cr.stroke()
+        return False
+    chart.connect("draw", draw_chart)
 
     # 拖动：任意空白处按住拖（无边框窗口自己接管）
     win.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
@@ -271,7 +289,7 @@ def main():
             state["mode"] = netd_mode()
             state["wifi"] = wifi_info(d["iface"])
             sig = md.installed_signature()
-            if sig != state["sig"]:  # 装/卸了 Manager：左栏图标立刻跟上
+            if sig != state["sig"]:  # 装/卸了 Manager：桌面图标立刻跟上
                 state["sig"] = sig
                 subprocess.Popen(["moyeos-launch", "--refresh-icons"],
                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -291,6 +309,8 @@ def main():
                         else MODE_LABEL.get(mode, mode or "尚未初始化")
                         + ("" if init else " · 未完成初始化" if mode else ""))
         rate_l.set_text(f"↑ {fmt_rate(d['tx_rate'])}    ↓ {fmt_rate(d['rx_rate'])}")
+        if d["cpu"] is not None:
+            cpu_hist.append(d["cpu"]); del cpu_hist[:-60]; chart.queue_draw()
         for key, (bar, vl) in bars.items():
             v = d[key]
             bar.set_fraction(0.0 if v is None else max(0.0, min(1.0, v / 100)))

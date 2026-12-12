@@ -43,6 +43,11 @@ const (
 	MethodApplyGuarded     = "apply_config_guarded"   // 远程应用+180 秒确认窗口（08 §1）
 	MethodConfirmApply     = "confirm_apply"          // 经新地址重连后确认保留
 	MethodRollbackPending  = "rollback_pending_apply" // 立即回滚待确认应用
+	// 应用商店（目录白名单 internal/store，固定 argv）
+	MethodStoreCatalog   = "store_catalog"
+	MethodStoreInstall   = "store_install"
+	MethodStoreUninstall = "store_uninstall"
+	MethodStoreUpgrade   = "store_upgrade"
 )
 
 // NetworkMutationMethods 会真重启 NM/networkd/dnsmasq/nft 并跑
@@ -70,6 +75,8 @@ var Allowlist = map[string]bool{
 	MethodGetLogs: true, MethodExportBackup: true, MethodRestoreBackup: true,
 	MethodPrepareDowngrade: true, MethodPreflightConfig: true,
 	MethodApplyGuarded: true, MethodConfirmApply: true, MethodRollbackPending: true,
+	MethodStoreCatalog: true, MethodStoreInstall: true,
+	MethodStoreUninstall: true, MethodStoreUpgrade: true,
 }
 
 type Request struct {
@@ -522,5 +529,10 @@ type PendingApplyInfo struct {
 }
 
 type ConfirmApplyParams struct {
+	ID string `json:"id"`
+}
+
+// StoreParams 应用商店操作参数：只有目录 id，命令由 netd 按目录生成。
+type StoreParams struct {
 	ID string `json:"id"`
 }

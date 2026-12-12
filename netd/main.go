@@ -264,6 +264,20 @@ func (s *server) handle(req ipc.Request) ipc.Response {
 			return errResp("uninstall_app_failed", err.Error())
 		}
 		return okResp(map[string]any{"uninstalled": p.ID})
+	case ipc.MethodStoreCatalog:
+		return okResp(s.storeCatalog())
+	case ipc.MethodStoreInstall, ipc.MethodStoreUninstall, ipc.MethodStoreUpgrade:
+		var p ipc.StoreParams
+		if err := json.Unmarshal(req.Params, &p); err != nil {
+			return errResp("invalid_params", err.Error())
+		}
+		op := map[string]string{ipc.MethodStoreInstall: "install",
+			ipc.MethodStoreUninstall: "uninstall", ipc.MethodStoreUpgrade: "upgrade"}[req.Method]
+		res, err := s.storeOp(op, p.ID)
+		if err != nil {
+			return errResp("store_op_failed", err.Error())
+		}
+		return okResp(res)
 	case ipc.MethodGetDevices:
 		return okResp(map[string]any{"devices": s.devices()})
 	case ipc.MethodGetFirewall:
