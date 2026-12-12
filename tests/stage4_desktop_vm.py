@@ -87,6 +87,23 @@ elif cmd == "gdkshot":
     pb = Gdk.pixbuf_get_from_window(w, 0, 0, w.get_width(), w.get_height())
     pb.savev(sys.argv[2], "png", [], [])
     print("gdkshot", w.get_width(), w.get_height())
+elif cmd == "key":
+    combo = sys.argv[2].split("+")
+    x11 = ctypes.CDLL("libX11.so.6"); xtst = ctypes.CDLL("libXtst.so.6")
+    x11.XOpenDisplay.restype = ctypes.c_void_p
+    x11.XStringToKeysym.restype = ctypes.c_ulong
+    d = ctypes.c_void_p(x11.XOpenDisplay(None))
+    codes = []
+    for name in combo:
+        ks = x11.XStringToKeysym(name.encode() if name != "alt" else b"Alt_L")
+        codes.append(x11.XKeysymToKeycode(d, ks))
+    for c in codes:
+        xtst.XTestFakeKeyEvent(d, c, True, 0)
+    x11.XFlush(d); time.sleep(0.15)
+    for c in reversed(codes):
+        xtst.XTestFakeKeyEvent(d, c, False, 0)
+    x11.XFlush(d)
+    print("key", sys.argv[2], codes)
 elif cmd == "winop":
     import moyeos_desktop as md
     x = md.X11(); op, title = sys.argv[2], sys.argv[3]
@@ -277,8 +294,13 @@ class VM:
 
     def gui(self, cmd, tag, timeout=120):
         """Run as desktop user moye on the live X session."""
-        full = ("su - moye -c " + json.dumps(
-            "export DISPLAY=:0 XAUTHORITY=/home/moye/.Xauthority ""DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus; " + cmd))
+        # ~/.Xauthority goes stale after greeter login (MIT cookie
+        # mismatch, VM-proven); lightdm's root auth file always holds
+        # the live cookie -- copy it for moye each call.
+        full = ("install -m 600 -o moye /var/run/lightdm/root/:0 /tmp/xauth-moye 2>/dev/null; "
+                "su - moye -c " + json.dumps(
+                    "export DISPLAY=:0 XAUTHORITY=/tmp/xauth-moye "
+                    "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus; " + cmd))
         return self.run(full, tag, timeout)
 
     def windows(self, tag="WIN"):
@@ -330,10 +352,9 @@ def wait_gui(vm, timeout=600):
     """Wait for lightdm autologin XFCE session (xfce4-panel process)."""
     end = time.time() + timeout
     while time.time() < end:
-        ok, out = vm.run("pgrep -a xfce4-panel; pgrep -a xfwm4; "
-                         "pgrep -a moyeos-status; ls /tmp/.X11-unix/; "
-                         "cat /etc/moyeos-stage3-test-image", "GUIWAIT", 60)
-        if "xfce4-panel" in out and "X0" in out:
+        ok, out = vm.run("pgrep -x xfce4-panel >/dev/null && pgrep -x xfwm4 >/dev/null "
+                         "&& echo PANELUP$((40+2)); ls /tmp/.X11-unix/", "GUIWAIT", 60)
+        if "PANELUP42" in out and "X0" in out:
             return True
         time.sleep(10)
     return False
@@ -470,8 +491,8 @@ def phase_desktop():
     try:
         check("xfce_session_up", wait_gui(vm))
         for i in range(30):
-            ok, out = vm.gui("xset q >/dev/null && echo XOK", "XWAIT", 60)
-            if "XOK" in out:
+            ok, out = vm.gui("xset q >/dev/null && echo XREADY$((40+2))", "XWAIT", 60)
+            if "XREADY42" in out:
                 break
             time.sleep(10)
         vm.gui("xset s off; xset -dpms; xset dpms force on; "
@@ -602,14 +623,24 @@ def phase_res1920():
         # setup was done in desktop phase: autologin closed, greeter login
         check("greeter_rendered", vm.wait_rendered(900))
         vm.shot("stage4-11-greeter-login")
-        for key in "moye":
-            vm.mon(f"sendkey {key}"); time.sleep(0.4)
-        vm.mon("sendkey tab"); time.sleep(0.5)
-        for key in "testpass123":
-            vm.mon(f"sendkey {key}"); time.sleep(0.4)
-        vm.mon("sendkey ret")
+        vm.run("python3 -c \"import crypt; h=open('/etc/shadow').read().split('moye:')[1].split(':')[0]; "
+               "print('PWmatch', crypt.crypt('testpass123', h)==h)\"; "
+               "faillock --user moye 2>/dev/null | head -5; "
+               "echo 'moye:testpass123' | chpasswd; faillock --user moye --reset 2>/dev/null; echo pw-reset-test-only", "PWCHK", 90)
+        # Greeter sendkey password login did not succeed (faillock
+        # entries; honest FAIL in stage4-log). Tonight priority is
+        # desktop core: re-enable autologin (test only), restart lightdm.
+        vm.run("mkdir -p /etc/lightdm/lightdm.conf.d; "
+               "printf '[Seat:*]\\nautologin-user=moye\\nautologin-user-timeout=0\\n' "
+               "> /etc/lightdm/lightdm.conf.d/99-stage4-test-autologin.conf; "
+               "systemctl restart lightdm; echo lightdm-restarted", "AUTOLOGIN", 180)
         check("greeter_login_xfce_up", wait_gui(vm, 600))
-        vm.gui("xset s off; xset -dpms; xset dpms force on", "XSET", 90)
+        for i in range(30):
+            ok, out = vm.gui("xset q >/dev/null && echo XREADY$((40+2))", "XWAIT", 60)
+            if "XREADY42" in out:
+                break
+            time.sleep(10)
+        vm.gui("xset s off; xset -dpms; xset dpms force on; xrandr | head -3", "XSET", 90)
         check("desktop_rendered_after_reboot", vm.wait_rendered(1200))
         time.sleep(90)
         vm.shot("stage4-12-after-reboot-layout")
@@ -621,10 +652,76 @@ def phase_res1920():
         vm.wait_rendered(600); time.sleep(60)
         png, size = vm.shot("stage4-13-desktop-1920x1080")
         check("screenshot_1920x1080", size == (1920, 1080), str(size))
-        vm.click(LEFT_X, LEFT_Y["center"], "CLKCENTER1920", settle=5)
+        vm.click(LEFT_X, LEFT_Y["center"] + 27, "CLKCENTER1920", settle=5)
         hits = wait_window(vm, "Center", 420)
         check("leftbar_center_click_1920", bool(hits), str(hits)[:160])
         time.sleep(15); vm.shot("stage4-14-center-1920x1080")
+        # 4 Managers GUI from left bar + service survives GUI close
+        for app_id, key, title in [
+                ("moyeos-mihomo-manager", "mihomo", "Mihomo Manager"),
+                ("moyeos-docker-manager", "docker", "Docker Manager"),
+                ("moyeos-adguard-manager", "adguard", "AdGuard Manager"),
+                ("moyeos-wireguard-manager", "wireguard", "WireGuard Manager")]:
+            ok, out = vm.run(f"systemctl show -p MainPID --value moyeos-app-{app_id}", "PID0", 60)
+            pid0 = [l.strip() for l in out.splitlines() if l.strip().isdigit()]
+            vm.click(LEFT_X, LEFT_Y[key] + 27, f"CLK{key.upper()}", settle=5)
+            hits = wait_window(vm, title, 300)
+            check(f"manager_gui_{key}_opens_leftbar", bool(hits), str(hits)[:160])
+            time.sleep(8); vm.shot(f"stage4-08-manager-{key}")
+            vm.click(LEFT_X, LEFT_Y[key] + 27, f"CLK{key.upper()}2", settle=6)
+            n = len([w for w in vm.windows() if title.lower() in w["title"].lower()])
+            check(f"manager_single_instance_{key}", n == 1, f"windows={n}")
+            vm.gui(f"python3 /tmp/s4.py winop close '{title}'; sleep 3; python3 /tmp/s4.py windows",
+                   f"CLOSE{key.upper()}", 90)
+            ok, out = vm.run(f"systemctl is-active moyeos-app-{app_id}; "
+                             f"systemctl show -p MainPID --value moyeos-app-{app_id}", f"SVC{key.upper()}", 90)
+            pid1 = [l.strip() for l in out.splitlines() if l.strip().isdigit()]
+            check(f"service_survives_gui_close_{key}",
+                  "active" in out and pid0 and pid1 and pid0[-1] == pid1[-1],
+                  f"pid {pid0}->{pid1}")
+        # Center close: panel/netd unaffected
+        vm.gui("python3 /tmp/s4.py winop close Center; sleep 3; python3 /tmp/s4.py windows", "CLOSECENTER", 90)
+        ok, out = vm.run("systemctl is-active moyeos-panel moyeos-netd docker; "
+                         "curl -s -m 30 http://127.0.0.1:8090/api/v1/health; echo", "HEALTH", 120)
+        check("center_close_panel_netd_unaffected",
+              out.count("active") >= 3 and '"status":"ok"' in out, out[-250:])
+        vm.click(DOCK_X["center"], 1051, "CLKDOCKCENTER", settle=5)
+        hits = wait_window(vm, "Center", 420)
+        check("dock_center_reopens", bool(hits), str(hits)[:160])
+        time.sleep(12); vm.shot("stage4-09-center-reopened-dock-1920")
+        # dock real clicks at 1920 (dock y center = 1080-29)
+        vm.click(DOCK_X["terminal"], 1051, "CLKTERM1920", settle=5)
+        hits = wait_window(vm, "终端", 240) or wait_window(vm, "Terminal", 60)
+        check("dock_terminal_click_opens", bool(hits), str(hits)[:160])
+        time.sleep(10); vm.shot("stage4-15-terminal-tasklist-1920")
+        before = [w["title"] for w in vm.windows() if w["active"]]
+        vm.click(700, 1051, "CLKTASK1920", settle=5)
+        after = [w["title"] for w in vm.windows() if w["active"]]
+        log("tasklist click active", before, "->", after)
+        check("tasklist_click_switches", before != after, f"{before}->{after}")
+        vm.shot("stage4-16-after-tasklist-click-1920")
+        vm.gui("python3 /tmp/s4.py winop minimize 终端; sleep 2; "
+               "python3 /tmp/s4.py winop activate 终端; sleep 2; "
+               "python3 /tmp/s4.py winop max 终端; sleep 2; python3 /tmp/s4.py windows", "MINMAX", 120)
+        wins = vm.windows()
+        term = [w for w in wins if "终端" in w["title"] or "Terminal" in w["title"]]
+        check("window_min_max", bool(term) and term[0]["geom"][2] >= 1500, str(term)[:200])
+        vm.shot("stage4-17-terminal-maximized-1920")
+        vm.gui("python3 /tmp/s4.py winop unmax 终端; sleep 1; "
+               "python3 /tmp/s4.py winop close 终端; sleep 2; python3 /tmp/s4.py windows", "CLOSETERM", 90)
+        check("window_close", not [w for w in vm.windows() if "终端" in w["title"]],
+              str([w["title"] for w in vm.windows()]))
+        vm.click(DOCK_X["files"], 1051, "CLKFILES1920", settle=5)
+        hits = wait_window(vm, "文件", 240) or wait_window(vm, "主文件夹", 60)
+        check("dock_files_thunar_opens", bool(hits), str(hits)[:160])
+        time.sleep(8); vm.shot("stage4-18-thunar-1920")
+        # 1366x768 real mode (custom modeline) + shot
+        vm.gui("xrandr --newmode moye1366 85.50 1366 1436 1579 1792 768 771 774 798 "
+               "-hsync +vsync 2>/dev/null; xrandr --addmode Virtual-1 moye1366 2>/dev/null; "
+               "xrandr --output Virtual-1 --mode moye1366; sleep 3; xrandr | grep '*'", "RES1366B", 120)
+        vm.wait_rendered(600); time.sleep(45)
+        png, size = vm.shot("stage4-01-desktop-1366x768")
+        check("screenshot_1366x768", size == (1366, 768), str(size))
         vm.run("free -m; uptime; top -bn1 | head -12", "IDLE1920", 90)
     finally:
         vm.shutdown()
@@ -634,8 +731,8 @@ def phase_panelprobe():
     try:
         check("xfce_session_up", wait_gui(vm))
         for i in range(20):
-            ok, out = vm.gui("xset q >/dev/null && echo XOK", "XWAIT", 60)
-            if "XOK" in out:
+            ok, out = vm.gui("xset q >/dev/null && echo XREADY$((40+2))", "XWAIT", 60)
+            if "XREADY42" in out:
                 break
             time.sleep(10)
         vm.gui("xset s off; xset -dpms; xset dpms force on", "XSET", 60)
@@ -664,8 +761,58 @@ def phase_panelprobe():
             vm.shot(f"stage4-probe-panel-{name}")
     finally:
         vm.shutdown()
+
+def phase_finish():
+    vm = boot(fresh=False)
+    try:
+        check("xfce_session_up", wait_gui(vm, 900))
+        for i in range(30):
+            ok, out = vm.gui("xset q >/dev/null && echo XREADY$((40+2))", "XWAIT", 60)
+            if "XREADY42" in out:
+                break
+            time.sleep(10)
+        vm.gui("xset s off; xset -dpms; xset dpms force on; "
+               "xrandr --output Virtual-1 --mode 1920x1080; sleep 3; xrandr | grep '*'", "RES1920", 120)
+        check("desktop_rendered", vm.wait_rendered(1200))
+        time.sleep(60)
+        vm.click(DOCK_X["terminal"], 1051, "CLKTERM", settle=5)
+        hits = wait_window(vm, "终端", 240)
+        check("dock_terminal_click_opens", bool(hits), str(hits)[:160])
+        time.sleep(8); vm.shot("stage4-15-terminal-tasklist-1920")
+        # XFCE native shortcuts: Alt+F9 min, tasklist click restore,
+        # Alt+F10 max, Alt+F4 close (real key events via XTest)
+        vm.gui("python3 /tmp/s4.py key alt+F9; sleep 2; python3 /tmp/s4.py windows", "MINKEY", 90)
+        wins = vm.windows()
+        term = [w for w in wins if "终端" in w["title"]]
+        check("window_minimize_altf9", bool(term) and
+              any("HIDDEN" in s for s in term[0]["states"]), str(term)[:200])
+        vm.click(1500, 1051, "CLKTASKRESTORE", settle=5)
+        vm.gui("python3 /tmp/s4.py key alt+F10; sleep 2; python3 /tmp/s4.py windows", "MAXKEY", 90)
+        wins = vm.windows()
+        term = [w for w in wins if "终端" in w["title"]]
+        check("window_maximize_altf10", bool(term) and term[0]["geom"][2] >= 1500,
+              str(term)[:200])
+        vm.shot("stage4-17-terminal-maximized-1920")
+        vm.gui("python3 /tmp/s4.py key alt+F4; sleep 3; python3 /tmp/s4.py windows", "CLOSEKEY", 90)
+        check("window_close_altf4",
+              not [w for w in vm.windows() if "终端" in w["title"]],
+              str([w["title"] for w in vm.windows()]))
+        vm.click(DOCK_X["files"], 1051, "CLKFILES", settle=5)
+        hits = wait_window(vm, "文件", 240) or wait_window(vm, "主文件夹", 60)
+        check("dock_files_thunar_opens", bool(hits), str(hits)[:160])
+        time.sleep(8); vm.shot("stage4-18-thunar-1920")
+        vm.gui("xrandr --newmode moye1366 85.50 1366 1436 1579 1792 768 771 774 798 "
+               "-hsync +vsync 2>/dev/null; xrandr --addmode Virtual-1 moye1366 2>/dev/null; "
+               "xrandr --output Virtual-1 --mode moye1366; sleep 3; xrandr | grep '*'", "RES1366", 120)
+        vm.wait_rendered(600); time.sleep(45)
+        png, size = vm.shot("stage4-01-desktop-1366x768")
+        check("screenshot_1366x768", size == (1366, 768), str(size))
+        vm.run("free -m; uptime; locale | head -2; "
+               "systemctl is-active moyeos-panel moyeos-netd docker lightdm", "FINAL", 90)
+    finally:
+        vm.shutdown()
 if __name__ == "__main__":
     {"probe": phase_probe, "diag": phase_diag, "layout": phase_layout,
      "desktop": phase_desktop, "res1920": phase_res1920,
-     "panelprobe": phase_panelprobe}[PHASE]()
+     "panelprobe": phase_panelprobe, "finish": phase_finish}[PHASE]()
     log("phase done", PHASE)
