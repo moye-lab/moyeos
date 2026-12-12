@@ -64,16 +64,16 @@ def launcher_plugin(pid, fn, show_label):
 
 
 def panel_xml():
-    plugins = "".join(launcher_plugin(p, f, True) for p, f, *_ in LEFT)
+    plugins = "".join(launcher_plugin(p, f, False) for p, f, *_ in LEFT)
     plugins += "".join(launcher_plugin(p, f, False) for p, f, *_ in DOCK)
     left_ids = [11, 12, 13, 14, 15, 16, 17, 18]
     dock_ids = [21, 22, 23, 24, 25, 26, 27, 29, 28, 30, 31]
     ids = lambda xs: "".join(f'          <value type="int" value="{i}"/>\n' for i in xs)  # noqa: E731
     return f'''<?xml version="1.0" encoding="UTF-8"?>
-<!-- MoyeOS 1.0.2：panel-1 左应用栏（deskbar，图标+完整名称），
+<!-- MoyeOS 1.0.2：panel-1 左应用栏（deskbar，图标+悬停完整名称），
      panel-2 底部 Dock（启动器菜单+常用应用+tasklist 真实窗口+
      systray+时钟）。原生 xfce4-panel，窗口最小化/最大化/切换/
-     快捷键全是 XFCE 自己的。左栏 length 91 给底部 Dock 让角。deskbar 宽度=nrows×size（stage4 VM 实测：size=164/nrows=1 只给 48px、标签全截断；nrows=4/size=44 给 176px、完整名称，但行高 44 装不下 icon 38+标签、图标被挤没（stage4 截图）；stage5 改 nrows=3/size=58=174px 宽、行高 58、icon 32）。 -->
+     快捷键全是 XFCE 自己的。左栏 length 91 给底部 Dock 让角。2026-12-12 飞牛真测+VM 复现：launcher 的 show-label=true 是"用标签代替图标"（XFCE 语义），任何 nrows/size 组合都只有文字没图标（nrows3/size64、nrows2/size76 实测）；改 show-label=false 图标立现、未安装灰图标可辨，完整名称走 tooltip（disable-tooltips=false）。左栏 nrows=1/size=72/icon=40。 -->
 <channel name="xfce4-panel" version="1.0">
   <property name="configver" type="int" value="2"/>
   <property name="panels" type="array">
@@ -83,9 +83,9 @@ def panel_xml():
       <property name="position" type="string" value="p=12;x=0;y=0"/>
       <property name="position-locked" type="bool" value="true"/>
       <property name="mode" type="uint" value="2"/>
-      <property name="nrows" type="uint" value="3"/>
-      <property name="size" type="uint" value="58"/>
-      <property name="icon-size" type="uint" value="32"/>
+      <property name="nrows" type="uint" value="1"/>
+      <property name="size" type="uint" value="72"/>
+      <property name="icon-size" type="uint" value="40"/>
       <property name="length" type="double" value="91"/>
       <property name="length-adjust" type="bool" value="true"/>
       <property name="autohide-behavior" type="uint" value="0"/>
