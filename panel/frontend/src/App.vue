@@ -609,7 +609,7 @@ async function loadRemote() {
   try { remote.value = await fetchJSON('/api/v1/system/remote') }
   catch (e) { remoteMsg.value = e instanceof Error ? e.message : String(e) }
   try {
-    const ah = await fetchJSON('/api/v1/settings/allowed-hosts')
+    const ah = await fetchJSON<any>('/api/v1/settings/allowed-hosts')
     allowedHostsText.value = (ah.hosts ?? []).join('\n')
     allowedHostsEnv.value = ah.env_hosts ?? []
   } catch { /* 设置读取失败不拦远程页 */ }
@@ -621,7 +621,7 @@ const allowedHostsMsg = ref('')
 async function saveAllowedHosts() {
   const hosts = allowedHostsText.value.split(/[\n,]/).map(x => x.trim()).filter(Boolean)
   try {
-    const res = await fetchJSON('/api/v1/settings/allowed-hosts', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hosts }) })
+    const res = await fetchJSON<any>('/api/v1/settings/allowed-hosts', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hosts }) })
     allowedHostsText.value = (res.hosts ?? []).join('\n')
     allowedHostsMsg.value = '已保存，立即生效。用这些域名打开本页面即可（仍须登录；经隧道时请同时开启 Cloudflare Access）。'
   } catch (e) { allowedHostsMsg.value = e instanceof Error ? e.message : String(e) }

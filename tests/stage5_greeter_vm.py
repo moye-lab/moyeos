@@ -280,9 +280,17 @@ def main():
         ok,out = vm.run("curl -s -m 120 -X POST -H 'Content-Type: application/json' -d '{\"password\":\"testpass123\",\"confirm\":\"testpass123\"}' http://127.0.0.1:8090/api/v1/setup; echo","SETUP",300)
         check("setup_system_password_set", '"system_password_set":true' in out, out[-300:])
         check("setup_autologin_removed", '"autologin_removed":true' in out, out[-200:])
-        ok,out = vm.run("passwd -S moye; getent shadow moye | cut -d: -f1,2 | sed 's/:\\$\\([a-z0-9]*\\)\\$.*/:HASH-\\1/'; ls /etc/lightdm/lightdm.conf.d/ 2>/dev/null; echo ---; printf 'testpass123\\0' | /sbin/unix_chkpwd moye; echo chkpwd-correct:$?; printf 'wrongpass999\\0' | /sbin/unix_chkpwd moye; echo chkpwd-wrong:$?; faillock --user moye","PWVERIFY",120)
-        check("pam_correct_password_accepted", "chkpwd-correct:0" in out, out[-400:])
-        check("pam_wrong_password_rejected", "chkpwd-wrong:0" not in out and "chkpwd-wrong:" in out, out[-200:])
+        # unix_chkpwd refuses pipe invocation (rc4 both ways, stage5
+        # first run) -- verify shadow via libcrypt crypt() instead:
+        # setup password must match, wrong password must not.
+        verify = ("import ctypes; lc=ctypes.CDLL('libcrypt.so.1'); "
+                  "lc.crypt.restype=ctypes.c_char_p; "
+                  "h=open('/etc/shadow').read().split('moye:')[1].split(':')[0]; "
+                  "print('crypt-correct', lc.crypt(b'testpass123', h.encode()).decode()==h); "
+                  "print('crypt-wrong', lc.crypt(b'wrongpass999', h.encode()).decode()==h)")
+        ok,out = vm.run("passwd -S moye; ls /etc/lightdm/lightdm.conf.d/ 2>/dev/null; echo ---; python3 -c \"" + verify + "\"; faillock --user moye","PWVERIFY",120)
+        check("shadow_matches_setup_password", "crypt-correct True" in out, out[-400:])
+        check("shadow_rejects_wrong_password", "crypt-wrong False" in out, out[-200:])
         # reboot to greeter
         vm.run("sync; systemctl reboot","REBOOT",60)
         time.sleep(20)
