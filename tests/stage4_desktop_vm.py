@@ -239,7 +239,7 @@ class VM:
                 log("render poll variance", var, "nonblack", round(frac, 3))
                 if frac > 0.5:
                     return True
-            self.mon("mouse_move 5 5")
+            self.mon("mouse_move 640 400"); self.mon("sendkey shift")
             time.sleep(10)
         return False
 
@@ -385,6 +385,7 @@ def phase_layout():
     vm = boot(fresh=True)
     try:
         check("xfce_session_up", wait_gui(vm))
+        vm.gui("xset s off; xset -dpms; xset dpms force on; xset q | grep -A2 DPMS", "XSET", 90)
         ok = vm.wait_rendered(1200)
         check("desktop_rendered_majority", ok)
         vm.shot("stage4-00-boot-default-res")

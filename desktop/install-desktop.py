@@ -247,6 +247,16 @@ def main():
         copy(f"{src}/{n}", R(f"/usr/local/bin/{n}"), 0o755)
     copy(f"{src}/moyeos.css", R("/usr/share/moyeos/desktop/moyeos.css"))
     copy(f"{src}/palette.json", R("/usr/share/moyeos/desktop/palette.json"))
+    # 桌面用户必须能读共享样式/壁纸/图标：构建环境 umask 可能是 007，
+    # makedirs 建出的目录会是 0770，moye 读 css 直接权限不够（stage4
+    # VM 实测：所有 GTK 程序 Theme parsing error、深蓝样式全失效）。
+    for d in ("/usr/share/moyeos", "/usr/share/moyeos/desktop",
+              "/usr/share/backgrounds/moyeos", ICONS,
+              "/usr/share/icons/hicolor/512x512", "/usr/share/icons/hicolor"):
+        try:
+            os.chmod(R(d), 0o755)
+        except OSError:
+            pass
     for n in os.listdir(f"{src}/assets"):
         if n.endswith(".png"):
             copy(f"{src}/assets/{n}", R(f"/usr/share/backgrounds/moyeos/{n}"))
