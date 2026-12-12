@@ -248,13 +248,41 @@ def api(path, obj=None, method=None, headers=None, timeout=120):
     except urllib.error.HTTPError as e:
         return e.code, e.read().decode("utf-8", "replace")
 
-def ssh(cmd, timeout=180):
-    full = ["sshpass", "-p", "testpass123", "ssh", "-o", "StrictHostKeyChecking=no",
-            "-o", "UserKnownHostsFile=/dev/null", "-o", "ConnectTimeout=15",
-            "-p", "18192", "moye@127.0.0.1", cmd]
-    r = subprocess.run(full, capture_output=True, text=True, timeout=timeout)
-    log("SSH$", cmd[:200]); log((r.stdout + r.stderr)[-3000:])
-    return r.returncode, r.stdout + r.stderr
+def ssh(cmd, timeout=300):
+    # pty ssh (no sshpass dependency; host overlay wipes it on restart)
+    import pty, select
+    log("SSH$", cmd[:200])
+    pid, fd = pty.fork()
+    if pid == 0:
+        os.execvp("ssh", ["ssh", "-o", "StrictHostKeyChecking=no",
+                          "-o", "UserKnownHostsFile=/dev/null",
+                          "-o", "ConnectTimeout=20", "-p", "18192",
+                          "moye@127.0.0.1", cmd])
+    out = b""; sent = False; end = time.time() + timeout
+    while time.time() < end:
+        r, _, _ = select.select([fd], [], [], 5)
+        if fd in r:
+            try:
+                chunk = os.read(fd, 65536)
+            except OSError:
+                break
+            if not chunk:
+                break
+            out += chunk
+            if (not sent) and b"password:" in out.lower():
+                os.write(fd, b"testpass123\n"); sent = True
+        done, status = os.waitpid(pid, os.WNOHANG)
+        if done:
+            break
+    else:
+        os.kill(pid, 9); status = -9
+    try:
+        os.waitpid(pid, 0)
+    except OSError:
+        pass
+    text = out.decode("utf-8", "replace")
+    log(text[-3000:])
+    return status, text
 
 def sendkeys(vm, text):
     for ch in text:
