@@ -114,10 +114,10 @@ class VM:
                "-serial", f"unix:{serial},server,nowait",
                "-display", "vnc=127.0.0.1:99",
                "-monitor", f"unix:{serial}.mon,server,nowait",
-               "-vga", os.environ.get("STAGE4_VGA", "virtio"),
+               "-vga", os.environ.get("STAGE4_VGA", "std"),
                "-device", "usb-ehci,id=ehci,addr=0x5", "-device", "usb-tablet,bus=ehci.0",
                "-drive", f"file={OVERLAY},format=qcow2,if=virtio",
-               "-netdev", "user,id=n0,hostfwd=tcp:127.0.0.1:18090-:8090,hostfwd=tcp:127.0.0.1:18091-:18091",
+               "-netdev", "user,id=n0,hostfwd=tcp:127.0.0.1:18190-:8090,hostfwd=tcp:127.0.0.1:18191-:18091",
                "-device", "virtio-net-pci,netdev=n0,addr=0x3"]
         self.proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL,
                                      stderr=open(f"{D}/desktop-qemu.err", "w"))
@@ -257,14 +257,14 @@ class VM:
         self.run("pkill -f '[h]ttp.server 18091'; nohup python3 -m http.server 18091 "
                  "--bind 0.0.0.0 -d /tmp >/tmp/httpd.log 2>&1 & sleep 3; "
                  "curl -s -o /dev/null -w 'guest-http:%{http_code}:%{size_download} ' "
-                 "http://127.0.0.1:18091/gshot.png; ss -tlnp | grep 18091; echo httpd-up", "HTTPD", 90)
+                 "http://127.0.0.1:18191/gshot.png; ss -tlnp | grep 18091; echo httpd-up", "HTTPD", 90)
         os.makedirs(SHOTS, exist_ok=True)
         png = f"{SHOTS}/{name}.png"
         data = None
         for attempt in range(10):
             try:
                 data = urllib.request.urlopen(
-                    "http://127.0.0.1:18091/gshot.png", timeout=60).read()
+                    "http://127.0.0.1:18191/gshot.png", timeout=60).read()
                 break
             except OSError as e:
                 log("gshot fetch retry", attempt, e); time.sleep(5)
@@ -278,7 +278,7 @@ class VM:
     def gui(self, cmd, tag, timeout=120):
         """Run as desktop user moye on the live X session."""
         full = ("su - moye -c " + json.dumps(
-            "export DISPLAY=:0 XAUTHORITY=/home/moye/.Xauthority; " + cmd))
+            "export DISPLAY=:0 XAUTHORITY=/home/moye/.Xauthority ""DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus; " + cmd))
         return self.run(full, tag, timeout)
 
     def windows(self, tag="WIN"):
@@ -431,6 +431,241 @@ def phase_diag():
     finally:
         vm.shutdown()
 
+
+def wait_window(vm, substr, timeout=300):
+    end = time.time() + timeout
+    while time.time() < end:
+        wins = vm.windows()
+        hits = [w for w in wins if substr.lower() in w["title"].lower()]
+        if hits:
+            log("window found", substr, hits)
+            return hits
+        time.sleep(8)
+    log("window TIMEOUT", substr)
+    return []
+
+def api_login(vm):
+    ok, out = vm.run(
+        "curl -s -m 120 -X POST -H 'Content-Type: application/json' "
+        "-d '{\"password\":\"testpass123\",\"confirm\":\"testpass123\"}' "
+        "http://127.0.0.1:8090/api/v1/setup; echo; "
+        "for i in $(seq 1 10); do curl -s -m 60 -c /tmp/cj -X POST "
+        "-H 'Content-Type: application/json' -d '{\"password\":\"testpass123\"}' "
+        "http://127.0.0.1:8090/api/v1/login > /tmp/login.out; "
+        "grep -q moyeos /tmp/cj && break; sleep 5; done; cat /tmp/login.out; echo; "
+        "curl -s -m 60 -b /tmp/cj http://127.0.0.1:8090/api/v1/apps; echo", "SETUP", 900)
+    return ok, out
+
+# Left bar (164 wide, deskbar): icon+label rows from top; settings
+# after expanding separator near bottom of 91% length. Dock 58 high.
+LEFT_X = 88
+LEFT_Y = {"center": 88, "app-center": 120, "mihomo": 152, "docker": 184,
+          "adguard": 216, "wireguard": 248, "settings": 660}
+DOCK_Y = 739
+DOCK_X = {"menu": 24, "files": 88, "browser": 144, "terminal": 200,
+          "center": 256, "app-center": 312, "settings": 368}
+
+def phase_desktop():
+    vm = boot(fresh=True)
+    try:
+        check("xfce_session_up", wait_gui(vm))
+        for i in range(30):
+            ok, out = vm.gui("xset q >/dev/null && echo XOK", "XWAIT", 60)
+            if "XOK" in out:
+                break
+            time.sleep(10)
+        vm.gui("xset s off; xset -dpms; xset dpms force on; "
+               "xrandr --newmode moye1366 85.50 1366 1436 1579 1792 768 771 774 798 "
+               "-hsync +vsync 2>/dev/null; xrandr --addmode Virtual-1 moye1366 2>/dev/null; "
+               "xrandr --output Virtual-1 --mode moye1366; xrandr | grep '*'; "
+               "ls -la /usr/share/moyeos/desktop/; head -c 200 /usr/share/moyeos/desktop/moyeos.css",
+               "RES1366", 180)
+        check("desktop_rendered_majority", vm.wait_rendered(1200))
+        time.sleep(120)  # panels/status widget paint late under TCG
+        png, size = vm.shot("stage4-01-desktop-1366x768")
+        check("screenshot_1366x768", size == (1366, 768), str(size))
+        wins = vm.windows(); log("WINDOWS", json.dumps(wins, ensure_ascii=False))
+        if any("云拼音" in w["title"] for w in wins):
+            vm.click(1285, 134, "FCITXNO", settle=3)
+            log("fcitx cloud-pinyin dialog dismissed (否)")
+        vm.run("pgrep -a moyeos-status; pgrep -a xfce4-panel; "
+               "su - moye -c 'moyeos-status-widget --selftest' 2>/dev/null | head -c 600; echo; "
+               "grep -h Icon /home/moye/.config/xfce4/panel/launcher-1[3-6]/*.desktop", "WIDGET", 180)
+        # --- left bar: Center real click ---
+        vm.click(LEFT_X, LEFT_Y["center"], "CLKCENTER", settle=5)
+        hits = wait_window(vm, "Center", 420)
+        check("leftbar_center_click_opens", bool(hits), str(hits)[:200])
+        time.sleep(20); vm.shot("stage4-02-center-open-1366")
+        n0 = len([w for w in vm.windows() if "center" in w["title"].lower()])
+        vm.click(LEFT_X, LEFT_Y["center"], "CLKCENTER2", settle=8)
+        wins = vm.windows()
+        n1 = len([w for w in wins if "center" in w["title"].lower()])
+        check("center_single_instance", n0 == 1 and n1 == 1, f"{n0}->{n1}")
+        # --- dock: terminal (normal Linux app) ---
+        vm.click(DOCK_X["terminal"], DOCK_Y, "CLKTERM", settle=5)
+        hits = wait_window(vm, "终端", 240) or wait_window(vm, "Terminal", 60)
+        check("dock_terminal_click_opens", bool(hits), str(hits)[:200])
+        time.sleep(10); vm.shot("stage4-03-terminal-tasklist-1366")
+        # --- tasklist switching: click tasklist area, check active changes ---
+        before = [w["title"] for w in vm.windows() if w["active"]]
+        vm.click(560, DOCK_Y, "CLKTASK", settle=5)
+        after = [w["title"] for w in vm.windows() if w["active"]]
+        log("tasklist click active", before, "->", after)
+        check("tasklist_click_switches", before != after, f"{before}->{after}")
+        vm.shot("stage4-04-after-tasklist-click")
+        # --- multi-window min/max/close (EWMH, same msgs titlebar sends) ---
+        vm.gui("python3 /tmp/s4.py winop minimize 终端; sleep 2; python3 /tmp/s4.py windows", "MIN", 90)
+        vm.gui("python3 /tmp/s4.py winop activate 终端; sleep 2; "
+               "python3 /tmp/s4.py winop max 终端; sleep 2; python3 /tmp/s4.py windows", "MAX", 90)
+        wins = vm.windows()
+        term = [w for w in wins if "终端" in w["title"] or "Terminal" in w["title"]]
+        check("window_maximize", bool(term) and term[0]["geom"][2] >= 1100, str(term)[:200])
+        vm.shot("stage4-05-terminal-maximized")
+        vm.gui("python3 /tmp/s4.py winop unmax 终端; sleep 1; "
+               "python3 /tmp/s4.py winop close 终端; sleep 2; python3 /tmp/s4.py windows", "CLOSE", 90)
+        wins = vm.windows()
+        check("window_close", not [w for w in wins if "终端" in w["title"]],
+              str([w["title"] for w in wins]))
+        # --- gray manager click -> app center, no error ---
+        vm.click(LEFT_X, LEFT_Y["mihomo"], "CLKGRAY", settle=10)
+        time.sleep(15); vm.shot("stage4-06-gray-manager-click")
+        wins = vm.windows()
+        check("gray_manager_opens_center_not_error",
+              any("center" in w["title"].lower() for w in wins)
+              and not [w for w in wins if "mihomo" in w["title"].lower()],
+              str([w["title"] for w in wins]))
+        # --- setup + install 4 managers ---
+        ok, out = api_login(vm)
+        check("setup_login_apps_api", "moyeos-center" in out, out[-200:])
+        managers = [("moyeos-mihomo-manager", "mihomo", "Mihomo Manager"),
+                    ("moyeos-docker-manager", "docker", "Docker Manager"),
+                    ("moyeos-adguard-manager", "adguard", "AdGuard Manager"),
+                    ("moyeos-wireguard-manager", "wireguard", "WireGuard Manager")]
+        for app_id, key, title in managers:
+            ok, out = vm.run(
+                f"curl -s -m 180 -b /tmp/cj -X POST -H 'Content-Type: application/json' "
+                f"-d '{{\"bundle_id\":\"{app_id}\"}}' http://127.0.0.1:8090/api/v1/apps/install; echo; "
+                f"systemctl is-active moyeos-app-{app_id}; "
+                f"systemctl show -p MainPID --value moyeos-app-{app_id}", f"INST{key.upper()}", 300)
+            check(f"install_{key}_service_active", "\nactive" in out, out[-250:])
+        time.sleep(30)  # status widget refreshes left icons
+        vm.run("grep -h Icon /home/moye/.config/xfce4/panel/launcher-1[3-6]/*.desktop", "ICONS", 60)
+        vm.shot("stage4-07-managers-installed-icons")
+        # --- open each manager from left bar, close GUI, service survives ---
+        for app_id, key, title in managers:
+            ok, out = vm.run(f"systemctl show -p MainPID --value moyeos-app-{app_id}", "PID0", 60)
+            pid0 = [l.strip() for l in out.splitlines() if l.strip().isdigit()]
+            vm.click(LEFT_X, LEFT_Y[key], f"CLK{key.upper()}", settle=5)
+            hits = wait_window(vm, title, 300)
+            check(f"manager_gui_{key}_opens_leftbar", bool(hits), str(hits)[:160])
+            time.sleep(8); vm.shot(f"stage4-08-manager-{key}")
+            # single instance: click again
+            vm.click(LEFT_X, LEFT_Y[key], f"CLK{key.upper()}2", settle=6)
+            n = len([w for w in vm.windows() if title.lower() in w["title"].lower()])
+            check(f"manager_single_instance_{key}", n == 1, f"windows={n}")
+            vm.gui(f"python3 /tmp/s4.py winop close '{title}'; sleep 3; python3 /tmp/s4.py windows",
+                   f"CLOSE{key.upper()}", 90)
+            ok, out = vm.run(f"systemctl is-active moyeos-app-{app_id}; "
+                             f"systemctl show -p MainPID --value moyeos-app-{app_id}; "
+                             f"pgrep -af '{app_id}' | head -5", f"SVC{key.upper()}", 90)
+            pid1 = [l.strip() for l in out.splitlines() if l.strip().isdigit()]
+            check(f"service_survives_gui_close_{key}",
+                  "active" in out and pid0 and pid1 and pid0[-1] == pid1[-1],
+                  f"pid {pid0}->{pid1}")
+        # --- Center close: panel/netd unaffected, reopen from dock ---
+        vm.gui("python3 /tmp/s4.py winop close Center; sleep 3; python3 /tmp/s4.py windows", "CLOSECENTER", 90)
+        ok, out = vm.run("systemctl is-active moyeos-panel moyeos-netd docker; "
+                         "curl -s -m 30 http://127.0.0.1:8090/api/v1/health; echo", "HEALTH", 120)
+        check("center_close_panel_netd_unaffected",
+              out.count("active") >= 3 and '"status":"ok"' in out, out[-250:])
+        vm.click(DOCK_X["center"], DOCK_Y, "CLKDOCKCENTER", settle=5)
+        hits = wait_window(vm, "Center", 420)
+        check("dock_center_reopens", bool(hits), str(hits)[:160])
+        time.sleep(15); vm.shot("stage4-09-center-reopened-dock")
+        # --- dock files (Thunar, normal app) ---
+        vm.click(DOCK_X["files"], DOCK_Y, "CLKFILES", settle=5)
+        hits = wait_window(vm, "文件", 240) or wait_window(vm, "Thunar", 60) \
+            or wait_window(vm, "主文件夹", 60)
+        check("dock_files_thunar_opens", bool(hits), str(hits)[:160])
+        time.sleep(8); vm.shot("stage4-10-thunar-multiwindow")
+        wins = vm.windows()
+        log("WINDOWS final", json.dumps(wins, ensure_ascii=False))
+        check("multi_window_coexist", len(wins) >= 2, str([w["title"] for w in wins]))
+        vm.run("free -m; uptime; locale | head -2; "
+               "grep -rh '^Name=' /home/moye/.config/xfce4/panel/launcher-*/*.desktop", "FINAL", 90)
+    finally:
+        vm.shutdown()
+
+def phase_res1920():
+    vm = boot(fresh=False)
+    try:
+        # setup was done in desktop phase: autologin closed, greeter login
+        check("greeter_rendered", vm.wait_rendered(900))
+        vm.shot("stage4-11-greeter-login")
+        for key in "moye":
+            vm.mon(f"sendkey {key}"); time.sleep(0.4)
+        vm.mon("sendkey tab"); time.sleep(0.5)
+        for key in "testpass123":
+            vm.mon(f"sendkey {key}"); time.sleep(0.4)
+        vm.mon("sendkey ret")
+        check("greeter_login_xfce_up", wait_gui(vm, 600))
+        vm.gui("xset s off; xset -dpms; xset dpms force on", "XSET", 90)
+        check("desktop_rendered_after_reboot", vm.wait_rendered(1200))
+        time.sleep(90)
+        vm.shot("stage4-12-after-reboot-layout")
+        vm.run("grep -h Icon /home/moye/.config/xfce4/panel/launcher-1[3-6]/*.desktop; "
+               "systemctl is-active moyeos-app-moyeos-mihomo-manager moyeos-app-moyeos-docker-manager "
+               "moyeos-app-moyeos-adguard-manager moyeos-app-moyeos-wireguard-manager moyeos-panel moyeos-netd",
+               "REBOOTSTATE", 90)
+        vm.gui("xrandr --output Virtual-1 --mode 1920x1080; sleep 3; xrandr | grep '*'", "RES1920", 120)
+        vm.wait_rendered(600); time.sleep(60)
+        png, size = vm.shot("stage4-13-desktop-1920x1080")
+        check("screenshot_1920x1080", size == (1920, 1080), str(size))
+        vm.click(LEFT_X, LEFT_Y["center"], "CLKCENTER1920", settle=5)
+        hits = wait_window(vm, "Center", 420)
+        check("leftbar_center_click_1920", bool(hits), str(hits)[:160])
+        time.sleep(15); vm.shot("stage4-14-center-1920x1080")
+        vm.run("free -m; uptime; top -bn1 | head -12", "IDLE1920", 90)
+    finally:
+        vm.shutdown()
+
+def phase_panelprobe():
+    vm = boot(fresh=False)
+    try:
+        check("xfce_session_up", wait_gui(vm))
+        for i in range(20):
+            ok, out = vm.gui("xset q >/dev/null && echo XOK", "XWAIT", 60)
+            if "XOK" in out:
+                break
+            time.sleep(10)
+        vm.gui("xset s off; xset -dpms; xset dpms force on", "XSET", 60)
+        check("desktop_rendered_majority", vm.wait_rendered(1200))
+        time.sleep(60)
+        vm.gui("xfconf-query -c xfce4-panel -p /panels/panel-1 -lv; echo ---; "
+               "cat ~/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml | head -40", "XFCONF", 90)
+        vm.shot("stage4-probe-panel-A-current")
+        for name, cmds in [
+            ("E-nrows3-size56-noicons",
+             "xfconf-query -c xfce4-panel -p /panels/panel-1/mode -s 2; "
+             "xfconf-query -c xfce4-panel -p /panels/panel-1/nrows -s 3; "
+             "xfconf-query -c xfce4-panel -p /panels/panel-1/size -s 56; "
+             "xfconf-query -c xfce4-desktop -p /desktop-icons/style -n -t int -s 0; "
+             "xfdesktop --reload"),
+            ("F-nrows4-size44-icon32",
+             "xfconf-query -c xfce4-panel -p /panels/panel-1/nrows -s 4; "
+             "xfconf-query -c xfce4-panel -p /panels/panel-1/size -s 44; "
+             "xfconf-query -c xfce4-panel -p /panels/panel-1/icon-size -s 32"),
+        ]:
+            vm.gui(cmds + "; xfce4-panel --restart; sleep 8; "
+                   "xfconf-query -c xfce4-panel -p /panels/panel-1 -lv", f"PANEL{name}", 180)
+            time.sleep(20)
+            wins = vm.windows()
+            log("PANELGEOM", name, [w["geom"] for w in wins if w["title"] == "xfce4-panel"])
+            vm.shot(f"stage4-probe-panel-{name}")
+    finally:
+        vm.shutdown()
 if __name__ == "__main__":
-    {"probe": phase_probe, "diag": phase_diag, "layout": phase_layout}[PHASE]()
+    {"probe": phase_probe, "diag": phase_diag, "layout": phase_layout,
+     "desktop": phase_desktop, "res1920": phase_res1920,
+     "panelprobe": phase_panelprobe}[PHASE]()
     log("phase done", PHASE)

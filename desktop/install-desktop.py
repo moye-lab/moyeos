@@ -73,7 +73,7 @@ def panel_xml():
 <!-- MoyeOS 1.0.2：panel-1 左应用栏（deskbar，图标+完整名称），
      panel-2 底部 Dock（启动器菜单+常用应用+tasklist 真实窗口+
      systray+时钟）。原生 xfce4-panel，窗口最小化/最大化/切换/
-     快捷键全是 XFCE 自己的。左栏 length 91 给底部 Dock 让角。 -->
+     快捷键全是 XFCE 自己的。左栏 length 91 给底部 Dock 让角。deskbar 宽度=nrows×size（stage4 VM 实测：size=164/nrows=1 只给 48px、标签全截断；nrows=4/size=44 给 176px、完整名称）。 -->
 <channel name="xfce4-panel" version="1.0">
   <property name="configver" type="int" value="2"/>
   <property name="panels" type="array">
@@ -83,8 +83,8 @@ def panel_xml():
       <property name="position" type="string" value="p=12;x=0;y=0"/>
       <property name="position-locked" type="bool" value="true"/>
       <property name="mode" type="uint" value="2"/>
-      <property name="nrows" type="uint" value="1"/>
-      <property name="size" type="uint" value="164"/>
+      <property name="nrows" type="uint" value="4"/>
+      <property name="size" type="uint" value="44"/>
       <property name="icon-size" type="uint" value="38"/>
       <property name="length" type="double" value="91"/>
       <property name="length-adjust" type="bool" value="true"/>
@@ -221,6 +221,12 @@ def seed_user(home):
         shutil.copytree(os.path.join(cfg, "xfce4"), os.path.join(bak, "xfce4"),
                         dirs_exist_ok=True)
     put(os.path.join(xfconf, "xfce4-panel.xml"), panel_xml())
+    put(os.path.join(xfconf, "xfce4-desktop.xml"),
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<channel name="xfce4-desktop" version="1.0">\n'
+        '  <property name="desktop-icons" type="empty">\n'
+        '    <property name="style" type="int" value="0"/>\n'
+        '  </property>\n</channel>\n')
     put(os.path.join(xfconf, "xsettings.xml"), XSETTINGS)
     put(os.path.join(xfconf, "xfwm4.xml"), XFWM4)
     for pid, fn, name, comment, exec_, icon in LEFT + DOCK:
