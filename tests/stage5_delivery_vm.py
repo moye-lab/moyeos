@@ -335,11 +335,11 @@ def main():
         check("shadow_matches_setup_password", "crypt-correct True" in out, out[:300])
         check("shadow_rejects_wrong_password", "crypt-wrong False" in out, out[:200])
         # bundle install (hash-verified)
-        code, out = api("/api/v1/apps/install", {"id":"moyeos-docker-manager"}, timeout=300)
+        code, out = api("/api/v1/apps/install", {"bundle_id":"moyeos-docker-manager"}, timeout=300)
         log("install docker-manager", code, out[:300])
         check("bundle_install_docker_manager", code == 200, out[:200])
         rc, out = ssh("systemctl is-active moyeos-app-moyeos-docker-manager; ls /usr/local/lib/moyeos/apps/moyeos-docker-manager/")
-        check("docker_manager_service_active", "active" in out, out[:200])
+        check("docker_manager_service_active", "\nactive" in out or out.strip().startswith("active"), out[:200])
         # bypass preflight + apply smoke (user-net: gateway 10.0.2.2)
         rc, out = ssh("ip -brief -4 addr; ip route")
         iface = "ens3"
