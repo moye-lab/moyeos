@@ -5,8 +5,7 @@
 monitorDP-1…），构建期猜不出来，所以登录时按 xrandr 实测的显示器
 与宽度选 1920/1366 档壁纸写 xfconf。只在用户没改过壁纸时套用
 （~/.config/moyeos/wallpaper-applied 标记；用户自己换了壁纸不抢）。
-同时按 Manager 安装状态刷新左栏图标（不重启 panel：autostart 与
-panel 并发，状态组件发现变化时会补重启）。
+同时按 Manager 安装状态刷新桌面图标（xfdesktop 自动重绘）。
 """
 import os
 import re

@@ -273,7 +273,7 @@ def main():
             sig = md.installed_signature()
             if sig != state["sig"]:  # 装/卸了 Manager：左栏图标立刻跟上
                 state["sig"] = sig
-                subprocess.Popen(["moyeos-launch", "--refresh-icons", "--restart-panel"],
+                subprocess.Popen(["moyeos-launch", "--refresh-icons"],
                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         if d["iface"] is None:
             net_l.set_text("● 网络未知（没有可用接口）")

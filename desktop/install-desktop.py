@@ -3,8 +3,9 @@
 
 镜像构建（image/build-disk-image.sh，ROOTFS=构建目录）与测试镜像
 guest 自注入（ROOTFS=/）共用本脚本，防"测试装的和发布装的不是
-一套"。内容：原生双 xfce4-panel（左应用栏 deskbar + 底部 Dock/
-tasklist，窗口管理全 XFCE 原生，不自研 Shell）、状态组件与壁纸
+一套"。内容：桌面图标（xfdesktop，图标+完整名称直接在桌面上）+ 底部 Dock/
+tasklist 原生 xfce4-panel（窗口管理全 XFCE 原生，不自研 Shell；
+2026-12-13 用户真测否决左侧竖条「黑糊糊的一条」，图标改放桌面）、状态组件与壁纸
 autostart、自生成壁纸/图标、GTK 深蓝样式、统一启动器。
 
 用户配置播种到 /etc/skel 与已存在的 /home/moye：moye 已有 XFCE
@@ -19,20 +20,20 @@ import sys
 
 ICONS = "/usr/share/icons/hicolor/512x512/apps"
 # (插件号, .desktop 文件名, Name, Comment, Exec, Icon)
-LEFT = [
-    (11, "moyeos-center", "MoyeOS Center", "MoyeOS 本地网络管理中心（独立窗口）",
+DESKTOP_APPS = [  # 直接放桌面 ~/Desktop（xfdesktop 图标+名称）
+    (11, "moyeos-01-center", "MoyeOS Center", "MoyeOS 本地网络管理中心（独立窗口）",
      "moyeos-launch center", "moyeos-center"),
-    (12, "moyeos-app-center", "应用中心", "安装与管理 MoyeOS 应用（本地应用中心）",
+    (12, "moyeos-02-app-center", "应用中心", "安装与管理 MoyeOS 应用（本地应用中心）",
      "moyeos-launch app-center", "moyeos-app-center"),
-    (13, "moyeos-mihomo-manager", "Mihomo", "Mihomo Manager 未安装——点开去应用中心安装",
+    (13, "moyeos-03-mihomo-manager", "Mihomo", "Mihomo Manager 未安装——点开去应用中心安装",
      "moyeos-launch moyeos-mihomo-manager", "moyeos-mihomo-manager-gray"),
-    (14, "moyeos-docker-manager", "Docker", "Docker Manager 未安装——点开去应用中心安装",
+    (14, "moyeos-04-docker-manager", "Docker", "Docker Manager 未安装——点开去应用中心安装",
      "moyeos-launch moyeos-docker-manager", "moyeos-docker-manager-gray"),
-    (15, "moyeos-adguard-manager", "AdGuard", "AdGuard Manager 未安装——点开去应用中心安装",
+    (15, "moyeos-05-adguard-manager", "AdGuard", "AdGuard Manager 未安装——点开去应用中心安装",
      "moyeos-launch moyeos-adguard-manager", "moyeos-adguard-manager-gray"),
-    (16, "moyeos-wireguard-manager", "WireGuard", "WireGuard Manager 未安装——点开去应用中心安装",
+    (16, "moyeos-06-wireguard-manager", "WireGuard", "WireGuard Manager 未安装——点开去应用中心安装",
      "moyeos-launch moyeos-wireguard-manager", "moyeos-wireguard-manager-gray"),
-    (18, "moyeos-settings", "系统设置", "XFCE 系统设置",
+    (18, "moyeos-07-settings", "系统设置", "XFCE 系统设置",
      "moyeos-launch settings", "moyeos-settings"),
 ]
 DOCK = [
@@ -64,38 +65,18 @@ def launcher_plugin(pid, fn, show_label):
 
 
 def panel_xml():
-    plugins = "".join(launcher_plugin(p, f, False) for p, f, *_ in LEFT)
-    plugins += "".join(launcher_plugin(p, f, False) for p, f, *_ in DOCK)
-    left_ids = [11, 12, 13, 14, 15, 16, 17, 18]
+    plugins = "".join(launcher_plugin(p, f, False) for p, f, *_ in DOCK)
     dock_ids = [21, 22, 23, 24, 25, 26, 27, 29, 28, 30, 31]
     ids = lambda xs: "".join(f'          <value type="int" value="{i}"/>\n' for i in xs)  # noqa: E731
     return f'''<?xml version="1.0" encoding="UTF-8"?>
-<!-- MoyeOS 1.0.2：panel-1 左应用栏（deskbar，图标+悬停完整名称），
-     panel-2 底部 Dock（启动器菜单+常用应用+tasklist 真实窗口+
-     systray+时钟）。原生 xfce4-panel，窗口最小化/最大化/切换/
-     快捷键全是 XFCE 自己的。左栏 length 91 给底部 Dock 让角。2026-12-12 飞牛真测+VM 复现：launcher 的 show-label=true 是"用标签代替图标"（XFCE 语义），任何 nrows/size 组合都只有文字没图标（nrows3/size64、nrows2/size76 实测）；改 show-label=false 图标立现、未安装灰图标可辨，完整名称走 tooltip（disable-tooltips=false）。左栏 nrows=1/size=72/icon=40。 -->
+<!-- MoyeOS 1.0.2：只有底部 Dock（panel-2：启动器菜单+常用应用+
+     tasklist 真实窗口+systray+时钟）。应用图标直接在桌面上
+     （xfdesktop ~/Desktop，图标+完整名称常显）——2026-12-13
+     用户真测否决左侧竖条 panel。窗口管理全 XFCE 原生。 -->
 <channel name="xfce4-panel" version="1.0">
   <property name="configver" type="int" value="2"/>
   <property name="panels" type="array">
-    <value type="int" value="1"/>
     <value type="int" value="2"/>
-    <property name="panel-1" type="empty">
-      <property name="position" type="string" value="p=12;x=0;y=0"/>
-      <property name="position-locked" type="bool" value="true"/>
-      <property name="mode" type="uint" value="2"/>
-      <property name="nrows" type="uint" value="1"/>
-      <property name="size" type="uint" value="72"/>
-      <property name="icon-size" type="uint" value="40"/>
-      <property name="length" type="double" value="91"/>
-      <property name="length-adjust" type="bool" value="true"/>
-      <property name="autohide-behavior" type="uint" value="0"/>
-      <property name="background-style" type="uint" value="1"/>
-      <property name="background-rgba" type="string" value="rgba(5,20,51,0.94)"/>
-      <property name="enter-opacity" type="uint" value="100"/>
-      <property name="leave-opacity" type="uint" value="100"/>
-      <property name="plugin-ids" type="array">
-{ids(left_ids)}      </property>
-    </property>
     <property name="panel-2" type="empty">
       <property name="position" type="string" value="p=8;x=0;y=0"/>
       <property name="position-locked" type="bool" value="true"/>
@@ -115,11 +96,7 @@ def panel_xml():
     </property>
   </property>
   <property name="plugins" type="empty">
-{plugins}    <property name="plugin-17" type="string" value="separator">
-      <property name="style" type="uint" value="0"/>
-      <property name="expand" type="bool" value="true"/>
-    </property>
-    <property name="plugin-21" type="string" value="whiskermenu"/>
+{plugins}    <property name="plugin-21" type="string" value="whiskermenu"/>
     <property name="plugin-28" type="string" value="separator">
       <property name="style" type="uint" value="0"/>
       <property name="expand" type="bool" value="false"/>
@@ -240,7 +217,13 @@ def seed_user(home):
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<channel name="xfce4-desktop" version="1.0">\n'
         '  <property name="desktop-icons" type="empty">\n'
-        '    <property name="style" type="int" value="0"/>\n'
+        '    <property name="style" type="int" value="2"/>\n'
+        '    <property name="icon-size" type="uint" value="48"/>\n'
+        '    <property name="single-click" type="bool" value="true"/>\n'
+        '    <property name="show-home" type="bool" value="false"/>\n'
+        '    <property name="show-trash" type="bool" value="false"/>\n'
+        '    <property name="show-filesystem" type="bool" value="false"/>\n'
+        '    <property name="show-removable" type="bool" value="false"/>\n'
         '  </property>\n'
         '  <property name="backdrop" type="empty">\n'
         '    <property name="screen0" type="empty">\n'
@@ -248,9 +231,23 @@ def seed_user(home):
         '    </property>\n  </property>\n</channel>\n')
     put(os.path.join(xfconf, "xsettings.xml"), XSETTINGS)
     put(os.path.join(xfconf, "xfwm4.xml"), XFWM4)
-    for pid, fn, name, comment, exec_, icon in LEFT + DOCK:
+    for pid, fn, name, comment, exec_, icon in DOCK:
         put(os.path.join(cfg, f"xfce4/panel/launcher-{pid}/{fn}.desktop"),
             desktop_file(name, comment, exec_, icon))
+    # 应用图标直接在桌面：~/Desktop/*.desktop，0755 + 登录时
+    # moyeos-trust-launchers 写 metadata::trusted（无未信任弹窗）。
+    # 旧版重复的 moyeos-panel.desktop（Center）清掉防双图标。
+    desk = os.path.join(home, "Desktop")
+    os.makedirs(desk, exist_ok=True)
+    os.chmod(desk, 0o755)
+    for stale in ("moyeos-panel.desktop",):
+        try:
+            os.remove(os.path.join(desk, stale))
+        except OSError:
+            pass
+    for pid, fn, name, comment, exec_, icon in DESKTOP_APPS:
+        put(os.path.join(desk, f"{fn}.desktop"),
+            desktop_file(name, comment, exec_, icon), 0o755)
     put(os.path.join(cfg, "xfce4/panel/whiskermenu-21.rc"), WHISKER)
     css = os.path.join(cfg, "gtk-3.0/gtk.css")
     if not os.path.exists(css) or "moyeos.css" in open(css, encoding="utf-8",
@@ -302,7 +299,7 @@ def main():
                      "moyeos-launch app-center", "moyeos-app-center"))
     for name, exec_, comment in (
             ("moyeos-status-widget", "moyeos-status-widget", "MoyeOS 右侧状态组件"),
-            ("moyeos-desktop-apply", "moyeos-desktop-apply", "MoyeOS 壁纸与左栏图标状态")):
+            ("moyeos-desktop-apply", "moyeos-desktop-apply", "MoyeOS 壁纸与桌面图标状态")):
         put(R(f"/etc/xdg/autostart/{name}.desktop"),
             "[Desktop Entry]\nType=Application\n"
             f"Name={comment}\nExec={exec_}\nTerminal=false\n"
@@ -315,7 +312,7 @@ def main():
         try:
             import pwd
             u = pwd.getpwnam("moye")
-            for base, dirs, files in os.walk(os.path.join(moye, ".config")):
+            for base, dirs, files in list(os.walk(os.path.join(moye, ".config"))) + list(os.walk(os.path.join(moye, "Desktop"))):
                 os.chown(base, u.pw_uid, u.pw_gid)
                 for f in files:
                     os.chown(os.path.join(base, f), u.pw_uid, u.pw_gid)
