@@ -83,6 +83,8 @@ func openAPISpec() map[string]any {
 	add("/api/v1/system/update/apply", "post", "Apply updates (apt-get upgrade)", true)
 	add("/api/v1/system/remote", "get", "SSH/xrdp/LAN-web remote access state", true)
 	add("/api/v1/system/remote/toggle", "post", "Toggle SSH/xrdp/LAN-web (default off)", true)
+	add("/api/v1/settings/allowed-hosts", "get", "Persisted Host allowlist domains (tunnel/reverse-proxy) + env hosts", true)
+	add("/api/v1/settings/allowed-hosts", "put", "Replace persisted Host allowlist domains (validated hostnames, effective immediately)", true)
 	add("/api/v1/system/logs", "get", "Service logs (allowlisted units)", true)
 	add("/api/v1/system/backup", "get", "Download backup JSON (no secrets)", true)
 	add("/api/v1/system/backup/restore", "post", "Restore backup JSON", true)
