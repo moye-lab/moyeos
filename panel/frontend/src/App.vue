@@ -62,7 +62,7 @@ const pages: { id: PageId; label: string; planned: string }[] = [
 const view = ref<'loading' | 'setup' | 'network-wizard' | 'login' | 'center'>('loading')
 const wizardSkipped = ref(false)
 const wizardMsg = ref('')
-const page = ref<PageId>('overview')
+const page = ref<PageId>(new URLSearchParams(location.search).get('page') === 'apps' ? 'apps' : 'overview')
 const connected = ref(false)
 const lastError = ref('')
 const health = ref<Health | null>(null)

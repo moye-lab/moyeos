@@ -18,14 +18,20 @@ fn geom_path() -> std::path::PathBuf {
     std::path::PathBuf::from(home).join(".config/moyeos/center-window.json")
 }
 
+fn is_store() -> bool {
+    std::env::args().any(|a| a == "--store")
+        || std::env::args().next().map(|a| a.contains("moyeos-store")).unwrap_or(false)
+}
+
 fn main() {
     tauri::Builder::default()
         .setup(|app| {
             let token = local_token();
+            let page = if is_store() { "&page=apps" } else { "" };
             let url = if token.is_empty() {
-                "http://127.0.0.1:8090".to_string()
+                format!("http://127.0.0.1:8090/?x=1{page}")
             } else {
-                format!("http://127.0.0.1:8090/?local_token={token}")
+                format!("http://127.0.0.1:8090/?local_token={token}{page}")
             };
             let (mut w, mut h, mut x, mut y) = (1180.0, 760.0, None, None);
             if let Ok(text) = std::fs::read_to_string(geom_path()) {
@@ -41,7 +47,7 @@ fn main() {
                 "main",
                 WebviewUrl::External(url.parse().unwrap()),
             )
-            .title("MoyeOS Center")
+            .title(if is_store() { "应用商店" } else { "MoyeOS Center" })
             .inner_size(w, h)
             .min_inner_size(900.0, 560.0)
             .resizable(true);

@@ -24,7 +24,7 @@ DESKTOP_APPS = [  # 直接放桌面 ~/Desktop（xfdesktop 图标+名称）
     (11, "moyeos-01-center", "MoyeOS Center", "MoyeOS 本地网络管理中心（独立窗口）",
      "moyeos-launch center", "moyeos-center"),
     (12, "moyeos-02-app-center", "应用商店", "应用商店：系统能装的应用都在这里",
-     "moyeos-launch app-center", "moyeos-app-center"),
+     "moyeos-launch store", "moyeos-app-center"),
     (13, "moyeos-03-mihomo-manager", "Mihomo", "Mihomo Manager 未安装——点开去应用中心安装",
      "moyeos-launch moyeos-mihomo-manager", "moyeos-mihomo-manager-gray"),
     (14, "moyeos-04-docker-manager", "Docker", "Docker Manager 未安装——点开去应用中心安装",
@@ -43,7 +43,7 @@ DOCK = [
     (25, "moyeos-center", "MoyeOS Center", "MoyeOS 本地网络管理中心（独立窗口）",
      "moyeos-launch center", "moyeos-center"),
     (26, "moyeos-app-center", "应用商店", "应用商店：系统能装的应用都在这里",
-     "moyeos-launch app-center", "moyeos-app-center"),
+     "moyeos-launch store", "moyeos-app-center"),
     (27, "moyeos-settings", "系统设置", "XFCE 系统设置", "moyeos-launch settings", "moyeos-settings"),
 ]
 
@@ -296,7 +296,7 @@ def main():
                      "moyeos-launch center", "moyeos-center"))
     put(R("/usr/share/applications/moyeos-app-center.desktop"),
         desktop_file("应用商店", "应用商店：系统能装的应用都在这里",
-                     "moyeos-launch app-center", "moyeos-app-center"))
+                     "moyeos-launch store", "moyeos-app-center"))
     for name, exec_, comment in (
             ("moyeos-status-widget", "moyeos-status-widget", "MoyeOS 右侧状态组件"),
             ("moyeos-desktop-apply", "moyeos-desktop-apply", "MoyeOS 壁纸与桌面图标状态")):

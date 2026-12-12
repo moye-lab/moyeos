@@ -118,8 +118,15 @@ def main():
         return 0
     if target == "center":
         return open_center()
-    if target == "app-center":
-        return open_center("apps")
+    if target in ("app-center", "store"):
+        # 独立应用商店窗口/进程（与 Center 同二进制、--store 模式，
+        # 直达目录页，不跳 Center 首页）
+        if activate_title("应用商店"):
+            return 0
+        subprocess.Popen(["/usr/local/bin/moyeos-store", "--store"],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)
+        return 0
     if target in md.MANAGERS:
         if md.app_installed(target):
             prog = os.path.join(md.APPS_LIB, target, target)

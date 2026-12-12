@@ -310,6 +310,7 @@ PYEOF
   install -m 0644 "$SERVICE" "$ROOTFS/etc/systemd/system/moyeos-panel.service"
   install -m 0755 "$NETD" "$ROOTFS/usr/local/sbin/moyeos-netd"
   install -m 0755 "$CENTER" "$ROOTFS/usr/local/bin/moyeos-center"
+  install -m 0755 "$CENTER" "$ROOTFS/usr/local/bin/moyeos-store"
   install -Dm 0644 "$BASE/center/src-tauri/icons/icon.png" "$ROOTFS/usr/share/icons/hicolor/512x512/apps/moyeos-center.png"
   chroot "$ROOTFS" systemctl disable dnsmasq || true
   install -m 0644 "$NETD_SERVICE" "$ROOTFS/etc/systemd/system/moyeos-netd.service"
