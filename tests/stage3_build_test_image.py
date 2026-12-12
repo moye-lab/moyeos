@@ -29,7 +29,12 @@ probe, since the exam LAN is offline and the image ships no
 container image). Recorded in the marker; never in a release.
 
 Usage: stage3_build_test_image.py <bin-dir> <work-dir> <out.qcow2>
-       <git-head> [--core-only] [--helper <file>]...
+       <git-head> [--core-only] [--helper <file>]... [--desktop-tar <tar>]
+
+--desktop-tar (stage4): tar containing desktop/ + apps/ from the repo;
+guest extracts it, refreshes the app bundles under
+/usr/share/moyeos/bundles and runs desktop/install-desktop.py / --
+the SAME installer the release image build uses.
 """
 import hashlib, http.server, os, shutil, socket, subprocess, sys, threading, time
 
@@ -53,6 +58,8 @@ def main():
     bin_dir, work, out, head = sys.argv[1:5]
     core_only = "--core-only" in sys.argv
     helpers = [sys.argv[i + 1] for i, a in enumerate(sys.argv) if a == "--helper"]
+    desktop_tar = (sys.argv[sys.argv.index("--desktop-tar") + 1]
+                   if "--desktop-tar" in sys.argv else None)
     os.makedirs(work, exist_ok=True)
     assert sha(SRC) == EXPECT, "base 1.0.1 qcow2 SHA256 mismatch BEFORE"
     print("base sha256 OK before:", EXPECT, flush=True)
@@ -64,6 +71,8 @@ def main():
     serve = f"{work}/serve"; os.makedirs(serve, exist_ok=True)
     for n in ("moyeos-panel", "moyeos-netd"):
         shutil.copyfile(f"{bin_dir}/{n}", f"{serve}/{n}")
+    if desktop_tar:
+        shutil.copyfile(desktop_tar, f"{serve}/desktop.tar")
     helper_shas = {}
     for h in helpers:
         n = os.path.basename(h)
@@ -147,6 +156,18 @@ def main():
             f"curl -sf -m 120 http://10.0.2.2:{PORT}/{n} -o /opt/moyeos-stage3-test/{n} && "
             f"chmod 755 /opt/moyeos-stage3-test/{n}; " for n in helper_shas)
            if helper_shas else "")
+        + (f"curl -sf -m 180 http://10.0.2.2:{PORT}/desktop.tar -o /tmp/desktop.tar && "
+           "mkdir -p /tmp/moyeos-stage4 && tar -xf /tmp/desktop.tar -C /tmp/moyeos-stage4 && "
+           "for a in moyeos-mihomo-manager moyeos-docker-manager moyeos-adguard-manager "
+           "moyeos-wireguard-manager moyeos-center; do "
+           "cp /tmp/moyeos-stage4/apps/$a/icon.png /usr/share/moyeos/bundles/$a/icon.png; "
+           "[ -f /tmp/moyeos-stage4/apps/$a/$a ] && install -m 0755 /tmp/moyeos-stage4/apps/$a/$a "
+           "/usr/share/moyeos/bundles/$a/$a; done; "
+           "python3 /tmp/moyeos-stage4/desktop/install-desktop.py / "
+           "--src /tmp/moyeos-stage4/desktop && "
+           "gtk-update-icon-cache -f /usr/share/icons/hicolor; "
+           "ls /usr/local/bin/moyeos-launch /usr/share/backgrounds/moyeos/; "
+           "echo DESKTOP-INSTALLED; " if desktop_tar else "")
         + mask +
         "sha256sum /usr/local/bin/moyeos-panel /usr/local/sbin/moyeos-netd"
         + "".join(f" /opt/moyeos-stage3-test/{n}" for n in helper_shas) + "; "
