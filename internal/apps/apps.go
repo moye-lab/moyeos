@@ -9,6 +9,8 @@
 package apps
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -43,6 +45,11 @@ type Manifest struct {
 	Service      *Service `json:"service,omitempty"`
 	Permissions  []string `json:"permissions,omitempty"`
 	Dependencies []string `json:"dependencies,omitempty"`
+	// Files: bundle 内文件清单与 SHA256（1.0.2 stage5，04 §4）。
+	// 安装时逐文件校验；exec/icon/service.exec 必须在清单内。
+	// 这是完整性校验位，不是签名：签名设计见
+	// docs/1.0.2/signing-design.md，第三方应用开放前必须先落地。
+	Files map[string]string `json:"files,omitempty"`
 }
 
 func (m Manifest) Validate() error {
@@ -75,6 +82,86 @@ func (m Manifest) Validate() error {
 	}
 	if m.Service != nil && (m.Service.Exec == "" || filepath.Base(m.Service.Exec) != m.Service.Exec) {
 		return fmt.Errorf("app %s: service.exec must be a plain filename", m.ID)
+	}
+	for name, sum := range m.Files {
+		if name == "" || filepath.Base(name) != name || name == "manifest.json" {
+			return fmt.Errorf("app %s: files entry %q must be a plain filename", m.ID, name)
+		}
+		if len(sum) != 64 {
+			return fmt.Errorf("app %s: files[%q] sha256 must be 64 hex chars", m.ID, name)
+		}
+		if _, err := hex.DecodeString(sum); err != nil {
+			return fmt.Errorf("app %s: files[%q] sha256 not hex", m.ID, name)
+		}
+	}
+	return nil
+}
+
+// Bundle 大小上限（04 §4）：防异常/恶意 bundle 撑爆磁盘或内存
+// （copyFile 全量读入内存）。官方 Manager 是小脚本，64MiB 绰绰有余。
+const (
+	maxBundleFileBytes  = 32 << 20
+	maxBundleTotalBytes = 64 << 20
+	maxBundleFiles      = 64
+)
+
+// verifyBundle 安装前整包校验：目录内只能是 manifest.json + 清单
+// 声明的文件（多一个就拒，防夹带），无符号链接/子目录，逐文件
+// 大小上限 + SHA256 与 manifest.files 一致（声明了才查哈希；
+// 官方 bundle 必须声明，见 apps/*/manifest.json 与
+// image/gen-bundle-hashes.py）。
+func verifyBundle(bundle string, man Manifest) error {
+	entries, err := os.ReadDir(bundle)
+	if err != nil {
+		return err
+	}
+	if len(entries) > maxBundleFiles {
+		return fmt.Errorf("bundle %s: too many files (%d > %d)", man.ID, len(entries), maxBundleFiles)
+	}
+	declared := map[string]bool{"manifest.json": true, man.Exec: true}
+	if man.Icon != "" {
+		declared[man.Icon] = true
+	}
+	if man.Service != nil {
+		declared[man.Service.Exec] = true
+	}
+	for name := range man.Files {
+		declared[name] = true
+	}
+	var total int64
+	for _, e := range entries {
+		if !declared[e.Name()] {
+			return fmt.Errorf("bundle %s: undeclared file %q (not in manifest)", man.ID, e.Name())
+		}
+		fi, err := os.Lstat(filepath.Join(bundle, e.Name()))
+		if err != nil {
+			return err
+		}
+		if fi.Mode()&os.ModeSymlink != 0 || !fi.Mode().IsRegular() {
+			return fmt.Errorf("bundle %s: %q is not a regular file", man.ID, e.Name())
+		}
+		if fi.Size() > maxBundleFileBytes {
+			return fmt.Errorf("bundle %s: %q too large (%d > %d)", man.ID, e.Name(), fi.Size(), maxBundleFileBytes)
+		}
+		total += fi.Size()
+		if total > maxBundleTotalBytes {
+			return fmt.Errorf("bundle %s: total size over %d bytes", man.ID, maxBundleTotalBytes)
+		}
+		if want, ok := man.Files[e.Name()]; ok {
+			data, err := os.ReadFile(filepath.Join(bundle, e.Name()))
+			if err != nil {
+				return err
+			}
+			got := sha256.Sum256(data)
+			if hex.EncodeToString(got[:]) != strings.ToLower(want) {
+				return fmt.Errorf("bundle %s: %q sha256 mismatch (corrupt or tampered bundle)", man.ID, e.Name())
+			}
+		}
+	}
+	for name := range declared {
+		if _, err := os.Lstat(filepath.Join(bundle, name)); err != nil {
+			return fmt.Errorf("bundle %s: declared file %q missing", man.ID, name)
+		}
 	}
 	return nil
 }
@@ -353,6 +440,9 @@ func (m *Manager) Install(bundleID string) (Entry, error) {
 	}
 	if man.ID != bundleID {
 		return Entry{}, fmt.Errorf("bundle id %q != manifest id %q", bundleID, man.ID)
+	}
+	if err := verifyBundle(bundle, man); err != nil {
+		return Entry{}, err
 	}
 	programPath := "/usr/local/lib/moyeos/apps/" + man.ID + "/" + man.Exec
 	if err := copyFile(filepath.Join(bundle, man.Exec), filepath.Join(m.programDir(man.ID), man.Exec), 0o755); err != nil {

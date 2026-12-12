@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# MoyeOS 1.0.1 install ISO builder.
+# MoyeOS install ISO builder (VERSION env, default 1.0.2).
 # Remasters the official Debian 13 netinst ISO: injects preseed-1.0.cfg,
 # install-rootfs.sh and the MoyeOS rootfs tarball
 # (disk-build/root.tar.gz from build-disk-image.sh). Installation is
@@ -20,8 +20,9 @@ DEBIAN_NETINST_SHA256="3770c7a54890f7574a68a8b402e553806a81d6bccfb379554caad3a9a
 NETINST="${MOYEOS_NETINST:-$BASE/../iso-build/debian-$DEBIAN_NETINST_VERSION-amd64-netinst.iso}"
 NETINST_SHA256="${MOYEOS_NETINST_SHA256:-$DEBIAN_NETINST_SHA256}"
 ROOTTAR="${MOYEOS_ROOTTAR:-$BASE/disk-build/root.tar.gz}"
-OUT="${MOYEOS_ISO_OUT:-$BASE/../dist/MoyeOS-1.0.1-amd64.iso}"
-WORK="${MOYEOS_ISO_WORK:-/root/moyeos-iso-build-1.0.1}"
+VERSION="${MOYEOS_VERSION:-1.0.2}"
+OUT="${MOYEOS_ISO_OUT:-$BASE/../dist/MoyeOS-$VERSION-amd64.iso}"
+WORK="${MOYEOS_ISO_WORK:-/root/moyeos-iso-build-$VERSION}"
 log() { echo "[moyeos-iso] $*"; }
 die() { echo "[moyeos-iso] ERROR: $*" >&2; exit 1; }
 [ -f "$NETINST" ] || die "netinst ISO missing: $NETINST"
@@ -102,22 +103,22 @@ params = ('auto=true priority=critical preseed/file=/cdrom/preseed.cfg '
           'netcfg/get_hostname=moyeos netcfg/get_domain= console-setup/ask_detect=false')
 grub = root / 'boot/grub/grub.cfg'
 text = grub.read_text()
-entry = ("menuentry --hotkey=m 'MoyeOS 1.0.1 Install' {\n"
+entry = ("menuentry --hotkey=m 'MoyeOS 1.0.2 Install' {\n"
          "    set background_color=black\n"
          f"    linux    /install.amd/vmlinuz {params} vga=788 console=ttyS0,115200 --- quiet\n"
          "    initrd   /install.amd/gtk/initrd.gz\n}\n")
-assert 'MoyeOS 1.0.1 Install' not in text
+assert 'MoyeOS 1.0.2 Install' not in text
 text = text.replace("menuentry --hotkey=g 'Graphical install' {",
                     'set default=0\nset timeout=5\nset timeout_style=menu\n' + entry +
                     "menuentry --hotkey=g 'Graphical install' {", 1)
 grub.write_text(text)
 (root / 'isolinux/moyeos.cfg').write_text(
-    'label moyeos\n\tmenu label ^MoyeOS 1.0.1 Install\n\tmenu default\n'
+    'label moyeos\n\tmenu label ^MoyeOS 1.0.2 Install\n\tmenu default\n'
     '\tkernel /install.amd/vmlinuz\n'
     f'\tappend {params} vga=788 console=ttyS0,115200 initrd=/install.amd/gtk/initrd.gz --- quiet\n')
 menu = root / 'isolinux/menu.cfg'
 m = menu.read_text().replace('Debian GNU/Linux installer menu (BIOS mode)',
-                             'MoyeOS 1.0.1 installer menu (BIOS mode)')
+                             'MoyeOS 1.0.2 installer menu (BIOS mode)')
 m = m.replace('include gtk.cfg', 'include moyeos.cfg\ninclude gtk.cfg', 1)
 menu.write_text(m)
 gtk = root / 'isolinux/gtk.cfg'
@@ -128,14 +129,14 @@ spk = root / 'isolinux/spkgtk.cfg'
 s = spk.read_text().replace('timeout 300', 'timeout 50')
 s = s.replace('ontimeout /install.amd/vmlinuz vga=788 initrd=/install.amd/gtk/initrd.gz speakup.synth=soft --- quiet',
               'ontimeout moyeos')
-s = s.replace('otherwise speech synthesis will be started', 'otherwise MoyeOS 1.0.1 Install will be started')
+s = s.replace('otherwise speech synthesis will be started', 'otherwise MoyeOS 1.0.2 Install will be started')
 spk.write_text(s)
 print('iso-root modified')
 PYEOF
 
 log "packing ISO"
 rm -f "$OUT.tmp"
-xorriso -as mkisofs -r -V "MoyeOS 1.0.1 amd64" -J -joliet-long -cache-inodes \
+xorriso -as mkisofs -r -V "MoyeOS $VERSION amd64" -J -joliet-long -cache-inodes \
   -isohybrid-mbr "$WORK/isohybrid.bin" \
   -b isolinux/isolinux.bin -c isolinux/boot.cat \
   -boot-load-size 4 -boot-info-table -no-emul-boot \

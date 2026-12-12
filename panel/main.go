@@ -26,7 +26,7 @@ import (
 
 const (
 	appName    = "MoyeOS"
-	appVersion = "1.0.1"
+	appVersion = "1.0.2"
 )
 
 //go:embed frontend/dist
@@ -508,6 +508,15 @@ func (s *server) newMux() http.Handler {
 	mux.HandleFunc("/api/v1/system/update/apply", methodOnly(http.MethodPost, s.requireAuth(s.updateApplyHandler)))
 	mux.HandleFunc("/api/v1/system/remote", onlyGET(s.requireAuth(s.remoteStatusHandler)))
 	mux.HandleFunc("/api/v1/system/remote/toggle", methodOnly(http.MethodPost, s.requireAuth(s.remoteToggleHandler)))
+	mux.HandleFunc("/api/v1/settings/allowed-hosts", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			s.requireAuth(s.allowedHostsGetHandler)(w, r)
+		} else if r.Method == http.MethodPut {
+			s.requireAuth(s.allowedHostsPutHandler)(w, r)
+		} else {
+			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "只支持 GET/PUT")
+		}
+	})
 	mux.HandleFunc("/api/v1/system/logs", onlyGET(s.requireAuth(s.logsHandler)))
 	mux.HandleFunc("/api/v1/system/backup", onlyGET(s.requireAuth(s.backupExportHandler)))
 	mux.HandleFunc("/api/v1/system/backup/restore", methodOnly(http.MethodPost, s.requireAuth(s.backupRestoreHandler)))
@@ -550,6 +559,11 @@ func allowedHost(hostport string) bool {
 	}
 	for _, extra := range strings.Split(os.Getenv("MOYEOS_ALLOWED_HOSTS"), ",") {
 		if strings.TrimSpace(extra) != "" && strings.EqualFold(host, strings.TrimSpace(extra)) {
+			return true
+		}
+	}
+	for _, extra := range persistedAllowedHosts() {
+		if strings.EqualFold(host, extra) {
 			return true
 		}
 	}

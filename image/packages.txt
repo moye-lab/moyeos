@@ -1,0 +1,14 @@
+# MoyeOS rootfs apt package list (single source; build-disk-image.sh
+# reads the two stages below). task-xfce-desktop is a task, kept apart.
+# stage: kernel+grub+base
+locales console-setup keyboard-configuration tzdata
+linux-image-amd64 firmware-linux-free
+grub-pc grub-efi-amd64-bin shim-signed
+sudo curl network-manager openssh-server systemd-timesyncd
+cloud-guest-utils e2fsprogs parted
+# stage: xfce desktop (task)
+task-xfce-desktop
+# stage: apps
+firefox-esr fcitx5 fcitx5-chinese-addons fonts-noto-cjk
+docker.io docker-compose xrdp
+libwebkit2gtk-4.1-0 dnsmasq nftables wireguard-tools traceroute

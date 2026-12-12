@@ -13,7 +13,7 @@
 # uids (the sandbox workspace mount does not), hence /root by default.
 set -euo pipefail
 
-VERSION="${MOYEOS_VERSION:-1.0.1}"
+VERSION="${MOYEOS_VERSION:-1.0.2}"
 BASE="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="${MOYEOS_WORK:-/root/moyeos-disk-build-phase23}"
 ROOTFS="$WORK/rootfs"
@@ -84,17 +84,26 @@ mkdir -p "$WORK" "$BASE/dist" "$BASE/disk-build"
 # warn loudly on drift (MOYEOS_STRICT_CACHE=1 turns the warning into a
 # failure); MOYEOS_CLEAN=1 is the way to force a from-scratch rootfs.
 inputs_fingerprint() {
-  sha256sum "$0" "$PANEL" "$NETD" "$CENTER" \
-    "$CORES_DIR/mihomo" "$CORES_DIR/AdGuardHome" 2>/dev/null | sha256sum | awk '{print $1}'
+  # 1.0.2 stage5: fingerprint covers every input that lands in the
+  # rootfs (script, binaries, cores, desktop/, apps/, deploy/,
+  # packages.txt), not just binaries (04 §6).
+  { sha256sum "$0" "$PANEL" "$NETD" "$CENTER" \
+      "$CORES_DIR/mihomo" "$CORES_DIR/AdGuardHome" \
+      "$BASE/image/packages.txt" "$BASE/center/src-tauri/icons/icon.png"
+    find "$BASE/desktop" "$BASE/apps" "$BASE/deploy" -type f \
+      ! -path '*/node_modules/*' -print0 | sort -z | xargs -0 sha256sum
+  } 2>/dev/null | sha256sum | awk '{print $1}'
 }
 if [ -f "$WORK/.rootfs-done" ]; then
   CURRENT_FINGERPRINT="$(inputs_fingerprint)"
   CACHED_FINGERPRINT="$(cat "$WORK/.inputs-fingerprint" 2>/dev/null || echo none)"
   if [ "$CURRENT_FINGERPRINT" != "$CACHED_FINGERPRINT" ]; then
-    log "WARNING: cached rootfs in $WORK was built from different inputs (script/panel/netd/center/cores changed); it will be reused as-is"
-    log "WARNING: run with MOYEOS_CLEAN=1 for a from-scratch rootfs"
-    if [ "${MOYEOS_STRICT_CACHE:-0}" = 1 ]; then
-      die "stale rootfs cache and MOYEOS_STRICT_CACHE=1; rerun with MOYEOS_CLEAN=1"
+    # 1.0.2 stage5 (04 §6): stale cache stops by default; only an
+    # explicit MOYEOS_ALLOW_STALE=1 warns and reuses it.
+    if [ "${MOYEOS_ALLOW_STALE:-0}" = 1 ]; then
+      log "WARNING: cached rootfs in $WORK was built from different inputs; reusing as-is (MOYEOS_ALLOW_STALE=1)"
+    else
+      die "stale rootfs cache in $WORK (inputs changed since it was built); rerun with MOYEOS_CLEAN=1 for a from-scratch rootfs, or MOYEOS_ALLOW_STALE=1 to reuse it knowingly"
     fi
   fi
 fi
@@ -254,17 +263,13 @@ PYEOF
   }
   # Preseed equivalents: tasksel standard/desktop/xfce-desktop/ssh-server
   # + pkgsel/include list. Staged to bound apt cache size.
-  apt_stage "kernel+grub+base" \
-    locales console-setup keyboard-configuration tzdata \
-    linux-image-amd64 firmware-linux-free \
-    grub-pc grub-efi-amd64-bin shim-signed \
-    sudo curl network-manager openssh-server systemd-timesyncd \
-    cloud-guest-utils e2fsprogs parted
-  apt_stage "xfce desktop" task-xfce-desktop
-  apt_stage "apps" \
-    firefox-esr fcitx5 fcitx5-chinese-addons fonts-noto-cjk \
-    docker.io docker-compose xrdp \
-    libwebkit2gtk-4.1-0 dnsmasq nftables wireguard-tools traceroute
+  # Package list single source: image/packages.txt (04 §6).
+  # shellcheck disable=SC2046
+  apt_stage "kernel+grub+base" $(sed -n '/^# stage: kernel/,/^# stage: xfce/p' "$BASE/image/packages.txt" | grep -v '^#')
+  # shellcheck disable=SC2046
+  apt_stage "xfce desktop" $(sed -n '/^# stage: xfce/,/^# stage: apps/p' "$BASE/image/packages.txt" | grep -v '^#')
+  # shellcheck disable=SC2046
+  apt_stage "apps" $(sed -n '/^# stage: apps/,$p' "$BASE/image/packages.txt" | grep -v '^#')
 
   log "locale + user + services"
   chroot "$ROOTFS" bash -c '
@@ -340,7 +345,7 @@ PYEOF
       "manifest": {
         "id": "moyeos-center",
         "name": "MoyeOS Center",
-        "version": "1.0.1",
+        "version": "1.0.2",
         "description": "MoyeOS 本地网络管理中心（独立窗口，预装）",
         "icon": "icon.png",
         "exec": "moyeos-center",
@@ -511,6 +516,34 @@ EOF
   trap - EXIT
   rm -f "$ROOTFS"/dev/null "$ROOTFS"/dev/zero "$ROOTFS"/dev/full \
         "$ROOTFS"/dev/random "$ROOTFS"/dev/urandom "$ROOTFS"/dev/tty
+  # Build provenance inside the image (04 §6): version, source rev,
+  # input fingerprint + per-binary hashes, clean vs cached rootfs.
+  mkdir -p "$ROOTFS/usr/share/moyeos"
+  MOYEOS_VERSION="$VERSION" MOYEOS_FINGERPRINT="$(inputs_fingerprint)" \
+  MOYEOS_CLEAN_BUILD="${MOYEOS_CLEAN:-0}" \
+  python3 - "$ROOTFS/usr/share/moyeos/build-info.json" "$PANEL" "$NETD" "$CENTER" <<'PYEOF'
+import hashlib, json, os, subprocess, sys, time
+def sha(p):
+    return hashlib.sha256(open(p, "rb").read()).hexdigest()
+try:
+    rev = subprocess.run(["git", "-C", os.path.dirname(sys.argv[2]) + "/..",
+                          "rev-parse", "HEAD"], capture_output=True,
+                         text=True).stdout.strip()
+except Exception:
+    rev = ""
+info = {
+    "version": os.environ["MOYEOS_VERSION"],
+    "built_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+    "source_rev": rev,
+    "inputs_fingerprint": os.environ["MOYEOS_FINGERPRINT"],
+    "clean_rootfs": os.environ.get("MOYEOS_CLEAN_BUILD") == "1",
+    "panel_sha256": sha(sys.argv[2]),
+    "netd_sha256": sha(sys.argv[3]),
+    "center_sha256": sha(sys.argv[4]),
+}
+open(sys.argv[1], "w").write(json.dumps(info, indent=2) + "\n")
+PYEOF
+  chmod 644 "$ROOTFS/usr/share/moyeos/build-info.json"
   inputs_fingerprint > "$WORK/.inputs-fingerprint"
   touch "$WORK/.rootfs-done"
 fi

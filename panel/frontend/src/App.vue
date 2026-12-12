@@ -608,6 +608,23 @@ const remoteMsg = ref('')
 async function loadRemote() {
   try { remote.value = await fetchJSON('/api/v1/system/remote') }
   catch (e) { remoteMsg.value = e instanceof Error ? e.message : String(e) }
+  try {
+    const ah = await fetchJSON('/api/v1/settings/allowed-hosts')
+    allowedHostsText.value = (ah.hosts ?? []).join('\n')
+    allowedHostsEnv.value = ah.env_hosts ?? []
+  } catch { /* 设置读取失败不拦远程页 */ }
+}
+// Host 白名单（隧道域名）：保存即生效，不用再手写 systemd 配置。
+const allowedHostsText = ref('')
+const allowedHostsEnv = ref<string[]>([])
+const allowedHostsMsg = ref('')
+async function saveAllowedHosts() {
+  const hosts = allowedHostsText.value.split(/[\n,]/).map(x => x.trim()).filter(Boolean)
+  try {
+    const res = await fetchJSON('/api/v1/settings/allowed-hosts', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hosts }) })
+    allowedHostsText.value = (res.hosts ?? []).join('\n')
+    allowedHostsMsg.value = '已保存，立即生效。用这些域名打开本页面即可（仍须登录；经隧道时请同时开启 Cloudflare Access）。'
+  } catch (e) { allowedHostsMsg.value = e instanceof Error ? e.message : String(e) }
 }
 async function toggleRemote(service: string, enabled: boolean) {
   if (enabled && !window.confirm(`开启 ${service} 远程访问？仅建议在局域网内使用，切勿暴露到公网/WAN。`)) return
@@ -1717,6 +1734,16 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
             <button class="ghost" @click="toggleRemote('lan_web', remote.lan_web?.enabled === false)">{{ remote.lan_web?.enabled === false ? '开启局域网 Web' : '关闭局域网 Web' }}</button>
             <button class="ghost" @click="toggleRemote('ssh', !remote.ssh?.active)">{{ remote.ssh?.active ? '关闭 SSH' : '开启 SSH' }}</button>
             <button class="ghost" @click="toggleRemote('xrdp', !remote.xrdp?.active)">{{ remote.xrdp?.active ? '关闭远程桌面' : '开启远程桌面' }}</button>
+          </div>
+          <h4>允许的访问域名（隧道/反向代理）</h4>
+          <p class="detail">用 Cloudflare Tunnel 等域名打开本页面时，把域名填在这里（一行一个，
+            不要带 http:// 和端口）。局域网 IP 和 moyeos.local 本来就放行，不用填。
+            保存立即生效；这只放行域名，不改变登录要求。</p>
+          <textarea v-model="allowedHostsText" rows="3" placeholder="moyeos.example.com" style="width:100%"></textarea>
+          <p v-if="allowedHostsEnv.length" class="detail">另有环境变量放行：{{ allowedHostsEnv.join('、') }}</p>
+          <p v-if="allowedHostsMsg" class="detail">{{ allowedHostsMsg }}</p>
+          <div class="row-actions">
+            <button class="primary" @click="saveAllowedHosts">保存域名白名单</button>
           </div>
         </section>
         <section class="panel">
