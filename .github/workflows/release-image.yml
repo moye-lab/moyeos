@@ -11,13 +11,13 @@ jobs:
     steps:
       - name: Download parts from Gitea and merge
         run: |
-          curl -fL -O "https://git.edge97.dpdns.org/sg/moyeos/releases/download/v1.0.1/MoyeOS-1.0.1-amd64.qcow2.part[00-19]"
-          cat MoyeOS-1.0.1-amd64.qcow2.part* > MoyeOS-1.0.1-amd64.qcow2
-          echo "6cb7d1959141be630487934e38e5985db86115a6b042c3309a0a591518ed3785  MoyeOS-1.0.1-amd64.qcow2" | sha256sum -c -
+          curl -fL -O "https://git.edge97.dpdns.org/sg/moyeos/releases/download/v1.0.2-test/MoyeOS-1.0.2-amd64.qcow2.part[00-18]"
+          cat MoyeOS-1.0.2-amd64.qcow2.part* > MoyeOS-1.0.2-amd64.qcow2
+          echo "31c6051d44939adb22aacaa37ec3233e0b0da9e14363dbb55086aa4cbd1969d0  MoyeOS-1.0.2-amd64.qcow2" | sha256sum -c -
       - name: Create release with whole image
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view v1.0.1 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
-          gh release create v1.0.1 --repo "$GITHUB_REPOSITORY" --title "MoyeOS 1.0.1" --notes "MoyeOS 1.0.1 remediation release: account/network setup split with first-run WAN/LAN wizard, LAN web management (same UI as local Center, WAN rejected), xrdp independent session fix, trusted desktop launchers + icons/short names, SSH/xrdp default off, DNS-rebinding guard, per-directory permissions, real OpenAPI JSON, nft counters. Dual-NIC VM acceptance 49/49; ISO BIOS/UEFI install+boot VM-verified (ISO only on Gitea release as split parts, exceeds GitHub 2GB asset limit; press Enter at the d-i Media change dialog). Untested: 72h stability, real hardware, WAN address change, 1.0.0->1.0.1 upgrade channel. See CHANGELOG.md. qcow2 SHA256 6cb7d1959141be630487934e38e5985db86115a6b042c3309a0a591518ed3785 / ISO SHA256 c2d2cfbcb06014f3c188978adabeb4f59e5ae68864f5641fa3504f16bd04d28d"
-          gh release upload v1.0.1 MoyeOS-1.0.1-amd64.qcow2 --repo "$GITHUB_REPOSITORY" --clobber
+          gh release view v1.0.2-test --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+          gh release create v1.0.2-test --repo "$GITHUB_REPOSITORY" --prerelease --title "MoyeOS 1.0.2 真机测试版（非正式发布）" --notes "1.0.2 test build for real-hardware testing, not a formal release. Bypass/main-router/desktop modes, dark-blue XFCE desktop, greeter fix, clean from-scratch build. qcow2 SHA256 31c6051d44939adb22aacaa37ec3233e0b0da9e14363dbb55086aa4cbd1969d0 / ISO (Gitea parts only) SHA256 0207f9685ce51a6c4ee6ee7d0a21a885dee708ae62f58bd6859721fc6bb76c51. Untested: real hardware, 72h stability."
+          gh release upload v1.0.2-test MoyeOS-1.0.2-amd64.qcow2 --repo "$GITHUB_REPOSITORY" --clobber
