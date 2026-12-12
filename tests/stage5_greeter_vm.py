@@ -308,8 +308,7 @@ def main():
         vm.shot(f"{PREFIX}-clicked")
         # Username field may be empty (manual login) or preselected;
         # select-all + type moye, Tab to password, type password.
-        vm.mon("sendkey ctrl-a"); time.sleep(0.5)
-        sendkeys(vm, "moye"); vm.mon("sendkey tab"); time.sleep(1)
+        # moye preselected + password focused (accountsservice fix): password only
         sendkeys(vm, "testpass123"); time.sleep(2); vm.shot(f"{PREFIX}-typed")
         vm.mon("sendkey ret")
         # wait XFCE session

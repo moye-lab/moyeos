@@ -354,9 +354,23 @@ def main():
         code, out = api("/api/v1/network/preflight", {"config":cfg}, timeout=180)
         log("preflight", code, out[:500])
         check("bypass_preflight_responds", code == 200, out[:200])
-        code, out = api("/api/v1/network/apply", cfg, timeout=420)
-        log("bypass apply", code, out[:500])
-        check("bypass_apply_smoke", code == 200 and "applied" in out, out[:300])
+        # hostfwd source is "remote" => plain apply must be refused,
+        # guarded apply + confirm is the real remote path.
+        code, out = api("/api/v1/network/apply", cfg, timeout=120)
+        log("bypass plain apply (remote)", code, out[:300])
+        check("bypass_plain_remote_refused", code == 409 and "guarded_apply_required" in out, out[:200])
+        code, out = api("/api/v1/network/apply-guarded",
+                        {"config": cfg, "second_confirmation": True}, timeout=600)
+        log("bypass guarded apply", code, out[:500])
+        check("bypass_guarded_apply_smoke", code == 200, out[:300])
+        # confirm within window via pending status
+        code2, out2 = api("/api/v1/network/status", timeout=60)
+        log("status after guarded", code2, out2[:500])
+        m2 = re.search(r'"pending"\s*:\s*\{[^}]*"id"\s*:\s*"([^"]+)"', out2)
+        if m2:
+            code3, out3 = api("/api/v1/network/pending/confirm", {"id": m2.group(1)}, timeout=120)
+            log("pending confirm", code3, out3[:300])
+            check("bypass_pending_confirmed", code3 == 200, out3[:200])
         # reboot -> greeter
         ssh("echo testpass123 | sudo -S systemctl reboot", timeout=60)
         time.sleep(30)
@@ -372,8 +386,7 @@ def main():
         vm.shot("stage5-delivery-greeter")
         vm.mon("mouse_move 640 400"); time.sleep(1)
         vm.mon("mouse_button 1"); time.sleep(0.3); vm.mon("mouse_button 0"); time.sleep(2)
-        vm.mon("sendkey ctrl-a"); time.sleep(0.5)
-        sendkeys(vm, "moye"); vm.mon("sendkey tab"); time.sleep(1)
+        # moye preselected + password focused (accountsservice fix): password only
         sendkeys(vm, "testpass123"); time.sleep(2); vm.shot("stage5-delivery-greeter-typed")
         vm.mon("sendkey ret")
         up = False
