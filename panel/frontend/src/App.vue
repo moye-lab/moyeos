@@ -1462,6 +1462,7 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
           <p class="detail">路由接口由 systemd-networkd 管理，桌面连接仍归 NetworkManager；
             DHCP/DNS 由 dnsmasq 提供，NAT 与基础防火墙由 nftables 提供。
             应用失败会自动回滚到上一份配置。</p>
+          <template v-if="page === 'wanlan'">
           <label>WAN 接口（DHCP 上行）
             <select v-model="wanName">
               <option value="" disabled>请选择</option>
@@ -1475,9 +1476,6 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
             </select>
           </label>
           <label>LAN 地址（CIDR）<input v-model="lanAddress" /></label>
-          <label>DHCP 地址池起始<input v-model="poolStart" /></label>
-          <label>DHCP 地址池结束<input v-model="poolEnd" /></label>
-          <label>DNS 上游（逗号分隔）<input v-model="upstreamDns" /></label>
           <label>备用 WAN 接口（多 WAN，可空）
             <select v-model="wan2Name">
               <option value="">无</option>
@@ -1487,10 +1485,26 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
           <label class="inline"><input type="checkbox" v-model="failoverEnabled" /> 启用故障切换（备用 WAN 高路由优先级）</label>
           <label class="inline"><input type="checkbox" v-model="ipv6Enabled" /> 启用 LAN IPv6（ULA + SLAAC/RA）</label>
           <label>IPv6 LAN 前缀（/64）<input v-model="ipv6Prefix" /></label>
+          </template>
+          <template v-if="page === 'dhcp'">
+          <p class="detail">DHCP 只在主路由模式由 MoyeOS 提供；旁路由模式地址仍由主路由发，MoyeOS 不开 DHCP。</p>
+          <label>DHCP 地址池起始<input v-model="poolStart" /></label>
+          <label>DHCP 地址池结束<input v-model="poolEnd" /></label>
+          </template>
+          <template v-if="page === 'dns'">
+          <p class="detail">主路由模式 DNS 由 dnsmasq 转发到上游；旁路由 DNS 在网络向导里选（MoyeOS 或主路由）。</p>
+          <label>DNS 上游（逗号分隔）<input v-model="upstreamDns" /></label>
+          </template>
           <p v-if="netMsg" class="detail">{{ netMsg }}</p>
           <button class="primary" :disabled="netBusy || !wanName || !lanName || wanName === lanName" @click="applyNetwork">应用配置</button>
           <button class="ghost" :disabled="netBusy" @click="rollbackNetwork">回滚到上一份配置</button>
-          <p class="detail" v-if="netConfig">当前已保存配置：{{ JSON.stringify(netConfig) }}</p>
+          <dl class="info" v-if="netConfig">
+            <div><dt>已保存模式</dt><dd>{{ modeLabel[netConfig.mode || 'router'] ?? netConfig.mode }}</dd></div>
+            <div v-if="netConfig.bypass"><dt>旁路由</dt><dd>{{ netConfig.bypass.interface }} · {{ netConfig.bypass.address }} · 网关 {{ netConfig.bypass.gateway }}</dd></div>
+            <div v-for="i in netConfig.interfaces" :key="i.name"><dt>{{ i.role.toUpperCase() }}</dt><dd>{{ i.name }}{{ i.ipv4.address ? ' · ' + i.ipv4.address : ' · DHCP' }}</dd></div>
+            <div><dt>DHCP</dt><dd>{{ netConfig.dhcp.enabled ? `开（${netConfig.dhcp.pool_start} – ${netConfig.dhcp.pool_end}）` : '关' }}</dd></div>
+            <div><dt>DNS 上游</dt><dd>{{ netConfig.dns.upstreams?.join('，') || '未设置' }}</dd></div>
+          </dl>
         </section>
       </template>
 
@@ -1498,7 +1512,10 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
       <template v-else-if="page === 'firewall'">
         <h2>防火墙</h2>
         <section class="panel">
-          <p class="detail">基础规则（input/forward 默认 drop、LAN 放行、已建立连接放行）随网络配置自动启用。
+          <p class="detail" v-if="currentMode() === 'bypass'">旁路由模式：只放行同网段设备经本机转发到主路由（masquerade），
+            不接管主路由的防火墙；自定义规则是主路由功能，此模式下只看不动。以下为当前 nftables 实际规则（真实数据）：</p>
+          <p class="detail" v-else-if="currentMode() === 'desktop'">桌面网络模式：MoyeOS 不下发防火墙规则（Docker 自己的规则不受影响）。以下为当前 nftables 实际规则（真实数据）：</p>
+          <p class="detail" v-else>主路由模式基础规则（input/forward 默认 drop、LAN 放行、已建立连接放行）随网络配置自动启用。
             以下为当前 nftables 实际规则（真实数据）：</p>
           <pre class="rules">{{ firewallText || '加载中…' }}</pre>
           <button class="ghost" @click="loadFirewall">刷新规则</button>
@@ -1530,7 +1547,10 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
       <template v-else-if="page === 'nat' || page === 'portforward'">
         <h2>{{ page === 'nat' ? 'NAT' : '端口转发' }}</h2>
         <section class="panel">
-          <p class="detail">NAT masquerade 随 WAN/LAN 配置自动启用（LAN→WAN）。
+          <p class="detail" v-if="currentMode() === 'bypass'">旁路由模式 NAT 已下发：同接口转发 masquerade 到管理地址，设备网关填本机即可。
+            端口转发是主路由功能（DNAT 到 LAN 主机），旁路由下不提供——要在主路由上做转发，或切主路由模式。</p>
+          <p class="detail" v-else-if="currentMode() === 'desktop'">桌面网络模式：MoyeOS 不做 NAT/端口转发。以下规则表仅主路由模式生效。</p>
+          <p class="detail" v-else>NAT masquerade 随 WAN/LAN 配置自动启用（LAN→WAN）。
             端口转发为 DNAT：WAN 端口映射到 LAN 主机端口，应用失败自动回滚。</p>
           <div class="table-wrap" v-if="portForwards.length">
             <table><thead><tr><th>名称</th><th>协议</th><th>WAN 端口</th><th>LAN 主机</th><th>LAN 端口</th><th>启用</th><th></th></tr></thead>

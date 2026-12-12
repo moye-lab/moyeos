@@ -137,6 +137,12 @@ EOF
   printf 'LANG=zh_CN.UTF-8\n' > "$ROOTFS/etc/default/locale"
   ln -sf /usr/share/zoneinfo/Asia/Shanghai "$ROOTFS/etc/localtime"
   echo "Asia/Shanghai" > "$ROOTFS/etc/timezone"
+  # RTC 按 UTC 解读（飞牛等宿主若把本地时间塞进 RTC，靠 NTP 校正；
+  # 2026-12-12 真测日志快约 6 小时即此因，时区本身已是上海）。
+  printf '0.0 0 0.0\n0\nUTC\n' > "$ROOTFS/etc/adjtime"
+  mkdir -p "$ROOTFS/etc/systemd/timesyncd.conf.d"
+  printf '[Time]\nNTP=ntp.aliyun.com cn.pool.ntp.org\nFallbackNTP=pool.ntp.org\n' \
+    > "$ROOTFS/etc/systemd/timesyncd.conf.d/moyeos.conf"
   printf '#!/bin/sh\nexit 101\n' > "$ROOTFS/usr/sbin/policy-rc.d"
   chmod 755 "$ROOTFS/usr/sbin/policy-rc.d"
   # Trim docs/man/other locales during build to save space (removed at end).
