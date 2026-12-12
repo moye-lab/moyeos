@@ -378,6 +378,18 @@ JSONEOF
 autologin-user=moye
 autologin-user-timeout=0
 LDEOF
+  # Greeter must preselect moye (stage5 VM proof): without
+  # AccountsService the gtk greeter user list is empty and it falls
+  # back to a blank manual-login username field -- the password then
+  # gets typed into the username box (stage4 greeter failure root
+  # cause; faillock empty, lightdm log username='<password>').
+  # accountsservice is in packages.txt; this config pins the rest.
+  cat > "$ROOTFS/etc/lightdm/lightdm.conf.d/50-moyeos-greeter.conf" <<'LDEOF'
+[Seat:*]
+greeter-hide-users=false
+greeter-show-manual-login=false
+allow-guest=false
+LDEOF
   # Docker 接口所有权（docs/network-ownership.md）：首次 apply 前
   # NetworkManager 也不得接管 docker0/veth*/br-*；netd apply 时
   # 重生成同名文件并加入已分配 WAN/LAN。

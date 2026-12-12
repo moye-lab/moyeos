@@ -12,3 +12,4 @@ task-xfce-desktop
 firefox-esr fcitx5 fcitx5-chinese-addons fonts-noto-cjk
 docker.io docker-compose xrdp
 libwebkit2gtk-4.1-0 dnsmasq nftables wireguard-tools traceroute
+accountsservice

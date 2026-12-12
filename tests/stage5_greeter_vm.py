@@ -306,13 +306,17 @@ def main():
         vm.mon("mouse_move 640 400"); time.sleep(1)
         vm.mon("mouse_button 1"); time.sleep(0.3); vm.mon("mouse_button 0"); time.sleep(2)
         vm.shot(f"{PREFIX}-clicked")
+        # Username field may be empty (manual login) or preselected;
+        # select-all + type moye, Tab to password, type password.
+        vm.mon("sendkey ctrl-a"); time.sleep(0.5)
+        sendkeys(vm, "moye"); vm.mon("sendkey tab"); time.sleep(1)
         sendkeys(vm, "testpass123"); time.sleep(2); vm.shot(f"{PREFIX}-typed")
         vm.mon("sendkey ret")
         # wait XFCE session
         up=False
         for i in range(40):
-            ok,out = vm.run("pgrep -x xfce4-panel >/dev/null && echo XFCEUP; loginctl list-sessions --no-legend","XFCEWAIT",90)
-            if "XFCEUP" in out: up=True; break
+            ok,out = vm.run("pgrep -x xfce4-panel >/dev/null && echo XFCE$((40+2)); loginctl list-sessions --no-legend","XFCEWAIT",90)
+            if "XFCE42" in out: up=True; break
             time.sleep(10)
         check("greeter_password_login_xfce_up", up)
         vm.wait_rendered(600); vm.shot(f"{PREFIX}-after-login")
