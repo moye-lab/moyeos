@@ -18,6 +18,9 @@ xfce4-appfinder xfce4-terminal thunar xfce4-whiskermenu-plugin
 xfce4-notifyd xfconf exo-utils libxfce4ui-utils
 lightdm lightdm-gtk-greeter dbus-x11 xserver-xorg
 gvfs mate-polkit xdg-utils mousepad ristretto
+# python3-gi+Gtk3: 状态组件与自有 Manager 窗口(moyeos_desktop.py)运行时依赖,
+# 瘦身时漏掉会让它们启动即 ModuleNotFoundError(VM 实测)
+python3-gi gir1.2-gtk-3.0
 adwaita-icon-theme fonts-noto-cjk
 # stage: apps
 firefox-esr fcitx5 fcitx5-chinese-addons
