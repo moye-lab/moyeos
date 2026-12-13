@@ -499,6 +499,25 @@ EOF
   # 与测试镜像 guest 注入共用同一安装脚本（desktop/install-desktop.py）。
   python3 "$BASE/desktop/install-desktop.py" "$ROOTFS" --src "$BASE/desktop"
   chroot "$ROOTFS" gtk-update-icon-cache -f /usr/share/icons/hicolor || true
+  # 桌面启动器构建期预信任（全部编号入口，不只旧 moyeos-panel——
+  # 它已被 install-desktop 去重删掉，旧代码只信任它等于没信任，
+  # 首登双击应用商店弹「未信任的程序启动器」就是这个原因）：
+  # chmod +x + 以 moye 身份在 dbus 会话里写 gio metadata::trusted，
+  # metadata 落 ~/.local/share/gvfs-metadata 随镜像/ISO root.tar.gz
+  # 一起交付，首登即已信任、不等 autostart。写后回读校验，
+  # 任一没写上直接构建失败，不静默出坏镜像。
+  chroot "$ROOTFS" chown -R moye:moye /home/moye
+  for f in "$ROOTFS"/home/moye/Desktop/moyeos*.desktop; do
+    [ -f "$f" ] || continue
+    chmod 0755 "$f"
+    chroot "$ROOTFS" runuser -u moye -- dbus-run-session -- \
+      gio set "/home/moye/Desktop/$(basename "$f")" metadata::trusted true
+    chroot "$ROOTFS" runuser -u moye -- dbus-run-session -- \
+      gio info -a metadata::trusted "/home/moye/Desktop/$(basename "$f")" \
+      | grep -q 'metadata::trusted: true' \
+      || die "desktop launcher not trusted after gio set: $f"
+    log "trusted desktop launcher: $(basename "$f")"
+  done
   chroot "$ROOTFS" chown -R moye:moye /home/moye
 
   cat > "$ROOTFS/usr/local/sbin/moyeos-grow-root" <<'EOF'

@@ -79,6 +79,37 @@ CANONICAL = {  # 桌面编号正本（install-desktop.py DESKTOP_APPS 同步）
 }
 
 
+def trust_desktop_icons(desk):
+    """给桌面上全部 moyeos*.desktop 写可执行位 + gio metadata::trusted，
+    免 XFCE「未信任的程序启动器」弹窗。refresh 在登录时由
+    moyeos-desktop-apply 调用（会话内、有 session bus），新生成的
+    Manager 入口同一次刷新就被信任，不等下次登录的 autostart；
+    autostart 的 moyeos-trust-launchers 与构建期预置是另外两道。
+    已信任的跳过 gio set（status-widget 周期调用不刷屏）。"""
+    try:
+        names = os.listdir(desk)
+    except OSError:
+        return
+    for fn in names:
+        if not (fn.startswith("moyeos") and fn.endswith(".desktop")):
+            continue
+        path = os.path.join(desk, fn)
+        try:
+            os.chmod(path, 0o755)
+        except OSError:
+            pass
+        try:
+            out = subprocess.run(
+                ["gio", "info", "-a", "metadata::trusted", path],
+                capture_output=True, text=True, timeout=10).stdout
+            if "metadata::trusted: true" not in out:
+                subprocess.run(
+                    ["gio", "set", path, "metadata::trusted", "true"],
+                    capture_output=True, timeout=10)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+
+
 def refresh_icons():
     """桌面图标与安装状态同步：Manager 装了出现、卸了消失。
     xfdesktop 监视 ~/Desktop 文件变化自动重绘，无需重启 panel。
@@ -138,6 +169,7 @@ def refresh_icons():
                 changed = True
             except OSError:
                 pass
+    trust_desktop_icons(desk)
     return changed
 
 def main():

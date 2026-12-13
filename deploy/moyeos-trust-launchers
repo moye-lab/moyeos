@@ -3,12 +3,29 @@
 # 由 /etc/xdg/autostart 在桌面用户会话内运行（带 session bus，
 # gio metadata 才能写入 gvfs-metadata）。幂等：每次登录重复执行无害，
 # 新安装应用生成的桌面入口也会在下次登录时被信任。
+# 构建期镜像已预置 metadata（build-disk-image.sh），本脚本是
+# 新用户（skel 播种无 metadata）与存量系统的兜底；登录时
+# moyeos-desktop-apply -> moyeos-launch --refresh-icons 也会再信任一遍。
 set -u
-desktop_dir="${XDG_DESKTOP_DIR:-$HOME/Desktop}"
-[ -d "$desktop_dir" ] || exit 0
-for f in "$desktop_dir"/moyeos*.desktop; do
-  [ -f "$f" ] || continue
-  chmod +x "$f" 2>/dev/null || true
-  gio set "$f" metadata::trusted true 2>/dev/null || true
-done
+trust_dir() {
+  [ -d "$1" ] || return 0
+  for f in "$1"/moyeos*.desktop; do
+    [ -f "$f" ] || continue
+    chmod +x "$f" 2>/dev/null || true
+    # gvfs-metadata 可能还没被 session bus 拉起：写后回读校验，
+    # 没写上就隔 1 秒重试（最多 10 次），不静默失败。
+    n=0
+    while [ "$n" -lt 10 ]; do
+      gio set "$f" metadata::trusted true 2>/dev/null || true
+      if gio info -a metadata::trusted "$f" 2>/dev/null | grep -q 'metadata::trusted: true'; then
+        break
+      fi
+      n=$((n + 1))
+      sleep 1
+    done
+  done
+}
+# xfdesktop 用 XDG user-dirs 的桌面目录；与 ~/Desktop 不一致时两个都覆盖
+trust_dir "${XDG_DESKTOP_DIR:-$HOME/Desktop}"
+[ "${XDG_DESKTOP_DIR:-$HOME/Desktop}" = "$HOME/Desktop" ] || trust_dir "$HOME/Desktop"
 exit 0
