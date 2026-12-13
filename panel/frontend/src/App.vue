@@ -156,6 +156,7 @@ async function refresh() {
         const it = await fetchJSON<{ page: string }>('/api/v1/desktop/intent')
         if (it.page) openPage(it.page as PageId)
       } catch { /* intent 是锦上添花，取不到不影响 Center */ }
+      ensureStoreLoaded()
     }
   } catch (e) {
     if (e instanceof ApiError && e.status === 401) { view.value = 'login'; return }
@@ -347,12 +348,35 @@ const storeCat = ref('全部')
 const storeQuery = ref('')
 const storeIndexState = ref('')
 const storeBusy = ref('')
+const storeState = ref<'idle' | 'loading' | 'ready' | 'error'>('idle')
+const storeError = ref('')
+const storeWarning = ref('')
 async function loadStore() {
+  if (storeState.value === 'loading') return
+  storeState.value = 'loading'; storeError.value = ''
   try {
     const res = await fetchJSON<any>('/api/v1/store/catalog')
-    storeItems.value = res.items; storeCats.value = res.categories
+    storeItems.value = Array.isArray(res.items) ? res.items : []
+    storeCats.value = Array.isArray(res.categories) ? res.categories : []
     storeIndexState.value = res.index_state ?? ''
-  } catch (e) { appMsg.value = e instanceof Error ? e.message : String(e) }
+    storeWarning.value = res.warning ?? ''
+    if (storeItems.value.length === 0) {
+      storeState.value = 'error'
+      storeError.value = '目录返回为空（内置目录不应为空），请检查 moyeos-panel / moyeos-netd 服务后重试。'
+      return
+    }
+    storeState.value = 'ready'
+  } catch (e) {
+    storeState.value = 'error'
+    storeError.value = e instanceof Error ? e.message : String(e)
+  }
+}
+// 直达入口（?page=apps，moyeos-store 独立窗口）不经过 openPage，
+// 登录前也加载不了：进入 Center 后若当前页是商店且还没加载过，补加载。
+function ensureStoreLoaded() {
+  if (page.value === 'apps' && storeState.value === 'idle') {
+    void loadApps(); void loadStore()
+  }
 }
 function storeFiltered() {
   return storeItems.value.filter(i =>
@@ -1777,14 +1801,29 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
       <template v-else-if="page === 'apps'">
         <h2>应用商店</h2>
         <p class="detail">系统能装的应用都在这里：自带应用、Linux 桌面应用、Docker 应用、二进制应用。
-          索引状态：{{ { verified: '远程索引已验签', 'cached-offline': '离线缓存索引', 'unreachable-bundled': '远程不可达，使用内置目录', 'unsigned-bundled': '远程未签名，使用内置目录', 'signature-invalid-bundled': '远程验签失败，使用内置目录' }[storeIndexState] ?? storeIndexState }}</p>
+          索引状态：{{ storeState === 'loading' ? '正在获取目录…' : storeState === 'error' ? '目录获取失败' : ({ verified: '远程索引已验签', 'cached-offline': '离线缓存索引', 'unreachable-bundled': '远程不可达，使用内置目录', 'unsigned-bundled': '远程未签名，使用内置目录', 'signature-invalid-bundled': '远程验签失败，使用内置目录' }[storeIndexState] ?? (storeIndexState || '未获取')) }}</p>
         <div class="store-bar">
           <button v-for="c in ['全部', ...storeCats]" :key="c" class="ghost"
             :class="{ active: storeCat === c }" @click="storeCat = c">{{ c }}</button>
           <input v-model="storeQuery" placeholder="搜索应用" class="store-search" />
         </div>
         <p v-if="appMsg" class="detail">{{ appMsg }}</p>
-        <section class="store-grid">
+        <p v-if="storeWarning" class="error">{{ storeWarning }}</p>
+        <section v-if="(storeState === 'loading' || storeState === 'idle') && storeItems.length === 0" class="panel">
+          <p class="detail">正在加载应用目录…</p>
+        </section>
+        <section v-else-if="storeState === 'error' && storeItems.length === 0" class="panel">
+          <p class="error">应用目录加载失败：{{ storeError }}</p>
+          <div class="row-actions">
+            <button class="primary" @click="loadStore">重试</button>
+          </div>
+        </section>
+        <p v-if="storeState === 'error' && storeItems.length > 0" class="error">
+          目录刷新失败：{{ storeError }}（以下为上次加载的目录）
+          <button class="ghost" @click="loadStore">重试</button></p>
+        <p v-if="storeState === 'ready' && storeFiltered().length === 0" class="detail">
+          没有符合「{{ storeCat }}<span v-if="storeQuery"> · {{ storeQuery }}</span>」的应用（目录共 {{ storeItems.length }} 个）。</p>
+        <section v-if="storeFiltered().length > 0" class="store-grid">
           <article v-for="i in storeFiltered()" :key="i.id" class="store-card">
             <div class="store-icon">{{ i.name.slice(0, 1) }}</div>
             <h3>{{ i.name }}</h3>

@@ -9,40 +9,65 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/hex"
-		"fmt"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
 	"moyeos/internal/ipc"
+	"moyeos/internal/store"
 )
 
 const storeIndexURL = "https://raw.githubusercontent.com/moye-lab/moyeos/v1.0.2/store/catalog.json"
 const storePubKeyB64 = "LPHIsGrNpIo2uqOO35H4gdL6w4nVjPH2TAe06IM5qyc="
 
 type storeJob struct {
-	ID     string `json:"id"`
-	Op     string `json:"op"`
-	AppID  string `json:"app_id"`
-	State  string `json:"state"` // running|done|failed
-	Log    string `json:"log,omitempty"`
-	Error  string `json:"error,omitempty"`
+	ID      string `json:"id"`
+	Op      string `json:"op"`
+	AppID   string `json:"app_id"`
+	State   string `json:"state"` // running|done|failed
+	Log     string `json:"log,omitempty"`
+	Error   string `json:"error,omitempty"`
 	Started string `json:"started"`
 }
 
 var storeJobs sync.Map
 
+// fetchStoreIndexFn 可注入，测试时避免真网络。
+var fetchStoreIndexFn = func(s *server) string { return s.fetchStoreIndex() }
+
 func (s *server) storeCatalogHandler(w http.ResponseWriter, r *http.Request) {
 	var res map[string]any
 	if err := s.netd.call(ipc.MethodStoreCatalog, nil, &res); err != nil {
-		writeError(w, http.StatusServiceUnavailable, "netd_unavailable", err.Error())
-		return
+		// 内置目录编在二进制里，netd 不响应也必须能看全目录；
+		// 只是安装状态未知，如实标注，不再整页空白/503。
+		res = bundledStoreCatalog()
+		res["warning"] = "netd 未响应（" + err.Error() + "），以下为内置目录，安装状态未知，安装操作暂不可用。"
 	}
-	res["index_state"] = s.fetchStoreIndex()
+	res["index_state"] = fetchStoreIndexFn(s)
 	writeJSON(w, http.StatusOK, res)
+}
+
+// bundledStoreCatalog 与 netd storeCatalog 同形（installed 未知=false）。
+func bundledStoreCatalog() map[string]any {
+	type item struct {
+		store.Entry
+		Installed        bool   `json:"installed"`
+		InstalledVersion string `json:"installed_version,omitempty"`
+	}
+	items := make([]item, 0, len(store.Catalog))
+	for _, e := range store.Catalog {
+		items = append(items, item{Entry: e})
+	}
+	return map[string]any{
+		"categories": store.Categories(),
+		"items":      items,
+		"source":     "bundled-panel-fallback",
+	}
 }
 
 // fetchStoreIndex 拉远程签名索引并验签；只报告状态（verified/
@@ -61,19 +86,30 @@ func (s *server) fetchStoreIndex() string {
 		}
 		return io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	}
-	data, err := get(storeIndexURL)
+	// 索引与签名并发拉：离线时只等一个超时，不串行等两个。
+	type fetched struct {
+		data []byte
+		err  error
+	}
+	dataCh := make(chan fetched, 1)
+	sigCh := make(chan fetched, 1)
+	go func() { d, e := get(storeIndexURL); dataCh <- fetched{d, e} }()
+	go func() { d, e := get(storeIndexURL + ".sig"); sigCh <- fetched{d, e} }()
+	got := <-dataCh
+	data, err := got.data, got.err
 	if err != nil {
 		if _, e := os.Stat(cache); e == nil {
 			return "cached-offline"
 		}
 		return "unreachable-bundled"
 	}
-	sigB64, err := get(storeIndexURL + ".sig")
-	if err != nil {
+	gotSig := <-sigCh
+	sigB64 := gotSig.data
+	if gotSig.err != nil {
 		return "unsigned-bundled"
 	}
 	pub, _ := base64.StdEncoding.DecodeString(storePubKeyB64)
-	sig, err := base64.StdEncoding.DecodeString(string(sigB64))
+	sig, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(sigB64)))
 	if err != nil || !ed25519.Verify(ed25519.PublicKey(pub), data, sig) {
 		return "signature-invalid-bundled"
 	}
