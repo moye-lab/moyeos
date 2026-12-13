@@ -1,0 +1,14 @@
+# MoyeOS xfwm4 窗口装饰：深蓝标题栏，与桌面/Center 同色板
+active_text_color=#eaf4ff
+inactive_text_color=#aec9e8
+title_horizontal_offset=10
+title_vertical_offset_active=4
+title_vertical_offset_inactive=4
+button_offset=6
+button_spacing=4
+full_width_title=true
+title_shadow_active=false
+title_shadow_inactive=false
+shadow_delta_x=0
+shadow_delta_y=6
+shadow_opacity=55

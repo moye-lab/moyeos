@@ -1,5 +1,32 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import iconCenter from './assets/icons/moyeos-center.png'
+import iconMihomo from './assets/icons/moyeos-mihomo-manager.png'
+import iconDocker from './assets/icons/moyeos-docker-manager.png'
+import iconAdguard from './assets/icons/moyeos-adguard-manager.png'
+import iconWireguard from './assets/icons/moyeos-wireguard-manager.png'
+import iconBrowser from './assets/icons/moyeos-browser.png'
+import iconTerminal from './assets/icons/moyeos-terminal.png'
+import iconFiles from './assets/icons/moyeos-files.png'
+// 商店卡片真实图标：按 id 映射自有图标资产（与桌面同一套，
+// Docker 鲸鱼/Mihomo 猫/AdGuard 盾/WireGuard 六边形），不改
+// catalog.json 免重签；无映射的条目回退字母头像。
+const storeIcons: Record<string, string> = {
+  'moyeos-center': iconCenter,
+  'moyeos-mihomo-manager': iconMihomo,
+  'moyeos-docker-manager': iconDocker,
+  'moyeos-adguard-manager': iconAdguard,
+  'moyeos-wireguard-manager': iconWireguard,
+  'apt-firefox-esr': iconBrowser,
+  'apt-file-roller': iconFiles,
+  'apt-mousepad': iconTerminal,
+  'docker-adguardhome': iconAdguard,
+}
+function storeIcon(i: StoreItem): string | null {
+  if (storeIcons[i.id]) return storeIcons[i.id]
+  if (i.kind === 'docker') return iconDocker
+  return null
+}
 
 interface NetworkState {
   initialized: boolean; interfaces_configured: boolean; wan_assigned: boolean
@@ -120,7 +147,7 @@ async function refresh() {
     ])
     info.value = i; resources.value = r; interfaces.value = n.interfaces
     for (const [k, v] of [['cpu', r.cpu_percent], ['mem', r.memory.used_percent], ['disk', r.disk.used_percent]] as const) {
-      hist.value[k] = [...hist.value[k].slice(-39), v]
+      hist.value[k] = [...hist.value[k].slice(-59), v]
     }
     const now = Date.now()
     trafficRows.value = n.interfaces.map(iface => {
@@ -297,10 +324,32 @@ const newBridge = ref({ name: 'br0', members: '', address: '' })
 const trafficRows = ref<{ name: string; rxRate: number; txRate: number; rx: number; tx: number }[]>([])
 let prevCounters = new Map<string, { rx: number; tx: number; t: number }>()
 const hist = ref<{ cpu: number[]; mem: number[]; disk: number[] }>({ cpu: [], mem: [], disk: [] })
+// sparkline：真实采样历史（3 秒一点、留 60 点=3 分钟）。按实际
+// 范围缩放——内存/磁盘常年近恒定，0-100 画出来必然是平线；
+// 卡片脚注标注范围，缩放不冒充波动幅度。
+function sparkPts(vals: number[]): [number, number][] {
+  if (vals.length < 2) return []
+  const lo0 = Math.min(...vals), hi0 = Math.max(...vals)
+  const pad = Math.max(2, (hi0 - lo0) * 0.3)
+  const lo = Math.max(0, lo0 - pad), hi = Math.min(100, hi0 + pad)
+  return vals.map((v, i) => [(i / (vals.length - 1)) * 100,
+    33 - ((v - lo) / Math.max(1, hi - lo)) * 30])
+}
 function spark(vals: number[]): string {
-  if (vals.length < 2) return ''
-  const max = Math.max(10, ...vals)
-  return vals.map((v, i) => `${(i / (vals.length - 1)) * 100},${34 - (v / max) * 30}`).join(' ')
+  return sparkPts(vals).map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')
+}
+function sparkArea(vals: number[]): string {
+  const pts = sparkPts(vals)
+  if (!pts.length) return ''
+  return `0,36 ${spark(vals)} 100,36`
+}
+function sparkLastY(vals: number[]): number {
+  const pts = sparkPts(vals)
+  return pts.length ? pts[pts.length - 1][1] : 18
+}
+function sparkRange(vals: number[]): string {
+  if (vals.length < 2) return '采样中…'
+  return `3 分钟 ${Math.min(...vals).toFixed(0)}–${Math.max(...vals).toFixed(0)}%`
 }
 function totalRate() {
   return trafficRows.value.reduce((a, r) => ({ rx: a.rx + r.rxRate, tx: a.tx + r.txRate }), { rx: 0, tx: 0 })
@@ -1452,15 +1501,30 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
           <article class="home-card"><div class="hc-icon">⇄</div><div>
             <h3>上下行流量</h3>
             <p>↑ {{ formatRate(totalRate().tx) }}</p><p>↓ {{ formatRate(totalRate().rx) }}</p></div></article>
-          <article class="home-card spark"><h3>CPU 使用率</h3>
-            <p class="big">{{ resources ? resources.cpu_percent.toFixed(0) + '%' : '-' }}</p>
-            <svg viewBox="0 0 100 36" preserveAspectRatio="none"><polyline :points="spark(hist.cpu)" fill="none" stroke="#38bdf8" stroke-width="2"/></svg></article>
-          <article class="home-card spark"><h3>内存使用率</h3>
-            <p class="big">{{ resources ? resources.memory.used_percent.toFixed(0) + '%' : '-' }}</p>
-            <svg viewBox="0 0 100 36" preserveAspectRatio="none"><polyline :points="spark(hist.mem)" fill="none" stroke="#e879f9" stroke-width="2"/></svg></article>
-          <article class="home-card spark"><h3>磁盘使用率</h3>
-            <p class="big">{{ resources ? resources.disk.used_percent.toFixed(0) + '%' : '-' }}</p>
-            <svg viewBox="0 0 100 36" preserveAspectRatio="none"><polyline :points="spark(hist.disk)" fill="none" stroke="#4ade80" stroke-width="2"/></svg></article>
+          <article class="home-card spark">
+            <div class="hc-head"><h3>CPU 使用率</h3>
+              <p class="big">{{ resources ? resources.cpu_percent.toFixed(0) + '%' : '-' }}</p></div>
+            <svg viewBox="0 0 100 36" preserveAspectRatio="none">
+              <polygon :points="sparkArea(hist.cpu)" fill="#38bdf8" opacity="0.16"/>
+              <polyline :points="spark(hist.cpu)" fill="none" stroke="#38bdf8" stroke-width="1.6" vector-effect="non-scaling-stroke"/>
+              <circle cx="99" :cy="sparkLastY(hist.cpu)" r="1.8" fill="#38bdf8"/></svg>
+            <p class="detail">{{ sparkRange(hist.cpu) }}</p></article>
+          <article class="home-card spark">
+            <div class="hc-head"><h3>内存使用率</h3>
+              <p class="big">{{ resources ? resources.memory.used_percent.toFixed(0) + '%' : '-' }}</p></div>
+            <svg viewBox="0 0 100 36" preserveAspectRatio="none">
+              <polygon :points="sparkArea(hist.mem)" fill="#e879f9" opacity="0.14"/>
+              <polyline :points="spark(hist.mem)" fill="none" stroke="#e879f9" stroke-width="1.6" vector-effect="non-scaling-stroke"/>
+              <circle cx="99" :cy="sparkLastY(hist.mem)" r="1.8" fill="#e879f9"/></svg>
+            <p class="detail" v-if="resources">已用 {{ formatBytes(resources.memory.used_bytes) }} / {{ formatBytes(resources.memory.total_bytes) }}（可用 {{ formatBytes(resources.memory.available_bytes) }}）· {{ sparkRange(hist.mem) }}</p></article>
+          <article class="home-card spark">
+            <div class="hc-head"><h3>磁盘使用率</h3>
+              <p class="big">{{ resources ? resources.disk.used_percent.toFixed(0) + '%' : '-' }}</p></div>
+            <svg viewBox="0 0 100 36" preserveAspectRatio="none">
+              <polygon :points="sparkArea(hist.disk)" fill="#4ade80" opacity="0.14"/>
+              <polyline :points="spark(hist.disk)" fill="none" stroke="#4ade80" stroke-width="1.6" vector-effect="non-scaling-stroke"/>
+              <circle cx="99" :cy="sparkLastY(hist.disk)" r="1.8" fill="#4ade80"/></svg>
+            <p class="detail" v-if="resources">已用 {{ formatBytes(resources.disk.used_bytes) }} / {{ formatBytes(resources.disk.total_bytes) }}· {{ sparkRange(hist.disk) }}</p></article>
         </section>
         <section class="panel devices-strip">
           <div><h3>在线设备</h3><p class="big">{{ devices.length }} 台</p></div>
@@ -1492,33 +1556,6 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
           <p class="detail">以上是配置与已下发文件的实际状态；「此刻网关通不通」不在初始化判定里
             （主路由重启一下不该报未初始化），要测连通性去网络诊断。</p>
           <button class="ghost" @click="openWizard">切换网络模式 / 改网络配置</button>
-        </section>
-        <section class="cards">
-          <article class="card">
-            <h3>CPU 使用率</h3>
-            <p class="big">{{ resources ? resources.cpu_percent.toFixed(1) + '%' : '-' }}</p>
-            <div class="bar"><div class="fill" :style="{ width: `${Math.min(100, resources?.cpu_percent ?? 0)}%` }" /></div>
-          </article>
-          <article class="card">
-            <h3>内存</h3>
-            <p class="big">{{ resources ? resources.memory.used_percent.toFixed(1) + '%' : '-' }}</p>
-            <div class="bar"><div class="fill" :style="{ width: `${Math.min(100, resources?.memory.used_percent ?? 0)}%` }" /></div>
-            <p class="detail" v-if="resources">
-              已用 {{ formatBytes(resources.memory.used_bytes) }} /
-              总量 {{ formatBytes(resources.memory.total_bytes) }} ·
-              可用 {{ formatBytes(resources.memory.available_bytes) }}
-            </p>
-          </article>
-          <article class="card">
-            <h3>磁盘（根分区 /）</h3>
-            <p class="big">{{ resources ? resources.disk.used_percent.toFixed(1) + '%' : '-' }}</p>
-            <div class="bar"><div class="fill" :style="{ width: `${Math.min(100, resources?.disk.used_percent ?? 0)}%` }" /></div>
-            <p class="detail" v-if="resources">
-              已用 {{ formatBytes(resources.disk.used_bytes) }} /
-              总量 {{ formatBytes(resources.disk.total_bytes) }} ·
-              可用 {{ formatBytes(resources.disk.available_bytes) }}
-            </p>
-          </article>
         </section>
         <section class="panel">
           <h3>系统信息</h3>
@@ -1800,7 +1837,7 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
 
       <template v-else-if="page === 'apps'">
         <h2>应用商店</h2>
-        <p class="detail">系统能装的应用都在这里：自带应用、Linux 桌面应用、Docker 应用、二进制应用。
+        <p class="detail">系统能装的应用都在这里：网络与系统必需、Docker 应用、二进制应用。
           索引状态：{{ storeState === 'loading' ? '正在获取目录…' : storeState === 'error' ? '目录获取失败' : ({ verified: '远程索引已验签', 'cached-offline': '离线缓存索引', 'unreachable-bundled': '远程不可达，使用内置目录', 'unsigned-bundled': '远程未签名，使用内置目录', 'signature-invalid-bundled': '远程验签失败，使用内置目录' }[storeIndexState] ?? (storeIndexState || '未获取')) }}</p>
         <div class="store-bar">
           <button v-for="c in ['全部', ...storeCats]" :key="c" class="ghost"
@@ -1825,7 +1862,7 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
           没有符合「{{ storeCat }}<span v-if="storeQuery"> · {{ storeQuery }}</span>」的应用（目录共 {{ storeItems.length }} 个）。</p>
         <section v-if="storeFiltered().length > 0" class="store-grid">
           <article v-for="i in storeFiltered()" :key="i.id" class="store-card">
-            <div class="store-icon">{{ i.name.slice(0, 1) }}</div>
+            <div class="store-icon"><img v-if="storeIcon(i)" :src="storeIcon(i)!" :alt="i.name"/><span v-else>{{ i.name.slice(0, 1) }}</span></div>
             <h3>{{ i.name }}</h3>
             <p class="detail">{{ i.desc }}</p>
             <p class="detail">{{ i.category }} · {{ i.version }} · {{ i.size }}

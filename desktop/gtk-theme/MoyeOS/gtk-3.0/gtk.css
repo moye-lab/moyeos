@@ -1,0 +1,169 @@
+/* MoyeOS GTK3 主题：底座只做依赖，可见层全是 MoyeOS 深蓝。
+   覆盖原生应用（Thunar/设置/终端/对话框/菜单/Whisker/通知）
+   的外观，不留 XFCE 原生灰白脸。颜色与 desktop/palette.json 一致。 */
+@define-color moye_bg #04122e;
+@define-color moye_panel #071c42;
+@define-color moye_card #0a2450;
+@define-color moye_card_hi #0e2d63;
+@define-color moye_border #1d4e8f;
+@define-color moye_accent #2ea8ff;
+@define-color moye_accent_strong #0b6fd6;
+@define-color moye_accent2 #37e0c8;
+@define-color moye_text #eaf4ff;
+@define-color moye_muted #aec9e8;
+@define-color moye_ok #2ecc8f;
+@define-color moye_warn #ffc857;
+@define-color moye_err #ff7a88;
+
+* {
+  -GtkWidget-focus-line-width: 1;
+  outline-color: alpha(@moye_accent, 0.6);
+}
+window, dialog, .background {
+  background-color: @moye_panel;
+  color: @moye_text;
+}
+label, .label { color: @moye_text; }
+label:disabled, .dim-label { color: @moye_muted; }
+headerbar, .titlebar {
+  background: linear-gradient(to bottom, @moye_card_hi, @moye_card);
+  color: @moye_text;
+  border-bottom: 1px solid @moye_border;
+  padding: 6px 10px;
+}
+headerbar button, .titlebar button {
+  background: transparent; border: none; box-shadow: none;
+  color: @moye_text; border-radius: 8px; padding: 4px 8px;
+}
+headerbar button:hover { background-color: alpha(@moye_accent, 0.22); }
+
+button {
+  background: linear-gradient(to bottom, @moye_card_hi, @moye_card);
+  color: @moye_text;
+  border: 1px solid @moye_border;
+  border-radius: 9px;
+  padding: 5px 13px;
+  box-shadow: none; text-shadow: none;
+}
+button:hover { border-color: @moye_accent; background: @moye_accent_strong; }
+button:active, button:checked { background: @moye_accent_strong; }
+button:disabled { color: @moye_muted; background: @moye_card; }
+button.suggested-action { background: @moye_accent_strong; border-color: @moye_accent; }
+button.destructive-action { background: #8f2436; border-color: @moye_err; }
+button.flat { background: transparent; border-color: transparent; }
+button.flat:hover { background-color: alpha(@moye_accent, 0.18); }
+
+entry, spinbutton, combobox button.combo {
+  background-color: @moye_bg; color: @moye_text;
+  border: 1px solid @moye_border; border-radius: 8px;
+  padding: 5px 9px; caret-color: @moye_accent;
+}
+entry:focus { border-color: @moye_accent; }
+entry selection, textview text selection {
+  background-color: @moye_accent_strong; color: #ffffff;
+}
+textview, textview text { background-color: @moye_bg; color: @moye_text; }
+scrolledwindow { border: 1px solid @moye_border; border-radius: 10px; }
+scrollbar { background-color: transparent; border: none; }
+scrollbar slider {
+  background-color: alpha(@moye_accent, 0.45);
+  border-radius: 8px; min-width: 8px; min-height: 8px;
+}
+scrollbar slider:hover { background-color: @moye_accent; }
+
+treeview, iconview, list, .view {
+  background-color: @moye_bg; color: @moye_text;
+}
+treeview:selected, iconview:selected, list row:selected, .view:selected {
+  background-color: @moye_accent_strong; color: #ffffff;
+}
+treeview header button {
+  background: @moye_card; color: @moye_muted;
+  border: none; border-radius: 0; padding: 4px 8px;
+}
+row:hover { background-color: alpha(@moye_accent, 0.12); }
+
+menu, .menu, popover, .popover, tooltip {
+  background-color: @moye_card;
+  color: @moye_text;
+  border: 1px solid @moye_border;
+  border-radius: 12px;
+  padding: 5px;
+}
+menu menuitem, .menu menuitem { padding: 6px 12px; border-radius: 8px; }
+menu menuitem:hover, .menu menuitem:hover {
+  background-color: @moye_accent_strong; color: #ffffff;
+}
+menu separator { background-color: @moye_border; min-height: 1px; margin: 4px 8px; }
+
+notebook > header {
+  background-color: @moye_card; border-bottom: 1px solid @moye_border;
+}
+notebook tab {
+  background-color: transparent; color: @moye_muted;
+  padding: 6px 14px; border-radius: 9px 9px 0 0;
+}
+notebook tab:checked { background-color: @moye_panel; color: @moye_text; }
+frame, .frame { border: 1px solid @moye_border; border-radius: 10px; }
+separator { background-color: @moye_border; }
+paned > separator { background-color: @moye_border; min-width: 1px; min-height: 1px; }
+
+checkbutton check, radiobutton radio {
+  background-color: @moye_bg; border: 1px solid @moye_border;
+  border-radius: 5px; min-width: 16px; min-height: 16px; color: #ffffff;
+}
+checkbutton check:checked, radiobutton radio:checked {
+  background-color: @moye_accent_strong; border-color: @moye_accent;
+}
+switch {
+  background-color: @moye_bg; border: 1px solid @moye_border;
+  border-radius: 14px; min-width: 42px; min-height: 22px;
+}
+switch:checked { background-color: @moye_accent_strong; }
+switch slider { background-color: @moye_text; border-radius: 50%; }
+
+progressbar trough {
+  background-color: @moye_bg; border: 1px solid @moye_border;
+  border-radius: 6px; min-height: 8px;
+}
+progressbar progress {
+  background-color: @moye_accent; border-radius: 6px; min-height: 8px;
+}
+scale trough { background-color: @moye_bg; border-radius: 6px; min-height: 6px; }
+scale highlight { background-color: @moye_accent; border-radius: 6px; }
+scale slider {
+  background-color: @moye_text; border: 1px solid @moye_accent;
+  border-radius: 50%; min-width: 16px; min-height: 16px;
+}
+
+toolbar, .toolbar, statusbar {
+  background-color: @moye_card; color: @moye_text;
+  border-bottom: 1px solid @moye_border; padding: 4px;
+}
+sidebar, .sidebar, placessidebar {
+  background-color: @moye_panel; color: @moye_text;
+  border-right: 1px solid @moye_border;
+}
+placessidebar row:selected { background-color: @moye_accent_strong; }
+
+/* Whisker 菜单 = MoyeOS 启动器 */
+#whiskermenu-window, .whiskermenu-window {
+  background-color: @moye_panel; color: @moye_text;
+  border: 1px solid @moye_border; border-radius: 16px;
+}
+#whiskermenu-window button { border-radius: 10px; }
+#whiskermenu-window entry {
+  background-color: @moye_bg; border-radius: 10px;
+}
+
+/* 通知 */
+#XfceNotifyWindow {
+  background-color: @moye_card; color: @moye_text;
+  border: 1px solid @moye_border; border-radius: 14px;
+}
+
+/* 登录 Greeter（lightdm-gtk-greeter 同主题） */
+#login_window, .lightdm-gtk-greeter {
+  background-color: alpha(@moye_panel, 0.92); color: @moye_text;
+  border: 1px solid @moye_border; border-radius: 18px;
+}

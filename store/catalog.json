@@ -2,7 +2,6 @@
   "categories": [
     "网络与路由",
     "系统与管理",
-    "Linux 桌面应用",
     "Docker 应用",
     "开发工具",
     "二进制应用"
@@ -69,15 +68,6 @@
       "category": "系统与管理"
     },
     {
-      "id": "apt-synaptic",
-      "kind": "apt",
-      "name": "Synaptic",
-      "desc": "图形化软件包管理器",
-      "version": "Debian 仓库",
-      "size": "约 10 MB",
-      "category": "系统与管理"
-    },
-    {
       "id": "apt-gparted",
       "kind": "apt",
       "name": "GParted",
@@ -88,76 +78,13 @@
       "warning": "分区操作有数据丢失风险"
     },
     {
-      "id": "apt-keepassxc",
-      "kind": "apt",
-      "name": "KeePassXC",
-      "desc": "本地密码管理器",
-      "version": "Debian 仓库",
-      "size": "约 40 MB",
-      "category": "系统与管理"
-    },
-    {
       "id": "apt-firefox-esr",
       "kind": "apt",
       "name": "Firefox ESR",
       "desc": "Mozilla 网页浏览器（长期支持版）",
       "version": "Debian 仓库",
       "size": "约 90 MB",
-      "category": "Linux 桌面应用"
-    },
-    {
-      "id": "apt-chromium",
-      "kind": "apt",
-      "name": "Chromium",
-      "desc": "Chromium 开源浏览器",
-      "version": "Debian 仓库",
-      "size": "约 120 MB",
-      "category": "Linux 桌面应用"
-    },
-    {
-      "id": "apt-libreoffice",
-      "kind": "apt",
-      "name": "LibreOffice",
-      "desc": "办公套件：文档、表格、演示",
-      "version": "Debian 仓库",
-      "size": "约 600 MB",
-      "category": "Linux 桌面应用"
-    },
-    {
-      "id": "apt-vlc",
-      "kind": "apt",
-      "name": "VLC",
-      "desc": "全能媒体播放器",
-      "version": "Debian 仓库",
-      "size": "约 80 MB",
-      "category": "Linux 桌面应用"
-    },
-    {
-      "id": "apt-mpv",
-      "kind": "apt",
-      "name": "mpv",
-      "desc": "轻量视频播放器",
-      "version": "Debian 仓库",
-      "size": "约 30 MB",
-      "category": "Linux 桌面应用"
-    },
-    {
-      "id": "apt-gimp",
-      "kind": "apt",
-      "name": "GIMP",
-      "desc": "图像编辑",
-      "version": "Debian 仓库",
-      "size": "约 200 MB",
-      "category": "Linux 桌面应用"
-    },
-    {
-      "id": "apt-inkscape",
-      "kind": "apt",
-      "name": "Inkscape",
-      "desc": "矢量图形编辑",
-      "version": "Debian 仓库",
-      "size": "约 150 MB",
-      "category": "Linux 桌面应用"
+      "category": "系统与管理"
     },
     {
       "id": "apt-mousepad",
@@ -166,7 +93,7 @@
       "desc": "XFCE 文本编辑器",
       "version": "Debian 仓库",
       "size": "约 3 MB",
-      "category": "Linux 桌面应用"
+      "category": "系统与管理"
     },
     {
       "id": "apt-file-roller",
@@ -175,70 +102,7 @@
       "desc": "压缩包图形化管理",
       "version": "Debian 仓库",
       "size": "约 5 MB",
-      "category": "Linux 桌面应用"
-    },
-    {
-      "id": "apt-gnome-calculator",
-      "kind": "apt",
-      "name": "计算器",
-      "desc": "GNOME 计算器",
-      "version": "Debian 仓库",
-      "size": "约 8 MB",
-      "category": "Linux 桌面应用"
-    },
-    {
-      "id": "apt-ristretto",
-      "kind": "apt",
-      "name": "Ristretto",
-      "desc": "XFCE 图片查看器",
-      "version": "Debian 仓库",
-      "size": "约 3 MB",
-      "category": "Linux 桌面应用"
-    },
-    {
-      "id": "apt-transmission",
-      "kind": "apt",
-      "name": "Transmission",
-      "desc": "BitTorrent 下载客户端",
-      "version": "Debian 仓库",
-      "size": "约 15 MB",
-      "category": "Linux 桌面应用"
-    },
-    {
-      "id": "apt-audacity",
-      "kind": "apt",
-      "name": "Audacity",
-      "desc": "音频录制与编辑",
-      "version": "Debian 仓库",
-      "size": "约 60 MB",
-      "category": "Linux 桌面应用"
-    },
-    {
-      "id": "apt-obs",
-      "kind": "apt",
-      "name": "OBS Studio",
-      "desc": "录屏与直播推流",
-      "version": "Debian 仓库",
-      "size": "约 120 MB",
-      "category": "Linux 桌面应用"
-    },
-    {
-      "id": "apt-thunderbird",
-      "kind": "apt",
-      "name": "Thunderbird",
-      "desc": "邮件客户端",
-      "version": "Debian 仓库",
-      "size": "约 90 MB",
-      "category": "Linux 桌面应用"
-    },
-    {
-      "id": "apt-flameshot",
-      "kind": "apt",
-      "name": "Flameshot",
-      "desc": "截图与标注工具",
-      "version": "Debian 仓库",
-      "size": "约 10 MB",
-      "category": "Linux 桌面应用"
+      "category": "系统与管理"
     },
     {
       "id": "apt-git",
@@ -256,15 +120,6 @@
       "desc": "终端编辑器",
       "version": "Debian 仓库",
       "size": "约 10 MB",
-      "category": "开发工具"
-    },
-    {
-      "id": "apt-neovim",
-      "kind": "apt",
-      "name": "Neovim",
-      "desc": "现代终端编辑器",
-      "version": "Debian 仓库",
-      "size": "约 25 MB",
       "category": "开发工具"
     },
     {
@@ -313,15 +168,6 @@
       "category": "开发工具"
     },
     {
-      "id": "apt-sqlitebrowser",
-      "kind": "apt",
-      "name": "DB Browser for SQLite",
-      "desc": "SQLite 数据库图形工具",
-      "version": "Debian 仓库",
-      "size": "约 20 MB",
-      "category": "开发工具"
-    },
-    {
       "id": "apt-docker-compose",
       "kind": "apt",
       "name": "Docker Compose",
@@ -353,18 +199,6 @@
       "ports": [
         "8081:80",
         "8443:443"
-      ]
-    },
-    {
-      "id": "docker-jellyfin",
-      "kind": "docker",
-      "name": "Jellyfin",
-      "desc": "家庭媒体服务器",
-      "version": "官方镜像",
-      "size": "约 400 MB",
-      "category": "Docker 应用",
-      "ports": [
-        "8096:8096"
       ]
     },
     {
@@ -478,15 +312,6 @@
         "3002:3000",
         "5353:53/udp"
       ]
-    },
-    {
-      "id": "docker-hello",
-      "kind": "docker",
-      "name": "hello-world",
-      "desc": "Docker 冒烟测试镜像（跑完即退）",
-      "version": "官方镜像",
-      "size": "约 20 KB",
-      "category": "Docker 应用"
     },
     {
       "id": "bin-rclone",

@@ -4,6 +4,8 @@ After=local-fs.target
 Before=moyeos-panel.service
 
 [Service]
+Environment=GOMEMLIMIT=96MiB
+Environment=GOGC=60
 Type=simple
 ExecStart=/usr/local/sbin/moyeos-netd
 # root: 网络配置下发（networkd/dnsmasq/nftables）、应用生命周期、

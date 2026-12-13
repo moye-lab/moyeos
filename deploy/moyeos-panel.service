@@ -4,6 +4,8 @@ After=network.target moyeos-netd.service
 Wants=moyeos-netd.service
 
 [Service]
+Environment=GOMEMLIMIT=96MiB
+Environment=GOGC=60
 Type=simple
 ExecStart=/usr/local/bin/moyeos-panel
 Environment=MOYEOS_ADDR=0.0.0.0:8090

@@ -51,6 +51,26 @@
   border-bottom: 3px solid @moye_accent;
 }
 #clock-button label { font-weight: bold; font-size: 11pt; }
+#clock-button { padding: 4px 14px 4px 8px; }
+.xfce4-panel .systray { padding: 0 4px; }
+
+/* ---- xfdesktop 图标标签：白字+阴影，深蓝壁纸上完整可读 ---- */
+XfdesktopIconView.view {
+  background-color: transparent;
+  color: #ffffff;
+  font-size: 10pt;
+}
+XfdesktopIconView.view .label,
+.xfdesktop-icon-view .label {
+  color: #ffffff;
+  text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.85);
+}
+XfdesktopIconView.view .label:selected,
+.xfdesktop-icon-view .label:selected {
+  background-color: rgba(11, 111, 214, 0.75);
+  border-radius: 6px;
+  color: #ffffff;
+}
 
 /* ---- MoyeOS 窗口（Manager / 状态组件加 .moyeos-window 类） ---- */
 window.moyeos-window {
@@ -126,7 +146,7 @@ window.moyeos-status {
   border-radius: 18px;
 }
 .moyeos-status label { color: @moye_text; }
-.moyeos-status label.moye-clock { font-size: 30pt; font-weight: bold; }
+.moyeos-status label.moye-clock { font-size: 27pt; font-weight: bold; }
 .moyeos-status label.moye-date { color: @moye_muted; font-size: 11pt; }
 .moyeos-status label.moye-muted { color: @moye_muted; }
 .moyeos-status label.moye-ok { color: @moye_ok; }

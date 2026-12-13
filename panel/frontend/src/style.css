@@ -322,25 +322,36 @@ tr:hover td { background: rgba(46,168,255,.07); }
 }
 
 /* 1.0.2 视觉目标图：首页 hero/卡片/商店 */
-.hero-home{display:flex;align-items:center;gap:18px;padding:22px;border-radius:18px;background:linear-gradient(135deg,#0a2a6b,#061a44);border:1px solid #1d4ed866}
-.hero-logo{font-size:64px;font-weight:800;color:#38bdf8;line-height:1;text-shadow:0 0 24px #2563eb}
-.hero-title h2{font-size:34px;margin:0}.hero-title p{margin:4px 0;color:#bfdbfe}
-.run-badge{margin-left:auto;background:#16a34a;color:#fff;padding:8px 16px;border-radius:999px;font-weight:600}
+.hero-home{display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:14px;background:linear-gradient(135deg,#0a2a6b,#061a44);border:1px solid #1d4ed866}
+.hero-logo{font-size:40px;font-weight:800;color:#38bdf8;line-height:1;text-shadow:0 0 18px #2563eb}
+.hero-title h2{font-size:24px;margin:0;letter-spacing:.5px}.hero-title p{margin:2px 0 0;color:#bfdbfe;font-size:13px}
+.run-badge{margin-left:auto;background:#16a34a;color:#fff;padding:5px 13px;border-radius:999px;font-weight:600;font-size:13px}
 .run-badge.warn{background:#d97706}
-.home-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:14px 0}
-.home-card{background:linear-gradient(160deg,#0b2a5e,#071c40);border:1px solid #1e40af66;border-radius:16px;padding:16px;display:flex;gap:14px;align-items:center}
-.home-card.spark{flex-direction:column;align-items:stretch}
-.home-card svg{width:100%;height:42px}
-.hc-icon{font-size:34px;color:#38bdf8;background:#1d4ed833;border-radius:14px;padding:10px 14px}
+.home-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
+.home-card{background:linear-gradient(160deg,#0b2a5e,#071c40);border:1px solid #1e40af66;border-radius:13px;padding:12px 14px;display:flex;gap:12px;align-items:center;min-width:0}
+.home-card h3{margin:0 0 3px;font-size:13px;color:var(--muted);letter-spacing:.5px;font-weight:600}
+.home-card p{margin:1px 0;font-size:14px}
+.home-card .detail{font-size:12px}
+.home-card.spark{flex-direction:column;align-items:stretch;gap:5px}
+.home-card .hc-head{display:flex;align-items:baseline;justify-content:space-between}
+.home-card .big{font-size:23px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.home-card svg{width:100%;height:34px;display:block}
+.hc-icon{font-size:24px;color:#38bdf8;background:#1d4ed833;border-radius:11px;padding:8px 11px;line-height:1.2;flex:0 0 auto}
 .ok-text{color:#4ade80;font-weight:700}
-.devices-strip{display:flex;justify-content:space-between;align-items:center}
+.devices-strip{display:flex;justify-content:space-between;align-items:center;padding:12px 16px}
+.devices-strip h3{margin:0 0 2px}
+.devices-strip .big{font-size:22px;margin:0}
 .subnav{margin-top:10px;border-top:1px solid #ffffff22;padding-top:8px}
 .subnav button{font-size:13px;opacity:.85}
 .store-bar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;align-items:center}
 .store-bar button.active{background:#2563eb;color:#fff}
 .store-search{flex:1;min-width:160px}
-.store-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
-.store-card{background:linear-gradient(160deg,#0b2a5e,#071c40);border:1px solid #1e40af66;border-radius:16px;padding:16px}
-.store-icon{width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,#2563eb,#0ea5e9);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:#fff}
+.store-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:11px}
+.store-card{background:linear-gradient(160deg,#0b2a5e,#071c40);border:1px solid #1e40af66;border-radius:14px;padding:14px;transition:border-color .15s,transform .15s}
+.store-card:hover{border-color:#2ea8ff88;transform:translateY(-1px)}
+.store-card h3{margin:8px 0 3px;font-size:15px}
+.store-card .detail{font-size:12.5px;line-height:1.45}
+.store-icon{width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,#2563eb,#0ea5e9);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:#fff;overflow:hidden}
+.store-icon img{width:52px;height:52px;display:block}
 @media(max-width:900px){.home-cards{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){.home-cards{grid-template-columns:1fr}}

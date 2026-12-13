@@ -4,7 +4,7 @@
 全部程序生成（Pillow），不使用概念图本身——概念图是设计基准，不是
 壁纸素材，更不把文字排版烤进壁纸（docs/1.0.2/03 §1/§2）。颜色读
 同目录 palette.json（单一来源）。图标：深蓝圆角底 + 亮色几何符号，
-512px 入 hicolor；Manager 另出 -gray 灰显版（未安装状态）。
+512px 入 hicolor。Manager 未安装时桌面不显示（无灰显版）。
 
 用法：generate_assets.py [输出目录，默认同目录 assets/]
 产物随仓库提交；镜像构建不依赖 Pillow，只有改资产时才重跑本脚本。
@@ -114,108 +114,194 @@ def draw_m(d, cx, cy, r, col, wd):
     d.line(pts, fill=col, width=wd, joint="curve")
 
 
+SS = 4  # 图标超采样倍数：2048 绘制后缩到 512，边缘/斜线不锯齿
+
+
+def _s(v):
+    return v * SS
+
+
 def icon_base(accent):
-    S = 512
+    """统一图标底：同圆角、同内边距、同描边语言。accent 只做微 tint
+    与描边色，八个图标摆一列时是一个家族，不是八张贴纸。"""
+    S = 512 * SS
     img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    top, bot = rgb("#0e2d63"), rgb("#051633")
-    for y in range(24, S - 24):
-        d.line([(24, y), (S - 24, y)], fill=mix(top, bot, (y - 24) / (S - 48)) + (255,))
+    top = mix(rgb("#102f66"), rgb(accent), 0.16)
+    bot = mix(rgb("#04122e"), rgb(accent), 0.05)
+    inset, rad = _s(40), _s(116)
+    for y in range(inset, S - inset):
+        d.line([(inset, y), (S - inset, y)],
+               fill=mix(top, bot, (y - inset) / (S - 2 * inset)) + (255,))
     mask = Image.new("L", (S, S), 0)
-    ImageDraw.Draw(mask).rounded_rectangle([24, 24, S - 24, S - 24], 96, fill=255)
+    ImageDraw.Draw(mask).rounded_rectangle(
+        [inset, inset, S - inset, S - inset], rad, fill=255)
     img.putalpha(mask)
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle([24, 24, S - 24, S - 24], 96, outline=rgb(accent) + (255,), width=7)
+    # 顶部高光 + accent 描边（细，不抢符号）
+    d.rounded_rectangle([inset + _s(3), inset + _s(3), S - inset - _s(3),
+                         S - inset - _s(3)], rad - _s(3),
+                        outline=(255, 255, 255, 42), width=_s(3))
+    d.rounded_rectangle([inset, inset, S - inset, S - inset], rad,
+                        outline=rgb(accent) + (235,), width=_s(5))
     return img, d
+
+
+def _line(d, pts, col, wd=26):
+    d.line([(_s(x), _s(y)) for x, y in pts], fill=col, width=_s(wd),
+           joint="curve")
+    for x, y in (pts[0], pts[-1]):  # 圆头端点
+        r = _s(wd) // 2
+        d.ellipse([_s(x) - r, _s(y) - r, _s(x) + r, _s(y) + r], fill=col)
+
+
+def _rr(d, box, rad, **kw):
+    d.rounded_rectangle([_s(v) for v in box], _s(rad),
+                        **{k: (_s(v) if k == "width" else v)
+                           for k, v in kw.items()})
+
+
+def _ellipse(d, box, **kw):
+    d.ellipse([_s(v) for v in box],
+              **{k: (_s(v) if k == "width" else v) for k, v in kw.items()})
+
+
+def _finish(img):
+    return img.resize((512, 512), Image.LANCZOS)
 
 
 def make_icons():
     A, T, C = rgb(P["accent"]) + (255,), rgb(P["text"]) + (255,), rgb(P["accent2"]) + (255,)
+    OK, WARN, ERR = rgb(P["ok"]) + (255,), rgb(P["warn"]) + (255,), rgb(P["err"]) + (255,)
     icons = {}
 
-    img, d = icon_base(P["accent"])  # Center：双峰 M + 节点
-    draw_m(d, 256, 262, 140, A, 30)
-    for x, y in ((116, 349), (256, 349), (396, 349)):
-        d.ellipse([x - 17, y - 17, x + 17, y + 17], fill=C)
-    icons["moyeos-center"] = img
+    img, d = icon_base(P["accent"])  # Center：双峰 M 波 + 三节点
+    pts = [(256 - 132 + 264 * t / 100,
+            268 + 74 - abs(math.sin(t / 100 * math.pi * 2)) * 128)
+           for t in range(101)]
+    _line(d, pts, A, 30)
+    for x in (124, 256, 388):
+        _ellipse(d, [x - 15, 372, x + 15, 402], fill=C)
+    icons["moyeos-center"] = _finish(img)
 
-    img, d = icon_base(P["accent"])  # 应用中心：四宫格
-    for i, col in enumerate((A, C, rgb(P["warn"]) + (255,), A)):
-        x, y = 128 + (i % 2) * 140, 128 + (i // 2) * 140
-        d.rounded_rectangle([x, y, x + 116, y + 116], 30, fill=col)
-    icons["moyeos-app-center"] = img
+    img, d = icon_base(P["accent2"])  # 应用商店：四宫格
+    for i, col in enumerate((A, C, WARN, rgb("#7cc7ff") + (255,))):
+        x, y = 132 + (i % 2) * 132, 132 + (i // 2) * 132
+        _rr(d, [x, y, x + 116, y + 116], 32, fill=col)
+    icons["moyeos-app-center"] = _finish(img)
 
-    img, d = icon_base(P["accent"])  # Mihomo：M 字
-    d.text((256, 250), "M", font=font(300), fill=T, anchor="mm")
-    d.line([(140, 400), (372, 400)], fill=C, width=16)
-    icons["moyeos-mihomo-manager"] = img
+    img, d = icon_base(P["accent"])  # Mihomo：猫头（Mihomo 标志性猫脸）
+    cat = rgb("#7cc7ff") + (255,)
+    # 双耳
+    d.polygon([(_s(x), _s(y)) for x, y in
+               [(150, 250), (142, 122), (248, 186)]], fill=cat)
+    d.polygon([(_s(x), _s(y)) for x, y in
+               [(362, 250), (370, 122), (264, 186)]], fill=cat)
+    _ellipse(d, [128, 168, 384, 412], fill=cat)  # 脸
+    _ellipse(d, [186, 262, 222, 306], fill=rgb("#071c42") + (255,))  # 眼
+    _ellipse(d, [290, 262, 326, 306], fill=rgb("#071c42") + (255,))
+    _line(d, [(232, 348), (256, 362), (280, 348)], rgb("#071c42") + (255,), 14)
+    for x0, x1, y in ((96, 176, 318), (104, 178, 348), (416, 336, 318),
+                      (408, 334, 348)):  # 胡须
+        _line(d, [(x0, y), (x1, y - 6)], T, 10)
+    icons["moyeos-mihomo-manager"] = _finish(img)
 
-    img, d = icon_base(P["accent"])  # Docker：集装箱叠放 + 波浪
+    img, d = icon_base(P["accent"])  # Docker：鲸鱼驮集装箱（官方形象）
+    whale = rgb("#2496ed") + (255,)
+    light = rgb("#7cc7ff") + (255,)
+    # 集装箱（背上两层）
     for i in range(3):
-        x = 108 + i * 104
-        d.rounded_rectangle([x, 238, x + 92, 322], 12, outline=A, width=13)
+        x = 168 + i * 74
+        _rr(d, [x, 238, x + 66, 292], 8, fill=light)
     for i in range(2):
-        x = 160 + i * 104
-        d.rounded_rectangle([x, 140, x + 92, 224], 12, outline=T, width=13)
-    pts = [(x, 392 + math.sin(x / 46) * 16) for x in range(96, 417, 6)]
-    d.line(pts, fill=C, width=15, joint="curve")
-    icons["moyeos-docker-manager"] = img
+        x = 205 + i * 74
+        _rr(d, [x, 178, x + 66, 232], 8, fill=T)
+    # 鲸身：椭圆主体 + 尾鳍 + 腹部
+    _ellipse(d, [104, 268, 408, 392], fill=whale)
+    d.polygon([(_s(x), _s(y)) for x, y in
+               [(392, 300), (448, 238), (442, 322), (408, 344)]], fill=whale)
+    d.polygon([(_s(x), _s(y)) for x, y in
+               [(130, 372), (382, 372), (340, 404), (176, 404)]],
+              fill=rgb("#0b5fa5") + (255,))
+    _ellipse(d, [150, 316, 172, 338], fill=T)  # 眼
+    _line(d, [(128, 352), (176, 364)], T, 12)  # 笑口
+    pts = [(x, 428 + math.sin(x / 40) * 10) for x in range(104, 409, 6)]
+    _line(d, pts, C, 14)  # 水波
+    icons["moyeos-docker-manager"] = _finish(img)
 
-    img, d = icon_base(P["ok"])  # AdGuard：盾 + 勾
-    d.polygon([(256, 96), (392, 150), (392, 272), (256, 424), (120, 272), (120, 150)],
-              outline=rgb(P["ok"]) + (255,), width=20)
-    d.line([(182, 262), (240, 322), (340, 196)], fill=T, width=30, joint="curve")
-    icons["moyeos-adguard-manager"] = img
+    img, d = icon_base(P["ok"])  # AdGuard：绿盾白勾（官方形象）
+    shield = [(256, 98), (386, 148), (386, 266), (256, 416), (126, 266),
+              (126, 148)]
+    d.polygon([(_s(x), _s(y)) for x, y in shield],
+              fill=rgb("#2ecc8f") + (255,))
+    inner = [(256, 128), (356, 168), (356, 262), (256, 382), (156, 262),
+             (156, 168)]
+    d.polygon([(_s(x), _s(y)) for x, y in inner],
+              fill=rgb("#27ae7c") + (255,))
+    _line(d, [(192, 260), (242, 314), (332, 200)], T, 38)
+    icons["moyeos-adguard-manager"] = _finish(img)
 
-    img, d = icon_base("#ff7a88")  # WireGuard：隧道六边形 + 通路
-    pts = [(256 + 150 * math.cos(math.radians(60 * i - 90)),
-            256 + 150 * math.sin(math.radians(60 * i - 90))) for i in range(6)]
-    d.polygon(pts, outline=rgb("#ff7a88") + (255,), width=20)
-    d.line([(176, 336), (256, 200), (336, 336)], fill=T, width=26, joint="curve")
-    d.ellipse([238, 182, 274, 218], fill=C)
-    icons["moyeos-wireguard-manager"] = img
+    img, d = icon_base(P["err"])  # WireGuard：红六边形 + 龙形通路
+    pts = [(256 + 148 * math.cos(math.radians(60 * i - 90)),
+            256 + 148 * math.sin(math.radians(60 * i - 90))) for i in range(6)]
+    d.polygon([(_s(x), _s(y)) for x, y in pts],
+              outline=rgb("#ff5a6e") + (255,), width=_s(30))
+    # 龙身 S 曲线 + 头 + 翼
+    body = [(190, 358), (244, 302), (212, 248), (268, 200), (322, 192)]
+    _line(d, body, T, 38)
+    d.polygon([(_s(x), _s(y)) for x, y in
+               [(322, 192), (368, 156), (360, 226), (330, 224)]], fill=T)  # 龙头
+    d.polygon([(_s(x), _s(y)) for x, y in
+               [(244, 302), (164, 250), (192, 344)]], fill=C)  # 翼
+    _ellipse(d, [336, 182, 352, 198], fill=rgb("#071c42") + (255,))  # 龙眼
+    _ellipse(d, [184, 340, 208, 364], fill=C)  # 尾珠
+    icons["moyeos-wireguard-manager"] = _finish(img)
 
     img, d = icon_base(P["accent"])  # 系统设置：齿轮
     for i in range(8):
         a = math.radians(i * 45)
-        x, y = 256 + 138 * math.cos(a), 256 + 138 * math.sin(a)
-        d.line([(256 + 96 * math.cos(a), 256 + 96 * math.sin(a)), (x, y)], fill=A, width=42)
-    d.ellipse([150, 150, 362, 362], fill=A)
-    d.ellipse([206, 206, 306, 306], fill=rgb("#071c42") + (255,))
-    icons["moyeos-settings"] = img
+        _line(d, [(256 + 92 * math.cos(a), 256 + 92 * math.sin(a)),
+                  (256 + 140 * math.cos(a), 256 + 140 * math.sin(a))], A, 40)
+    _ellipse(d, [158, 158, 354, 354], fill=A)
+    _ellipse(d, [212, 212, 300, 300], fill=rgb("#071c42") + (255,))
+    icons["moyeos-settings"] = _finish(img)
 
-    img, d = icon_base(P["accent"])  # 文件：文件夹
-    d.rounded_rectangle([104, 168, 248, 220], 18, fill=rgb(P["warn"]) + (255,))
-    d.rounded_rectangle([96, 196, 416, 388], 26, fill=rgb("#f2b544") + (255,))
-    d.rounded_rectangle([96, 196, 416, 244], 26, fill=rgb(P["warn"]) + (255,))
-    icons["moyeos-files"] = img
+    img, d = icon_base("#93a9c4")  # 回收站：桶 + 盖（自有图标，不用主题绿桶）
+    _line(d, [(140, 168), (372, 168)], T, 24)
+    _rr(d, [216, 124, 296, 164], 16, outline=T, width=18)
+    d.polygon([(_s(x), _s(y)) for x, y in
+               [(164, 196), (348, 196), (330, 400), (182, 400)]],
+              outline=rgb("#c7d9f2") + (255,), width=_s(22))
+    for x in (222, 256, 290):
+        _line(d, [(x, 244), (x, 352)], A, 16)
+    icons["moyeos-trash"] = _finish(img)
+
+    img, d = icon_base(P["warn"])  # 文件：文件夹
+    _rr(d, [112, 176, 244, 228], 18, fill=WARN)
+    _rr(d, [104, 204, 408, 384], 28, fill=rgb("#f2b544") + (255,))
+    _rr(d, [104, 204, 408, 252], 28, fill=WARN)
+    icons["moyeos-files"] = _finish(img)
 
     img, d = icon_base(P["accent"])  # 浏览器：地球
-    d.ellipse([106, 106, 406, 406], outline=A, width=18)
-    d.ellipse([186, 106, 326, 406], outline=A, width=12)
-    d.line([(106, 256), (406, 256)], fill=A, width=12)
-    d.arc([106, 150, 406, 330], 20, 160, fill=C, width=12)
-    d.arc([106, 182, 406, 362], 200, 340, fill=C, width=12)
-    icons["moyeos-browser"] = img
+    _ellipse(d, [114, 114, 398, 398], outline=A, width=20)
+    _ellipse(d, [188, 114, 324, 398], outline=A, width=13)
+    _line(d, [(114, 256), (398, 256)], A, 13)
+    icons["moyeos-browser"] = _finish(img)
 
-    img, d = icon_base(P["accent"])  # 终端
-    d.rounded_rectangle([92, 120, 420, 392], 28, fill=rgb("#020a1f") + (255,),
-                        outline=A, width=10)
-    d.text((140, 196), ">_", font=font(150), fill=C)
-    icons["moyeos-terminal"] = img
+    img, d = icon_base(P["accent2"])  # 终端
+    _rr(d, [100, 128, 412, 384], 30, fill=rgb("#020a1f") + (255,),
+        outline=A, width=12)
+    _line(d, [(152, 204), (216, 256), (152, 308)], C, 28)
+    _line(d, [(244, 316), (344, 316)], T, 24)
+    icons["moyeos-terminal"] = _finish(img)
 
     img, d = icon_base(P["accent"])  # 启动器菜单
-    draw_m(d, 256, 256, 120, T, 34)
-    icons["moyeos-menu"] = img
+    pts = [(256 - 118 + 236 * t / 100,
+            262 + 66 - abs(math.sin(t / 100 * math.pi * 2)) * 114)
+           for t in range(101)]
+    _line(d, pts, T, 34)
+    icons["moyeos-menu"] = _finish(img)
     return icons
-
-
-def gray(img):
-    """未安装灰显版：去色 + 压暗，形状可辨、状态明确。"""
-    a = img.split()[3]
-    g = img.convert("L").point(lambda v: int(v * 0.62 + 28))
-    out = Image.merge("RGBA", (g, g, g, a))
-    return out
 
 
 def main():
@@ -227,8 +313,6 @@ def main():
         print(p)
     for name, img in make_icons().items():
         img.save(os.path.join(out, "icons", name + ".png"), optimize=True)
-        if name.endswith("-manager"):
-            gray(img).save(os.path.join(out, "icons", name + "-gray.png"), optimize=True)
         print(name)
 
 

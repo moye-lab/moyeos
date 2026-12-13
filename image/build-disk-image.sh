@@ -253,7 +253,7 @@ PYEOF
     # Proxy resets connections under load; apt caches debs so retries resume.
     local attempt
     for attempt in 1 2 3 4 5 6; do
-      if chroot "$ROOTFS" apt-get install -y -qq \
+      if chroot "$ROOTFS" apt-get install -y -qq $APT_EXTRA \
           -o Acquire::Retries=5 -o Acquire::http::Pipeline-Depth=0 \
           -o Acquire::https::Pipeline-Depth=0 "$@"; then
         break
@@ -271,7 +271,11 @@ PYEOF
   # + pkgsel/include list. Staged to bound apt cache size.
   # Package list single source: image/packages.txt (04 §6).
   # shellcheck disable=SC2046
+  APT_EXTRA=""
   apt_stage "kernel+grub+base" $(sed -n '/^# stage: kernel/,/^# stage: xfce/p' "$BASE/image/packages.txt" | grep -v '^#')
+  # 桌面/应用阶段不装 Recommends：task 全家桶的办公/媒体/打印/
+  # 蓝牙等无关件就是从 Recommends 进来的（1494 包实测）。
+  APT_EXTRA="--no-install-recommends"
   # shellcheck disable=SC2046
   apt_stage "xfce desktop" $(sed -n '/^# stage: xfce/,/^# stage: apps/p' "$BASE/image/packages.txt" | grep -v '^#')
   # shellcheck disable=SC2046
@@ -295,7 +299,17 @@ PYEOF
     passwd -l root
     id moyeos-panel >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin -g moyeos moyeos-panel
     usermod -aG moyeos moyeos-panel
-    systemctl enable NetworkManager docker lightdm systemd-timesyncd || true
+    systemctl enable NetworkManager lightdm systemd-timesyncd || true
+    # Docker 只 socket 激活：空闲不跑 dockerd+containerd
+    # （实测 cgroup 167MB），首次用 Docker 时自动拉起。
+    systemctl disable docker.service containerd.service || true
+    systemctl enable docker.socket || true
+    # 路由/NAS 无关服务直接 mask（打印/mDNS/调制解调器/色彩/
+    # 蓝牙/包管理守护/地理/固件更新），防 dbus 激活拉起。
+    systemctl mask cups.service cups-browsed.service cups.socket \
+      avahi-daemon.service avahi-daemon.socket ModemManager.service \
+      colord.service rtkit-daemon.service bluetooth.service \
+      packagekit.service geoclue.service fwupd.service || true
     systemctl disable ssh xrdp xrdp-sesman || true
     # ssh.service 的 Alias=sshd.service 符号链接残留会使 is-enabled 仍报
     # enabled（实测）；删别名与 wants 链接，Center 开启时 systemctl enable 重建。
@@ -503,7 +517,25 @@ RemainAfterExit=yes
 [Install]
 WantedBy=multi-user.target
 EOF
-  chroot "$ROOTFS" systemctl enable moyeos-netd moyeos-panel moyeos-grow-root moyeos-ssh-hostkeys systemd-networkd moyeos-dnsmasq moyeos-nftables
+  # 日志上限 + zram（2GB 机器内存压力兜底，50% 压缩交换）
+  mkdir -p "$ROOTFS/etc/systemd/journald.conf.d"
+  printf '[Journal]\nSystemMaxUse=50M\nRuntimeMaxUse=30M\n' \
+    > "$ROOTFS/etc/systemd/journald.conf.d/moyeos.conf"
+  cat > "$ROOTFS/etc/systemd/system/moyeos-zram.service" <<'EOF'
+[Unit]
+Description=MoyeOS zram compressed swap (50% RAM)
+Before=local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'modprobe zram num_devices=1 2>/dev/null; echo zstd > /sys/block/zram0/comp_algorithm 2>/dev/null; awk "/MemTotal/{printf \"%d\", $2*512}" /proc/meminfo > /sys/block/zram0/disksize && mkswap /dev/zram0 >/dev/null && swapon -p 100 /dev/zram0'
+ExecStop=/bin/sh -c 'swapoff /dev/zram0 2>/dev/null; echo 1 > /sys/block/zram0/reset 2>/dev/null; true'
+
+[Install]
+WantedBy=multi-user.target
+EOF
+  chroot "$ROOTFS" systemctl enable moyeos-netd moyeos-panel moyeos-grow-root moyeos-ssh-hostkeys moyeos-zram systemd-networkd moyeos-dnsmasq moyeos-nftables
 
   sed -i "s/^PRETTY_NAME=.*/PRETTY_NAME=\"MoyeOS $VERSION (based on Debian 13)\"/" "$ROOTFS/etc/os-release"
   cat > "$ROOTFS/etc/default/grub" <<'EOF'

@@ -1,5 +1,8 @@
 # MoyeOS rootfs apt package list (single source; build-disk-image.sh
-# reads the two stages below). task-xfce-desktop is a task, kept apart.
+# reads the stages below). 路由为中心瘦身（2026-12-13）：底座只留
+# 依赖，不再 task-xfce-desktop 全家桶（1494 包，含办公/媒体/打印/
+# 蓝牙/调制解调器等无关件）。可见层全是 MoyeOS 自有桌面/主题，
+# 原生程序只做引擎：文件(Thunar)/浏览器/终端/设置。
 # stage: kernel+grub+base
 locales console-setup keyboard-configuration tzdata
 linux-image-amd64 firmware-linux-free
@@ -7,9 +10,17 @@ grub-pc grub-efi-amd64-bin shim-signed
 sudo curl network-manager openssh-server systemd-timesyncd
 cloud-guest-utils e2fsprogs parted
 # stage: xfce desktop (task)
-task-xfce-desktop
+# 显式最小集 + --no-install-recommends（build 脚本对本阶段加）。
+# xfdesktop4 是桌面图标引擎；lightdm+greeter 登录；gvfs 回收站；
+# policykit-1-gnome 授权对话框；mousepad/ristretto 轻量查看编辑。
+xfce4-session xfwm4 xfdesktop4 xfce4-panel xfce4-settings
+xfce4-appfinder xfce4-terminal thunar xfce4-whiskermenu-plugin
+xfce4-notifyd xfconf exo-utils libxfce4ui-utils
+lightdm lightdm-gtk-greeter dbus-x11 xserver-xorg
+gvfs policykit-1-gnome xdg-utils mousepad ristretto
+adwaita-icon-theme fonts-noto-cjk
 # stage: apps
-firefox-esr fcitx5 fcitx5-chinese-addons fonts-noto-cjk
+firefox-esr fcitx5 fcitx5-chinese-addons
 docker.io docker-compose xrdp
 libwebkit2gtk-4.1-0 dnsmasq nftables wireguard-tools traceroute
 accountsservice

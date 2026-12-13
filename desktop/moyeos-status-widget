@@ -212,9 +212,9 @@ def main():
     win.set_skip_pager_hint(True)
     win.stick()
     win.set_accept_focus(False)
-    win.set_default_size(252, -1)
-    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-    box.set_border_width(16)
+    win.set_default_size(264, -1)
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
+    box.set_border_width(15)
     win.add(box)
 
     def label(cls=None, xalign=0.0):
@@ -253,27 +253,50 @@ def main():
         bars[key] = (bar, vl)
 
     # CPU 历史折线（真实采样，目标图右下小图）
-    chart = Gtk.DrawingArea(); chart.set_size_request(-1, 48)
+    chart = Gtk.DrawingArea(); chart.set_size_request(-1, 44)
     box.pack_start(chart, False, False, 4)
     cpu_hist = []
     def draw_chart(_w, cr):
         w, h = chart.get_allocated_width(), chart.get_allocated_height()
-        cr.set_source_rgba(0.15, 0.4, 0.9, 0.25); cr.rectangle(0, 0, w, h); cr.fill()
+        cr.set_source_rgba(0.10, 0.30, 0.72, 0.20)
+        cr.rectangle(0, 0, w, h); cr.fill()
+        cr.set_source_rgba(0.68, 0.79, 0.90, 0.16); cr.set_line_width(1)
+        for frac in (0.25, 0.5, 0.75):
+            cr.move_to(0, h * frac); cr.line_to(w, h * frac); cr.stroke()
         if len(cpu_hist) > 1:
+            # 按实际范围缩放（CPU 常年在低位，0-100 画出来是平线）；
+            # 面积填充+折线，数值本身在上方条里，不靠图读数。
+            lo, hi = min(cpu_hist), max(cpu_hist)
+            pad = max(4.0, (hi - lo) * 0.3)
+            lo, hi = max(0.0, lo - pad), min(100.0, hi + pad)
+            pts = [(i / (len(cpu_hist) - 1) * w,
+                    h - 3 - (v - lo) / max(1.0, hi - lo) * (h - 6))
+                   for i, v in enumerate(cpu_hist)]
+            cr.set_source_rgba(0.18, 0.66, 1.0, 0.28)
+            cr.move_to(0, h)
+            for x, y in pts:
+                cr.line_to(x, y)
+            cr.line_to(w, h); cr.close_path(); cr.fill()
             cr.set_source_rgb(0.22, 0.74, 0.97); cr.set_line_width(2)
-            for i, v in enumerate(cpu_hist):
-                x = i / (len(cpu_hist) - 1) * w; y = h - 3 - (v / 100) * (h - 6)
+            for i, (x, y) in enumerate(pts):
                 cr.move_to(x, y) if i == 0 else cr.line_to(x, y)
             cr.stroke()
         return False
     chart.connect("draw", draw_chart)
 
-    # 拖动：任意空白处按住拖（无边框窗口自己接管）
+    # 拖动：任意空白处按住拖（无边框窗口自己接管）。只有用户真
+    # 拖过才记位置——旧版退出时无条件存坐标，首登几何没就绪时
+    # 的错位（真测浮在屏幕中上）被永久记住，再也回不了右上角。
+    dragged = {"v": bool(cfg.get("dragged"))}
+
+    def on_press(w, e):
+        if e.button != 1:
+            return False
+        dragged["v"] = True
+        w.begin_move_drag(e.button, int(e.x_root), int(e.y_root), e.time)
+        return True
     win.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
-    win.connect("button-press-event",
-                lambda w, e: w.begin_move_drag(e.button, int(e.x_root),
-                                               int(e.y_root), e.time)
-                if e.button == 1 else False)
+    win.connect("button-press-event", on_press)
 
     state = {"prev": None, "tick": 0, "mode": (None, None), "wifi": (False, None, None),
              "sig": md.installed_signature()}
@@ -318,24 +341,49 @@ def main():
         return True
 
     win.show_all()
-    # 默认贴右侧（留 Dock 与边距）；用户拖过的位置下次记住
+    # 锚定右上角（工作区右上，留 22px 边距）；用户拖过才用记住
+    # 的位置，且必须落在当前显示器内（换分辨率/XRDP 尺寸变化后
+    # 旧坐标失效就重新锚定，不浮在屏幕中间）。
     screen = Gdk.Screen.get_default()
-    geo = screen.get_monitor_geometry(screen.get_primary_monitor())
-    w, h = win.get_size()
-    x = cfg.get("x", geo.x + geo.width - max(w, 252) - 22)
-    y = cfg.get("y", geo.y + 26)
-    win.move(int(x), int(y))
+
+    def anchor():
+        mon = screen.get_primary_monitor()
+        try:
+            geo = screen.get_monitor_workarea(mon)
+        except Exception:  # noqa: BLE001 - 老 GTK 无 workarea
+            geo = screen.get_monitor_geometry(mon)
+        w, _h = win.get_size()
+        w = max(w, 264)
+        if dragged["v"] and "x" in cfg and "y" in cfg:
+            x, y = int(cfg["x"]), int(cfg["y"])
+            if geo.x <= x <= geo.x + geo.width - 80 and \
+                    geo.y <= y <= geo.y + geo.height - 80:
+                win.move(x, y)
+                return
+        win.move(geo.x + geo.width - w - 22, geo.y + 22)
+
+    anchor()
+    # XRDP/首登时分辨率常在 autostart 后才定型：稍后再锚一次，
+    # 尺寸变化事件也重锚（用户拖过的不抢）。
+    GLib.timeout_add(1800, lambda: (anchor() if not dragged["v"] else None,
+                                    False)[1])
+    screen.connect("size-changed",
+                   lambda *_: anchor() if not dragged["v"] else None)
+    screen.connect("monitors-changed",
+                   lambda *_: anchor() if not dragged["v"] else None)
 
     def save_pos(*_a):
+        if not dragged["v"]:
+            return False
         try:
             os.makedirs(os.path.dirname(cfg_path), exist_ok=True)
             px, py = win.get_position()
-            cfg.update({"x": px, "y": py})
+            cfg.update({"x": px, "y": py, "dragged": True})
             json.dump(cfg, open(cfg_path, "w", encoding="utf-8"))
         except OSError:
             pass
         return False
-    win.connect("destroy", save_pos)  # 关闭/退出时记位置
+    win.connect("destroy", save_pos)  # 拖过才记位置
     refresh()
     GLib.timeout_add(1000, refresh)
     Gtk.main()
