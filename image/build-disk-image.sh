@@ -507,6 +507,11 @@ EOF
   # 一起交付，首登即已信任、不等 autostart。写后回读校验，
   # 任一没写上直接构建失败，不静默出坏镜像。
   chroot "$ROOTFS" chown -R moye:moye /home/moye
+  # rootfs 目录本身构建期是 0770 root:root,moye 进不了 chroot 后的
+  # /usr/bin,runuser 执行 dbus-run-session 直接 Permission denied
+  # (旧 moyeos-panel 预信任 || true 静默吞掉,一直没生效)。
+  # 镜像根目录本就该 0755。
+  chmod 0755 "$ROOTFS"
   for f in "$ROOTFS"/home/moye/Desktop/moyeos*.desktop; do
     [ -f "$f" ] || continue
     chmod 0755 "$f"

@@ -18,6 +18,10 @@ xfce4-appfinder xfce4-terminal thunar xfce4-whiskermenu-plugin
 xfce4-notifyd xfconf exo-utils libxfce4ui-utils
 lightdm lightdm-gtk-greeter dbus-x11 xserver-xorg
 gvfs mate-polkit xdg-utils mousepad ristretto
+# libglib2.0-bin 提供 gio 命令:桌面启动器 metadata::trusted 全靠它写,
+# 瘦身 --no-install-recommends 时漏掉,guest 里 gio 不存在、信任写入
+# 全部静默失败,双击桌面图标弹「未信任的程序启动器」(VM 实测)
+libglib2.0-bin
 # python3-gi+Gtk3: 状态组件与自有 Manager 窗口(moyeos_desktop.py)运行时依赖,
 # 瘦身时漏掉会让它们启动即 ModuleNotFoundError(VM 实测)
 python3-gi gir1.2-gtk-3.0
