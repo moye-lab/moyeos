@@ -167,3 +167,14 @@ placessidebar row:selected { background-color: @moye_accent_strong; }
   background-color: alpha(@moye_panel, 0.92); color: @moye_text;
   border: 1px solid @moye_border; border-radius: 18px;
 }
+#login_window .background, #login_window frame,
+#login_window #content_frame, #login_window #buttonbox_frame {
+  background-color: transparent; color: @moye_text; border: none;
+}
+#panel_window {
+  background-color: alpha(@moye_bg, 0.92); color: @moye_text;
+  border-bottom: 1px solid @moye_border;
+}
+#panel_window menubar, #panel_window menuitem {
+  background-color: transparent; color: @moye_text;
+}

@@ -386,6 +386,15 @@ def main():
             rel = os.path.relpath(os.path.join(base, fn), theme_src)
             copy(os.path.join(base, fn),
                  R(os.path.join("/usr/share/themes/MoyeOS", rel)))
+    # 主题目录同样会被 umask 007 建成 0770：lightdm 用户与 moye 都
+    # 读不到 gtk.css，Greeter 登录框回落 Adwaita 白框、原生应用也
+    # 露白（fix3-final Greeter 截图实证，与上面壁纸/css 同一类坑，
+    # 当时 chmod 名单漏了 themes）。整棵主题树显式 0755/0644。
+    os.chmod(R("/usr/share/themes"), 0o755)
+    for base, dirs, files in os.walk(R("/usr/share/themes/MoyeOS")):
+        os.chmod(base, 0o755)
+        for fn in files:
+            os.chmod(os.path.join(base, fn), 0o644)
     # 登录 Greeter 同主题+壁纸，无发行版品牌
     put(R("/etc/lightdm/lightdm-gtk-greeter.conf"),
         "[greeter]\n"
