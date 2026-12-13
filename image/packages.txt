@@ -12,12 +12,12 @@ cloud-guest-utils e2fsprogs parted
 # stage: xfce desktop (task)
 # 显式最小集 + --no-install-recommends（build 脚本对本阶段加）。
 # xfdesktop4 是桌面图标引擎；lightdm+greeter 登录；gvfs 回收站；
-# policykit-1-gnome 授权对话框；mousepad/ristretto 轻量查看编辑。
+# mate-polkit 授权对话框；mousepad/ristretto 轻量查看编辑。
 xfce4-session xfwm4 xfdesktop4 xfce4-panel xfce4-settings
 xfce4-appfinder xfce4-terminal thunar xfce4-whiskermenu-plugin
 xfce4-notifyd xfconf exo-utils libxfce4ui-utils
 lightdm lightdm-gtk-greeter dbus-x11 xserver-xorg
-gvfs policykit-1-gnome xdg-utils mousepad ristretto
+gvfs mate-polkit xdg-utils mousepad ristretto
 adwaita-icon-theme fonts-noto-cjk
 # stage: apps
 firefox-esr fcitx5 fcitx5-chinese-addons
