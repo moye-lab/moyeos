@@ -126,6 +126,13 @@ deb $MIRROR trixie main contrib non-free non-free-firmware
 deb $MIRROR trixie-updates main contrib non-free non-free-firmware
 deb $SECURITY_MIRROR trixie-security main contrib non-free non-free-firmware
 EOF
+  # CN install path: shipped sources.list must stay on the USTC
+  # mirror (store apt installs rely on it; netd falls back to
+  # TUNA/Aliyun/official at runtime if USTC is unreachable).
+  grep -q '^deb https://mirrors.ustc.edu.cn/debian trixie ' "$ROOTFS/etc/apt/sources.list" \
+    || die "sources.list lost USTC mirror"
+  grep -q '^deb https://mirrors.ustc.edu.cn/debian-security trixie-security ' "$ROOTFS/etc/apt/sources.list" \
+    || die "sources.list lost USTC security mirror"
   echo "moyeos" > "$ROOTFS/etc/hostname"
   cat > "$ROOTFS/etc/hosts" <<'EOF'
 127.0.0.1 localhost
@@ -318,6 +325,24 @@ PYEOF
           /etc/systemd/system/sockets.target.wants/ssh.socket
     systemctl set-default graphical.target
   '
+
+  # CN install path: Docker registry mirrors baked in (only if the
+  # package/user left no daemon.json; netd store pull re-ensures
+  # this at runtime for upgraded images). Keep in sync with
+  # dockerRegistryMirrors in netd/store_mirrors.go.
+  if [ ! -f "$ROOTFS/etc/docker/daemon.json" ]; then
+    mkdir -p "$ROOTFS/etc/docker"
+    cat > "$ROOTFS/etc/docker/daemon.json" <<'EOF'
+{
+  "registry-mirrors": [
+    "https://docker.m.daocloud.io",
+    "https://dockerproxy.net",
+    "https://docker.1ms.run"
+  ]
+}
+EOF
+    chmod 644 "$ROOTFS/etc/docker/daemon.json"
+  fi
 
   log "installing MoyeOS panel + first-boot units"
   install -m 0755 "$PANEL" "$ROOTFS/usr/local/bin/moyeos-panel"

@@ -10,8 +10,6 @@ import (
 	"archive/zip"
 	"bytes"
 	"compress/gzip"
-	"crypto/sha256"
-	"encoding/hex"
 	"fmt"
 	"io"
 	"net/http"
@@ -98,14 +96,6 @@ func (s *server) storeCatalog() map[string]any {
 	return map[string]any{"categories": store.Categories(), "items": items, "source": "bundled"}
 }
 
-func aptRun(args ...string) (string, error) {
-	env := []string{"DEBIAN_FRONTEND=noninteractive"}
-	if _, err := runCmd(5*time.Minute, env, "apt-get", "update", "-qq"); err != nil {
-		// update 失败不直接判死：缓存索引可能仍可装，继续尝试
-	}
-	return runCmd(20*time.Minute, env, "apt-get", args...)
-}
-
 func dockerRunContainer(e store.Entry) (string, error) {
 	name := "moyeos-store-" + strings.TrimPrefix(e.ID, "docker-")
 	_, _ = runCmd(time.Minute, nil, "docker", "rm", "-f", name)
@@ -129,22 +119,17 @@ func dockerRunContainer(e store.Entry) (string, error) {
 }
 
 func installBinary(e store.Entry) (string, error) {
-	client := &http.Client{Timeout: 10 * time.Minute}
-	resp, err := client.Get(e.URL)
-	if err != nil {
-		return "", fmt.Errorf("下载失败: %w", err)
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != 200 {
-		return "", fmt.Errorf("下载失败: HTTP %d", resp.StatusCode)
-	}
-	data, err := io.ReadAll(io.LimitReader(resp.Body, 512<<20))
+	return installBinaryTo(e, &http.Client{}, binaryDownloadAttempts(e.URL),
+		storeBinDir, "/usr/local/bin")
+}
+
+// installBinaryTo 可注入 client/下载路径/落盘目录做测试；生产
+// 路径与校验标准不变（gh-proxy 镜像优先、直连兜底，见
+// store_mirrors.go）。
+func installBinaryTo(e store.Entry, client *http.Client, attempts []downloadAttempt, binDir, linkDir string) (string, error) {
+	data, err := downloadBinary(e, client, attempts)
 	if err != nil {
 		return "", err
-	}
-	sum := sha256.Sum256(data)
-	if hex.EncodeToString(sum[:]) != e.SHA256 {
-		return "", fmt.Errorf("SHA256 校验失败，已拒绝安装（期望 %s）", e.SHA256)
 	}
 	var bin []byte
 	switch e.Archive {
@@ -195,10 +180,10 @@ func installBinary(e store.Entry) (string, error) {
 	if len(bin) == 0 {
 		return "", fmt.Errorf("压缩包内未找到 %s", e.InnerPath)
 	}
-	if err := os.MkdirAll(storeBinDir, 0o755); err != nil {
+	if err := os.MkdirAll(binDir, 0o755); err != nil {
 		return "", err
 	}
-	dst := filepath.Join(storeBinDir, binName(e))
+	dst := filepath.Join(binDir, binName(e))
 	tmp := dst + ".tmp"
 	if err := os.WriteFile(tmp, bin, 0o755); err != nil {
 		return "", err
@@ -207,7 +192,7 @@ func installBinary(e store.Entry) (string, error) {
 		return "", err
 	}
 	// 桌面用户 PATH 可达的链接
-	_ = os.Symlink(dst, "/usr/local/bin/"+binName(e))
+	_ = os.Symlink(dst, filepath.Join(linkDir, binName(e)))
 	return fmt.Sprintf("%s %s 已安装到 %s（SHA256 校验通过）", e.Name, e.Version, dst), nil
 }
 
@@ -244,14 +229,14 @@ func (s *server) storeOp(op, id string) (map[string]any, error) {
 		name := "moyeos-store-" + strings.TrimPrefix(e.ID, "docker-")
 		switch op {
 		case "install":
-			out, err = runCmd(15*time.Minute, nil, "docker", "pull", e.Image)
+			out, err = dockerPull(e.Image)
 			if err == nil {
 				var o2 string
 				o2, err = dockerRunContainer(e)
 				out += o2
 			}
 		case "upgrade":
-			out, err = runCmd(15*time.Minute, nil, "docker", "pull", e.Image)
+			out, err = dockerPull(e.Image)
 			if err == nil {
 				var o2 string
 				o2, err = dockerRunContainer(e)
