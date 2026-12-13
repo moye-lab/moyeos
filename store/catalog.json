@@ -1,4 +1,5 @@
 {
+  "catalog_version": 2,
   "categories": [
     "网络与路由",
     "系统与管理",
@@ -65,7 +66,18 @@
       "desc": "交互式进程与资源监视器",
       "version": "Debian 仓库",
       "size": "约 1 MB",
-      "category": "系统与管理"
+      "category": "系统与管理",
+      "package": "htop"
+    },
+    {
+      "id": "apt-btop",
+      "kind": "apt",
+      "name": "btop",
+      "desc": "资源监视器（CPU/内存/磁盘/网络/进程）",
+      "version": "Debian 仓库",
+      "size": "约 2 MB",
+      "category": "系统与管理",
+      "package": "btop"
     },
     {
       "id": "apt-gparted",
@@ -75,7 +87,8 @@
       "version": "Debian 仓库",
       "size": "约 15 MB",
       "category": "系统与管理",
-      "warning": "分区操作有数据丢失风险"
+      "warning": "分区操作有数据丢失风险",
+      "package": "gparted"
     },
     {
       "id": "apt-firefox-esr",
@@ -84,7 +97,8 @@
       "desc": "Mozilla 网页浏览器（长期支持版）",
       "version": "Debian 仓库",
       "size": "约 90 MB",
-      "category": "系统与管理"
+      "category": "系统与管理",
+      "package": "firefox-esr"
     },
     {
       "id": "apt-mousepad",
@@ -93,7 +107,8 @@
       "desc": "XFCE 文本编辑器",
       "version": "Debian 仓库",
       "size": "约 3 MB",
-      "category": "系统与管理"
+      "category": "系统与管理",
+      "package": "mousepad"
     },
     {
       "id": "apt-file-roller",
@@ -102,7 +117,8 @@
       "desc": "压缩包图形化管理",
       "version": "Debian 仓库",
       "size": "约 5 MB",
-      "category": "系统与管理"
+      "category": "系统与管理",
+      "package": "file-roller"
     },
     {
       "id": "apt-git",
@@ -111,7 +127,8 @@
       "desc": "版本控制",
       "version": "Debian 仓库",
       "size": "约 20 MB",
-      "category": "开发工具"
+      "category": "开发工具",
+      "package": "git"
     },
     {
       "id": "apt-vim",
@@ -120,7 +137,8 @@
       "desc": "终端编辑器",
       "version": "Debian 仓库",
       "size": "约 10 MB",
-      "category": "开发工具"
+      "category": "开发工具",
+      "package": "vim"
     },
     {
       "id": "apt-tmux",
@@ -129,7 +147,8 @@
       "desc": "终端复用器",
       "version": "Debian 仓库",
       "size": "约 2 MB",
-      "category": "开发工具"
+      "category": "开发工具",
+      "package": "tmux"
     },
     {
       "id": "apt-build-essential",
@@ -138,7 +157,8 @@
       "desc": "gcc/make 等编译工具链",
       "version": "Debian 仓库",
       "size": "约 200 MB",
-      "category": "开发工具"
+      "category": "开发工具",
+      "package": "build-essential"
     },
     {
       "id": "apt-python3-pip",
@@ -147,7 +167,8 @@
       "desc": "Python 包管理器",
       "version": "Debian 仓库",
       "size": "约 15 MB",
-      "category": "开发工具"
+      "category": "开发工具",
+      "package": "python3-pip"
     },
     {
       "id": "apt-nodejs",
@@ -156,7 +177,8 @@
       "desc": "JavaScript 运行时",
       "version": "Debian 仓库",
       "size": "约 80 MB",
-      "category": "开发工具"
+      "category": "开发工具",
+      "package": "nodejs"
     },
     {
       "id": "apt-golang",
@@ -165,7 +187,8 @@
       "desc": "Go 语言工具链",
       "version": "Debian 仓库",
       "size": "约 300 MB",
-      "category": "开发工具"
+      "category": "开发工具",
+      "package": "golang"
     },
     {
       "id": "apt-docker-compose",
@@ -174,7 +197,8 @@
       "desc": "多容器编排工具",
       "version": "Debian 仓库",
       "size": "约 60 MB",
-      "category": "开发工具"
+      "category": "开发工具",
+      "package": "docker-compose"
     },
     {
       "id": "docker-nginx",
@@ -184,8 +208,12 @@
       "version": "官方镜像",
       "size": "约 50 MB",
       "category": "Docker 应用",
+      "image": "nginx:stable-alpine",
       "ports": [
         "8080:80"
+      ],
+      "volumes": [
+        "moyeos-nginx-html:/usr/share/nginx/html"
       ]
     },
     {
@@ -196,9 +224,13 @@
       "version": "官方镜像",
       "size": "约 50 MB",
       "category": "Docker 应用",
+      "image": "caddy:2-alpine",
       "ports": [
         "8081:80",
         "8443:443"
+      ],
+      "volumes": [
+        "moyeos-caddy-data:/data"
       ]
     },
     {
@@ -209,8 +241,12 @@
       "version": "官方镜像",
       "size": "约 500 MB",
       "category": "Docker 应用",
+      "image": "nextcloud:stable-apache",
       "ports": [
         "8082:80"
+      ],
+      "volumes": [
+        "moyeos-nextcloud:/var/www/html"
       ]
     },
     {
@@ -221,9 +257,13 @@
       "version": "官方镜像",
       "size": "约 200 MB",
       "category": "Docker 应用",
+      "image": "gitea/gitea:latest",
       "ports": [
         "3000:3000",
         "2222:22"
+      ],
+      "volumes": [
+        "moyeos-gitea:/data"
       ]
     },
     {
@@ -235,8 +275,13 @@
       "size": "约 150 MB",
       "category": "Docker 应用",
       "warning": "挂载 Docker socket，权限等同 root",
+      "image": "portainer/portainer-ce:latest",
       "ports": [
         "9000:9000"
+      ],
+      "volumes": [
+        "moyeos-portainer:/data",
+        "/var/run/docker.sock:/var/run/docker.sock"
       ]
     },
     {
@@ -247,8 +292,12 @@
       "version": "官方镜像",
       "size": "约 200 MB",
       "category": "Docker 应用",
+      "image": "louislam/uptime-kuma:1",
       "ports": [
         "3001:3001"
+      ],
+      "volumes": [
+        "moyeos-kuma:/app/data"
       ]
     },
     {
@@ -259,8 +308,12 @@
       "version": "官方镜像",
       "size": "约 100 MB",
       "category": "Docker 应用",
+      "image": "vaultwarden/server:latest",
       "ports": [
         "8083:80"
+      ],
+      "volumes": [
+        "moyeos-vaultwarden:/data"
       ]
     },
     {
@@ -271,8 +324,12 @@
       "version": "官方镜像",
       "size": "约 600 MB",
       "category": "Docker 应用",
+      "image": "ghcr.io/home-assistant/home-assistant:stable",
       "ports": [
         "8123:8123"
+      ],
+      "volumes": [
+        "moyeos-homeassistant:/config"
       ]
     },
     {
@@ -283,8 +340,16 @@
       "version": "linuxserver 镜像",
       "size": "约 150 MB",
       "category": "Docker 应用",
+      "image": "lscr.io/linuxserver/qbittorrent:latest",
       "ports": [
         "8084:8080"
+      ],
+      "volumes": [
+        "moyeos-qbittorrent:/config",
+        "moyeos-downloads:/downloads"
+      ],
+      "env": [
+        "WEBUI_PORT=8080"
       ]
     },
     {
@@ -295,8 +360,12 @@
       "version": "官方镜像",
       "size": "约 80 MB",
       "category": "Docker 应用",
+      "image": "syncthing/syncthing:latest",
       "ports": [
         "8384:8384"
+      ],
+      "volumes": [
+        "moyeos-syncthing:/var/syncthing"
       ]
     },
     {
@@ -308,9 +377,14 @@
       "size": "约 80 MB",
       "category": "Docker 应用",
       "warning": "DNS 端口默认映射 5353，避免与系统 DNS 冲突",
+      "image": "adguard/adguardhome:latest",
       "ports": [
         "3002:3000",
         "5353:53/udp"
+      ],
+      "volumes": [
+        "moyeos-adguardhome-work:/opt/adguardhome/work",
+        "moyeos-adguardhome-conf:/opt/adguardhome/conf"
       ]
     },
     {
@@ -320,7 +394,11 @@
       "desc": "云存储同步命令行工具",
       "version": "v1.68.2",
       "size": "约 25 MB",
-      "category": "二进制应用"
+      "category": "二进制应用",
+      "url": "https://github.com/rclone/rclone/releases/download/v1.68.2/rclone-v1.68.2-linux-amd64.zip",
+      "sha256": "0e6fa18051e67fc600d803a2dcb10ddedb092247fc6eee61be97f64ec080a13c",
+      "archive": "zip",
+      "inner_path": "rclone-v1.68.2-linux-amd64/rclone"
     },
     {
       "id": "bin-cloudflared",
@@ -329,7 +407,10 @@
       "desc": "Cloudflare Tunnel 客户端",
       "version": "2024.12.2",
       "size": "约 40 MB",
-      "category": "二进制应用"
+      "category": "二进制应用",
+      "url": "https://github.com/cloudflare/cloudflared/releases/download/2024.12.2/cloudflared-linux-amd64",
+      "sha256": "5237675a5e806120729acc78c5be02f9db5f406717699587abfa72b49b39fe40",
+      "archive": "raw"
     },
     {
       "id": "bin-frpc",
@@ -338,7 +419,11 @@
       "desc": "frp 内网穿透客户端",
       "version": "v0.61.1",
       "size": "约 15 MB",
-      "category": "二进制应用"
+      "category": "二进制应用",
+      "url": "https://github.com/fatedier/frp/releases/download/v0.61.1/frp_0.61.1_linux_amd64.tar.gz",
+      "sha256": "bff260b68ca7b1461182a46c4f34e9709ba32764eed30a15dd94ac97f50a2c40",
+      "archive": "tar.gz",
+      "inner_path": "frp_0.61.1_linux_amd64/frpc"
     },
     {
       "id": "bin-syncthing",
@@ -347,8 +432,11 @@
       "desc": "文件同步单二进制版",
       "version": "v1.29.2",
       "size": "约 30 MB",
-      "category": "二进制应用"
+      "category": "二进制应用",
+      "url": "https://github.com/syncthing/syncthing/releases/download/v1.29.2/syncthing-linux-amd64-v1.29.2.tar.gz",
+      "sha256": "8413aa2929ff00f50fe94e396f4eb2568e9e615b8e8bdabad662051bc871fe4e",
+      "archive": "tar.gz",
+      "inner_path": "syncthing-linux-amd64-v1.29.2/syncthing"
     }
-  ],
-  "version": "1.0.2"
+  ]
 }

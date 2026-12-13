@@ -4,7 +4,11 @@
 // 每行一个 JSON 请求/响应。方法为白名单，禁止任意命令执行。
 package ipc
 
-import "encoding/json"
+import (
+	"encoding/json"
+
+	"moyeos/internal/store"
+)
 
 const DefaultSocketPath = "/run/moyeos/netd.sock"
 
@@ -532,7 +536,19 @@ type ConfirmApplyParams struct {
 	ID string `json:"id"`
 }
 
-// StoreParams 应用商店操作参数：只有目录 id，命令由 netd 按目录生成。
+// StoreParams 应用商店操作参数：目录 id；Entry 仅当条目来自
+// panel 已验签的远程索引时由 panel 附带（前端无权提交，panel
+// 只按 id 从已验签目录解析）。netd 执行前对 Entry 做严格
+// schema 校验（store.ValidateRemoteEntry），命令仍由 netd 按
+// 固定 argv 生成。Entry 为空时 netd 只认内置目录 id。
 type StoreParams struct {
-	ID string `json:"id"`
+	ID    string             `json:"id"`
+	Entry *store.RemoteEntry `json:"entry,omitempty"`
+}
+
+// StoreCatalogParams 目录查询参数：panel 已验签的远程条目
+// （可为空=纯内置）。netd 逐条校验后与内置目录合并，并计算
+// 每条的安装状态。
+type StoreCatalogParams struct {
+	Entries []store.RemoteEntry `json:"entries,omitempty"`
 }

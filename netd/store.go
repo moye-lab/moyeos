@@ -51,6 +51,9 @@ func runCmd(timeout time.Duration, env []string, name string, args ...string) (s
 func (s *server) storeInstalled(e store.Entry) (bool, string) {
 	switch e.Kind {
 	case "bundle":
+		if s.apps == nil {
+			return false, ""
+		}
 		list, err := s.apps.List()
 		if err != nil {
 			return false, ""
@@ -82,18 +85,44 @@ func binName(e store.Entry) string {
 	return strings.TrimPrefix(e.ID, "bin-")
 }
 
-func (s *server) storeCatalog() map[string]any {
+// storeCatalog 合并内置目录与 panel 已验签的远程条目（逐条
+// 严格校验，坏条目跳过计数），并计算每条安装状态。
+func (s *server) storeCatalog(remote []store.RemoteEntry) map[string]any {
 	type item struct {
 		store.Entry
+		Origin           string `json:"origin"`
 		Installed        bool   `json:"installed"`
 		InstalledVersion string `json:"installed_version,omitempty"`
 	}
-	items := []item{}
-	for _, e := range store.Catalog {
-		inst, ver := s.storeInstalled(e)
-		items = append(items, item{e, inst, ver})
+	merged, rejected := store.MergeCatalog(remote)
+	items := make([]item, 0, len(merged))
+	for _, m := range merged {
+		inst, ver := s.storeInstalled(m.Entry)
+		items = append(items, item{m.Entry, m.Origin, inst, ver})
 	}
-	return map[string]any{"categories": store.Categories(), "items": items, "source": "bundled"}
+	return map[string]any{"categories": store.Categories(), "items": items,
+		"rejected_entries": rejected}
+}
+
+// resolveStoreEntry 决定一次商店操作实际执行的条目：附带远程
+// 条目时必须 id 一致且通过严格 schema 校验（panel 验签是
+// 第一道，这里是执行前最后一道，不信任 IPC 调用方）；
+// 未附带时只认内置目录 id。
+func resolveStoreEntry(id string, remote *store.RemoteEntry) (store.Entry, error) {
+	if remote != nil {
+		if remote.ID != id {
+			return store.Entry{}, fmt.Errorf("条目 id %q 与请求 id %q 不一致", remote.ID, id)
+		}
+		if err := store.ValidateRemoteEntry(*remote); err != nil {
+			return store.Entry{}, fmt.Errorf("远程条目校验失败: %w", err)
+		}
+		return remote.ToEntry(), nil
+	}
+	e, ok := store.ByID(id)
+	if !ok {
+		return store.Entry{}, fmt.Errorf("商店目录里没有 %q", id)
+	}
+	return e, nil
 }
 
 func dockerRunContainer(e store.Entry) (string, error) {
@@ -196,13 +225,12 @@ func installBinaryTo(e store.Entry, client *http.Client, attempts []downloadAtte
 	return fmt.Sprintf("%s %s 已安装到 %s（SHA256 校验通过）", e.Name, e.Version, dst), nil
 }
 
-func (s *server) storeOp(op, id string) (map[string]any, error) {
-	e, ok := store.ByID(id)
-	if !ok {
-		return nil, fmt.Errorf("商店目录里没有 %q", id)
+func (s *server) storeOp(op, id string, remote *store.RemoteEntry) (map[string]any, error) {
+	e, err := resolveStoreEntry(id, remote)
+	if err != nil {
+		return nil, err
 	}
 	var out string
-	var err error
 	switch e.Kind {
 	case "bundle":
 		switch op {
@@ -219,11 +247,11 @@ func (s *server) storeOp(op, id string) (map[string]any, error) {
 	case "apt":
 		switch op {
 		case "install":
-			out, err = aptRun("install", "-y", "--no-install-recommends", e.Package)
+			out, err = aptRun("install", "-y", "--no-install-recommends", "--", e.Package)
 		case "upgrade":
-			out, err = aptRun("install", "-y", "--only-upgrade", e.Package)
+			out, err = aptRun("install", "-y", "--only-upgrade", "--", e.Package)
 		case "uninstall":
-			out, err = aptRun("remove", "-y", e.Package)
+			out, err = aptRun("remove", "-y", "--", e.Package)
 		}
 	case "docker":
 		name := "moyeos-store-" + strings.TrimPrefix(e.ID, "docker-")

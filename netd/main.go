@@ -265,7 +265,13 @@ func (s *server) handle(req ipc.Request) ipc.Response {
 		}
 		return okResp(map[string]any{"uninstalled": p.ID})
 	case ipc.MethodStoreCatalog:
-		return okResp(s.storeCatalog())
+		var p ipc.StoreCatalogParams
+		if len(req.Params) > 0 {
+			if err := json.Unmarshal(req.Params, &p); err != nil {
+				return errResp("invalid_params", err.Error())
+			}
+		}
+		return okResp(s.storeCatalog(p.Entries))
 	case ipc.MethodStoreInstall, ipc.MethodStoreUninstall, ipc.MethodStoreUpgrade:
 		var p ipc.StoreParams
 		if err := json.Unmarshal(req.Params, &p); err != nil {
@@ -273,7 +279,7 @@ func (s *server) handle(req ipc.Request) ipc.Response {
 		}
 		op := map[string]string{ipc.MethodStoreInstall: "install",
 			ipc.MethodStoreUninstall: "uninstall", ipc.MethodStoreUpgrade: "upgrade"}[req.Method]
-		res, err := s.storeOp(op, p.ID)
+		res, err := s.storeOp(op, p.ID, p.Entry)
 		if err != nil {
 			return errResp("store_op_failed", err.Error())
 		}
