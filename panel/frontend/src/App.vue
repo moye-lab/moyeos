@@ -396,18 +396,51 @@ const storeCats = ref<string[]>([])
 const storeCat = ref('全部')
 const storeQuery = ref('')
 const storeIndexState = ref('')
+// 目录实际来源/同步信息（后端 catalog 响应；字段缺失时按 index_state 推导，
+// 不把没同步过的内置目录说成在线目录）。
+const storeSource = ref('')
+const storeSyncedAt = ref('')
+const storeCatalogVersion = ref('')
+const storeRefreshing = ref(false)
 const storeBusy = ref('')
 const storeState = ref<'idle' | 'loading' | 'ready' | 'error'>('idle')
 const storeError = ref('')
 const storeWarning = ref('')
-async function loadStore() {
+function storeSourceLabel(): string {
+  if (storeState.value === 'loading' && !storeSource.value && !storeIndexState.value) return '正在获取目录…'
+  const s = storeSource.value.toLowerCase()
+  if (s.includes('gitea')) return '在线目录 · Gitea'
+  if (s.includes('github')) return '在线目录 · GitHub'
+  if (s.includes('cache')) return '缓存目录'
+  if (s.includes('bundled') || s.includes('builtin') || s.includes('built-in')) return '内置目录'
+  if (s.includes('online') || s.includes('remote') || s === 'verified') return '在线目录'
+  if (s) return storeSource.value
+  // 无 source 字段（旧后端）：按索引状态推导实际在用的目录。
+  const st = storeIndexState.value
+  if (st === 'verified') return '在线目录'
+  if (st === 'cached-offline') return '缓存目录'
+  if (st.endsWith('-bundled')) return '内置目录'
+  return st || '未获取'
+}
+function storeSyncLabel(): string {
+  const raw = storeSyncedAt.value
+  if (!raw || raw === '0') return '未同步'
+  const n = Number(raw)
+  const d = Number.isFinite(n) && n > 0 ? new Date(n < 1e12 ? n * 1000 : n) : new Date(raw)
+  return Number.isNaN(d.getTime()) ? raw : d.toLocaleString('zh-CN', { hour12: false })
+}
+async function loadStore(refresh = false) {
   if (storeState.value === 'loading') return
   storeState.value = 'loading'; storeError.value = ''
+  if (refresh) storeRefreshing.value = true
   try {
-    const res = await fetchJSON<any>('/api/v1/store/catalog')
+    const res = await fetchJSON<any>('/api/v1/store/catalog' + (refresh ? '?refresh=1' : ''))
     storeItems.value = Array.isArray(res.items) ? res.items : []
     storeCats.value = Array.isArray(res.categories) ? res.categories : []
     storeIndexState.value = res.index_state ?? ''
+    storeSource.value = String(res.source ?? res.index_source ?? res.catalog_source ?? res.provider ?? '')
+    storeSyncedAt.value = String(res.synced_at ?? res.last_sync_at ?? res.last_synced_at ?? res.last_sync ?? res.fetched_at ?? res.updated_at ?? '')
+    storeCatalogVersion.value = String(res.catalog_version ?? res.index_version ?? '')
     storeWarning.value = res.warning ?? ''
     if (storeItems.value.length === 0) {
       storeState.value = 'error'
@@ -418,6 +451,8 @@ async function loadStore() {
   } catch (e) {
     storeState.value = 'error'
     storeError.value = e instanceof Error ? e.message : String(e)
+  } finally {
+    storeRefreshing.value = false
   }
 }
 // 直达入口（?page=apps，moyeos-store 独立窗口）不经过 openPage，
@@ -1837,8 +1872,13 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
 
       <template v-else-if="page === 'apps'">
         <h2>应用商店</h2>
-        <p class="detail">系统能装的应用都在这里：网络与系统必需、Docker 应用、二进制应用。
-          索引状态：{{ storeState === 'loading' ? '正在获取目录…' : storeState === 'error' ? '目录获取失败' : ({ verified: '远程索引已验签', 'cached-offline': '离线缓存索引', 'unreachable-bundled': '远程不可达，使用内置目录', 'unsigned-bundled': '远程未签名，使用内置目录', 'signature-invalid-bundled': '远程验签失败，使用内置目录' }[storeIndexState] ?? (storeIndexState || '未获取')) }}</p>
+        <p class="detail">系统能装的应用都在这里：网络与系统必需、Docker 应用、二进制应用。</p>
+        <div class="store-meta">
+          <span>目录来源：{{ storeState === 'error' && !storeSource && !storeIndexState ? '目录获取失败' : storeSourceLabel() }}<span v-if="storeIndexState && storeIndexState.endsWith('-bundled')">（{{ { 'unreachable-bundled': '远程不可达', 'unsigned-bundled': '远程未签名', 'signature-invalid-bundled': '远程验签失败' }[storeIndexState] }}）</span></span>
+          <span>上次同步：{{ storeSyncLabel() }}</span>
+          <span v-if="storeCatalogVersion">目录版本：{{ storeCatalogVersion }}</span>
+          <button class="ghost" :disabled="storeState === 'loading'" @click="loadStore(true)">{{ storeRefreshing ? '刷新中…' : '刷新目录' }}</button>
+        </div>
         <div class="store-bar">
           <button v-for="c in ['全部', ...storeCats]" :key="c" class="ghost"
             :class="{ active: storeCat === c }" @click="storeCat = c">{{ c }}</button>
@@ -1852,12 +1892,12 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
         <section v-else-if="storeState === 'error' && storeItems.length === 0" class="panel">
           <p class="error">应用目录加载失败：{{ storeError }}</p>
           <div class="row-actions">
-            <button class="primary" @click="loadStore">重试</button>
+            <button class="primary" @click="loadStore(true)">重试</button>
           </div>
         </section>
         <p v-if="storeState === 'error' && storeItems.length > 0" class="error">
           目录刷新失败：{{ storeError }}（以下为上次加载的目录）
-          <button class="ghost" @click="loadStore">重试</button></p>
+          <button class="ghost" @click="loadStore(true)">重试</button></p>
         <p v-if="storeState === 'ready' && storeFiltered().length === 0" class="detail">
           没有符合「{{ storeCat }}<span v-if="storeQuery"> · {{ storeQuery }}</span>」的应用（目录共 {{ storeItems.length }} 个）。</p>
         <section v-if="storeFiltered().length > 0" class="store-grid">

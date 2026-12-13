@@ -343,6 +343,7 @@ tr:hover td { background: rgba(46,168,255,.07); }
 .devices-strip .big{font-size:22px;margin:0}
 .subnav{margin-top:10px;border-top:1px solid #ffffff22;padding-top:8px}
 .subnav button{font-size:13px;opacity:.85}
+.store-meta{display:flex;flex-wrap:wrap;gap:8px 16px;margin:10px 0 0;align-items:center;font-size:13px;color:var(--muted)}
 .store-bar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;align-items:center}
 .store-bar button.active{background:#2563eb;color:#fff}
 .store-search{flex:1;min-width:160px}
