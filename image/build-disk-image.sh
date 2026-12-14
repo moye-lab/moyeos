@@ -664,6 +664,13 @@ if [ ! -f "$ROOTFS/etc/X11/xrdp/xorg.conf" ] \
 fi
 log "xorgxrdp present in rootfs (RDP Xorg backend)"
 
+# docker-cli 同样是 docker.io 的 Recommends,瘦身时曾被丢掉:
+# dockerd 在、/usr/bin/docker 不在,商店 Docker 类安装直接失败
+# (VM 实测 exec: "docker": executable file not found in $PATH)。
+[ -x "$ROOTFS/usr/bin/docker" ] \
+  || die "rootfs at $ROOTFS lacks /usr/bin/docker (docker-cli dropped by --no-install-recommends?); check image/packages.txt, rerun with MOYEOS_CLEAN=1"
+log "docker CLI present in rootfs"
+
 # ---------- disk image ----------
 ROOT_UUID=$(cat /proc/sys/kernel/random/uuid)
 ESP_UUID=$(printf '%04X-%04X' $((RANDOM)) $((RANDOM)))
