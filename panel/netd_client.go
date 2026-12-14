@@ -4,8 +4,8 @@ package main
 
 import (
 	"bufio"
-	"errors"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
 	"os"
@@ -32,11 +32,17 @@ func newNetdClient() *netdClient {
 	return &netdClient{socketPath: path}
 }
 
-// 网络变更类方法 600 秒、其余 180 秒（名单与理由见
-// ipc.NetworkMutationMethods；guarded 时超时误报尤其危险：
-// 180 秒确认窗口已在走表而 UI 以为没应用）。
+// 长耗时方法放宽、其余 180 秒（名单与理由见
+// ipc.LongRunningMethods；guarded 时超时误报尤其危险：
+// 180 秒确认窗口已在走表而 UI 以为没应用。商店类与
+// storeOpHandler 的显式 25 分钟同口径）。
 func ipcTimeout(method string) time.Duration {
-	if ipc.NetworkMutationMethods[method] {
+	switch method {
+	case ipc.MethodStoreInstall, ipc.MethodStoreUninstall,
+		ipc.MethodStoreUpgrade, ipc.MethodUpdateApply:
+		return 25 * time.Minute
+	}
+	if ipc.LongRunningMethods[method] {
 		return 600 * time.Second
 	}
 	return 180 * time.Second

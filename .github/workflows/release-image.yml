@@ -13,11 +13,11 @@ jobs:
         run: |
           curl -fL -O "https://git.edge97.dpdns.org/sg/moyeos/releases/download/v1.0.2-test/MoyeOS-1.0.2-amd64.qcow2.part[00-10]"
           cat MoyeOS-1.0.2-amd64.qcow2.part* > MoyeOS-1.0.2-amd64.qcow2
-          echo "42e9ce1747aa0ee73182a5114b8d3a4223cafa5c673c92110df22036c2404a2a  MoyeOS-1.0.2-amd64.qcow2" | sha256sum -c -
+          echo "8d0c8938beddd05f3417e5f69910301743c132121bfe5f11de3c729ee5df074b  MoyeOS-1.0.2-amd64.qcow2" | sha256sum -c -
       - name: Create release with whole image
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view v1.0.2-test --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
-          gh release create v1.0.2-test --repo "$GITHUB_REPOSITORY" --prerelease --title "MoyeOS 1.0.2 真机测试版（非正式发布）" --notes "1.0.2 test build for real-hardware testing, not a formal release. Bypass/main-router/desktop modes, dark-blue XFCE desktop, greeter fix, clean from-scratch build. qcow2 SHA256 42e9ce1747aa0ee73182a5114b8d3a4223cafa5c673c92110df22036c2404a2a / ISO (Gitea parts only) SHA256 dd84a1c29c5bd5da459d698d9c2de8d5193a38c85c6c36c8e94b0ec79098d595. Untested: real hardware, 72h stability."
+          gh release create v1.0.2-test --repo "$GITHUB_REPOSITORY" --prerelease --title "MoyeOS 1.0.2 真机测试版（非正式发布）" --notes "1.0.2 test build for real-hardware testing, not a formal release. Bypass/main-router/desktop modes, dark-blue XFCE desktop, greeter fix, clean from-scratch build. qcow2 SHA256 8d0c8938beddd05f3417e5f69910301743c132121bfe5f11de3c729ee5df074b / ISO (Gitea parts only) SHA256 d9a83367233d2a62a62fe18189fafc5714034a18bafeca929b14e058b44d8839. Untested: real hardware, 72h stability."
           gh release upload v1.0.2-test MoyeOS-1.0.2-amd64.qcow2 --repo "$GITHUB_REPOSITORY" --clobber

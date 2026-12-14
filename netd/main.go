@@ -470,10 +470,13 @@ func serveConn(s *server, conn net.Conn) {
 			if jerr := json.Unmarshal(line, &req); jerr != nil {
 				resp = errResp("invalid_request", jerr.Error())
 			} else {
-				if ipc.NetworkMutationMethods[req.Method] {
+				if ipc.LongRunningMethods[req.Method] {
 					// 连接 deadline 跟 Panel 同口径放宽（再加余量）：
-					// 否则 apply 成功、响应却写不出去（Part B 实证 EOF）。
-					_ = conn.SetDeadline(time.Now().Add(900 * time.Second))
+					// 否则执行成功、响应却写不出去（网络变更 Part B
+					// 实证 EOF；商店 docker pull 超 180 秒同理实证，
+					// 容器已起任务却误报失败）。Panel 商店超时 25
+					// 分钟，这里给 30 分钟。
+					_ = conn.SetDeadline(time.Now().Add(1800 * time.Second))
 				}
 				resp = s.handle(req)
 			}

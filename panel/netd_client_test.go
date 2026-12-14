@@ -25,3 +25,20 @@ func TestIPCTimeoutNetworkMutations(t *testing.T) {
 		}
 	}
 }
+
+// 商店安装（apt/docker pull/二进制下载）慢网络下远超 180 秒：
+// Panel 超时必须与 storeOpHandler 显式 25 分钟同口径，netd 侧
+// deadline 按 ipc.LongRunningMethods 放宽到 30 分钟（VM 实测
+// docker pull 成功、容器已起，任务却 EOF 误报失败）。
+func TestIPCTimeoutStoreLongRunning(t *testing.T) {
+	for _, m := range []string{ipc.MethodStoreInstall,
+		ipc.MethodStoreUninstall, ipc.MethodStoreUpgrade,
+		ipc.MethodUpdateApply} {
+		if ipcTimeout(m) != 25*time.Minute {
+			t.Errorf("%s 超时 %v，应 25m", m, ipcTimeout(m))
+		}
+	}
+	if ipcTimeout(ipc.MethodStoreCatalog) != 180*time.Second {
+		t.Errorf("store_catalog 超时 %v，应 180s", ipcTimeout(ipc.MethodStoreCatalog))
+	}
+}

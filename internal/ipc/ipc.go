@@ -66,6 +66,25 @@ var NetworkMutationMethods = map[string]bool{
 	MethodRestoreBackup: true, MethodPrepareDowngrade: true,
 }
 
+// LongRunningMethods 是执行时长可达数分钟的方法全集：网络变更
+// （上）+ 商店安装/卸载/升级（apt/docker pull/二进制下载，慢网
+// 络下远超 180 秒）+ 应用安装/卸载 + 系统更新。两端 deadline
+// 都必须按它放宽：此前商店方法不在名单里，netd 连接 180 秒
+// deadline 先到期，docker pull 成功、容器已起，响应却写不出去，
+// Panel 只见 EOF、任务误报失败（VM 实测两次）。
+var LongRunningMethods = func() map[string]bool {
+	m := map[string]bool{
+		MethodStoreInstall: true, MethodStoreUninstall: true,
+		MethodStoreUpgrade: true,
+		MethodInstallApp:   true, MethodUninstallApp: true,
+		MethodUpdateApply: true,
+	}
+	for k := range NetworkMutationMethods {
+		m[k] = true
+	}
+	return m
+}()
+
 var Allowlist = map[string]bool{
 	MethodPing: true, MethodGetStatus: true, MethodGetInterfaces: true,
 	MethodGetConfig: true, MethodValidateConfig: true,
