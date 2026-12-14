@@ -654,6 +654,16 @@ fi
 "$BASE/image/fetch-cores.sh" --verify "$ROOTFS/usr/local/bin" \
   || die "rootfs at $ROOTFS lacks the pinned cores (stale cache?); rerun with MOYEOS_CLEAN=1"
 
+# xorgxrdp 是 xrdp 的 Recommends,--no-install-recommends 瘦身时曾被
+# 丢掉:RDP 登录后没有 Xorg 后端、X server 起不来、会话秒退(真测)。
+# packages.txt 已显式列出;这里再断言 rootfs 真有它,漏包直接构建
+# 失败,不静默出坏镜像(与上面 cores 断言同一风格,缓存 rootfs 也查)。
+if [ ! -f "$ROOTFS/etc/X11/xrdp/xorg.conf" ] \
+   && ! grep -q '^Package: xorgxrdp$' "$ROOTFS/var/lib/dpkg/status" 2>/dev/null; then
+  die "rootfs at $ROOTFS lacks xorgxrdp (/etc/X11/xrdp/xorg.conf missing, dpkg has no xorgxrdp); RDP session would die on login -- check image/packages.txt, rerun with MOYEOS_CLEAN=1"
+fi
+log "xorgxrdp present in rootfs (RDP Xorg backend)"
+
 # ---------- disk image ----------
 ROOT_UUID=$(cat /proc/sys/kernel/random/uuid)
 ESP_UUID=$(printf '%04X-%04X' $((RANDOM)) $((RANDOM)))

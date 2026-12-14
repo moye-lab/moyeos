@@ -150,3 +150,79 @@ func TestPreinstalledCannotUninstall(t *testing.T) {
 		t.Errorf("registry %+v", list)
 	}
 }
+
+// 桌面同步按 app id 幂等：Manager 只写编号正本一个图标；
+// 存量重复（旧版 <id>.desktop、编号正本副本）在安装/升级时
+// 当场清掉，升级/重装不产生第二个图标，卸载不留残图标。
+func TestManagerDesktopIdempotent(t *testing.T) {
+	prefix := t.TempDir()
+	m := NewManager(prefix)
+	m.Systemctl = func(args ...string) error { return nil }
+	desk := filepath.Join(m.DesktopHome, "Desktop")
+	if err := os.MkdirAll(desk, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	man := Manifest{ID: "moyeos-mihomo-manager", Name: "Mihomo Manager",
+		Version: "1.0.0", Description: "mihomo", Icon: "icon.png",
+		Exec: "moyeos-mihomo-manager"}
+	writeBundle(t, m.BundleDir, man)
+	// 存量重复：旧版 Install 写的 <id>.desktop + 编号正本副本，
+	// 以及一个无关的桌面文件（不得误删）。
+	legacy := "[Desktop Entry]\nType=Application\nName=Mihomo\nExec=/usr/local/lib/moyeos/apps/moyeos-mihomo-manager/moyeos-mihomo-manager\nX-MoyeOS-App-ID=moyeos-mihomo-manager\n"
+	if err := os.WriteFile(filepath.Join(desk, "moyeos-mihomo-manager.desktop"), []byte(legacy), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	dup := "[Desktop Entry]\nType=Application\nName=Mihomo\nExec=moyeos-launch moyeos-mihomo-manager\n"
+	if err := os.WriteFile(filepath.Join(desk, "moyeos-03-mihomo-manager (1).desktop"), []byte(dup), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	keep := "[Desktop Entry]\nType=Application\nName=Keep\nExec=true\n"
+	if err := os.WriteFile(filepath.Join(desk, "keep.desktop"), []byte(keep), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	countMihomo := func() []string {
+		entries, _ := os.ReadDir(desk)
+		var names []string
+		for _, e := range entries {
+			if strings.Contains(e.Name(), "mihomo") {
+				names = append(names, e.Name())
+			}
+		}
+		return names
+	}
+	if _, err := m.Install(man.ID); err != nil {
+		t.Fatal(err)
+	}
+	if got := countMihomo(); len(got) != 1 || got[0] != "moyeos-03-mihomo-manager.desktop" {
+		t.Fatalf("after install desktop mihomo entries = %v, want exactly canonical", got)
+	}
+	if _, err := os.Stat(filepath.Join(desk, "keep.desktop")); err != nil {
+		t.Errorf("unrelated desktop file removed: %v", err)
+	}
+	// 升级（版本号变化）/重装：仍恰好一个，内容为编号正本格式。
+	man.Version = "1.0.1"
+	writeBundle(t, m.BundleDir, man)
+	if _, err := m.Install(man.ID); err != nil {
+		t.Fatal(err)
+	}
+	if got := countMihomo(); len(got) != 1 || got[0] != "moyeos-03-mihomo-manager.desktop" {
+		t.Fatalf("after upgrade desktop mihomo entries = %v, want exactly canonical", got)
+	}
+	body, err := os.ReadFile(filepath.Join(desk, "moyeos-03-mihomo-manager.desktop"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(body), "Exec=moyeos-launch moyeos-mihomo-manager\n") {
+		t.Errorf("canonical entry content:\n%s", body)
+	}
+	// Manager 不进 skel 桌面（未装不预置）。
+	if _, err := os.Stat(filepath.Join(prefix, "etc/skel/Desktop/moyeos-mihomo-manager.desktop")); !os.IsNotExist(err) {
+		t.Errorf("manager skel desktop entry should not exist, err=%v", err)
+	}
+	if err := m.Uninstall(man.ID, false); err != nil {
+		t.Fatal(err)
+	}
+	if got := countMihomo(); len(got) != 0 {
+		t.Fatalf("after uninstall desktop mihomo entries = %v, want none", got)
+	}
+}

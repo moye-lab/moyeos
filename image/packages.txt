@@ -28,6 +28,10 @@ python3-gi gir1.2-gtk-3.0
 adwaita-icon-theme fonts-noto-cjk
 # stage: apps
 firefox-esr fcitx5 fcitx5-chinese-addons
-docker.io docker-compose xrdp
+docker.io docker-compose
+# xorgxrdp 是 xrdp 的 Recommends,瘦身 --no-install-recommends 时被
+# 丢掉:只剩 xrdp 本体、没有 Xorg 后端模块(/etc/X11/xrdp/xorg.conf),
+# RDP 登录后 X server 起不来、会话秒退(真测)。必须显式列出。
+xrdp xorgxrdp
 libwebkit2gtk-4.1-0 dnsmasq nftables wireguard-tools traceroute
 accountsservice

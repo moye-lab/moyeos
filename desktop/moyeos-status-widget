@@ -312,7 +312,11 @@ def main():
             state["mode"] = netd_mode()
             state["wifi"] = wifi_info(d["iface"])
             sig = md.installed_signature()
-            if sig != state["sig"]:  # 装/卸了 Manager：桌面图标立刻跟上
+            # 装/卸了 Manager：桌面图标立刻跟上。另每 60 秒无条件
+            # 同步一次：升级/重装不改变安装签名，只靠签名变化触发
+            # 时存量重复图标永远清不掉（真测两个 Mihomo）；refresh
+            # 按 app id 幂等去重，周期跑无副作用。
+            if sig != state["sig"] or state["tick"] % 60 == 1:
                 state["sig"] = sig
                 subprocess.Popen(["moyeos-launch", "--refresh-icons"],
                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

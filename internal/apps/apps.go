@@ -218,11 +218,74 @@ func (m *Manager) dataDir(id string) string {
 func (m *Manager) logDir(id string) string {
 	return filepath.Join(m.Prefix, "var/log/moyeos/apps", id)
 }
+
+// canonicalDesktopFile：四个 Manager 在桌面上的编号正本文件名
+// （与 desktop/moyeos-launch refresh_icons、install-desktop.py
+// DESKTOP_APPS 同步）。桌面同步按 app id 幂等：Manager 只写这个
+// 文件，绝不再另写 ~/Desktop/<id>.desktop——此前 Install 写
+// <id>.desktop、refresh_icons 写编号正本，首次安装靠状态组件
+// 发现签名变化触发 refresh 去重；升级/重装签名不变、refresh
+// 不跑，桌面就剩两个同名图标（真测）。
+var canonicalDesktopFile = map[string]string{
+	"moyeos-mihomo-manager":    "moyeos-03-mihomo-manager.desktop",
+	"moyeos-docker-manager":    "moyeos-04-docker-manager.desktop",
+	"moyeos-adguard-manager":   "moyeos-05-adguard-manager.desktop",
+	"moyeos-wireguard-manager": "moyeos-06-wireguard-manager.desktop",
+}
+
+// homeDesktopPath 是该应用在桌面用户 ~/Desktop 里的唯一入口路径。
+func (m *Manager) homeDesktopPath(id string) string {
+	if fn, ok := canonicalDesktopFile[id]; ok {
+		return filepath.Join(m.DesktopHome, "Desktop", fn)
+	}
+	return filepath.Join(m.DesktopHome, "Desktop", id+".desktop")
+}
+
 func (m *Manager) desktopPaths(id string) []string {
-	return []string{
+	paths := []string{
 		filepath.Join(m.Prefix, "usr/share/applications", id+".desktop"),
-		filepath.Join(m.Prefix, "etc/skel/Desktop", id+".desktop"),
-		filepath.Join(m.DesktopHome, "Desktop", id+".desktop"),
+	}
+	if _, isManager := canonicalDesktopFile[id]; !isManager {
+		// Manager 的桌面入口按安装状态由 refresh_icons 生成，
+		// 不进 skel（新用户桌面不预置未装 Manager 的图标）。
+		paths = append(paths,
+			filepath.Join(m.Prefix, "etc/skel/Desktop", id+".desktop"))
+	}
+	paths = append(paths, m.homeDesktopPath(id))
+	// 旧版 Install 写过的 ~/Desktop/<id>.desktop：卸载时一并清掉。
+	if legacy := filepath.Join(m.DesktopHome, "Desktop", id+".desktop"); legacy != m.homeDesktopPath(id) {
+		paths = append(paths, legacy)
+	}
+	return paths
+}
+
+// dedupeHomeDesktop 按 app id 清理 ~/Desktop 里的重复入口：
+// keep 之外，凡 X-MoyeOS-App-ID=<id>（旧版 Install 写的）或
+// Exec=moyeos-launch <id>（编号正本的副本）的 .desktop 一律删，
+// 保证每个应用桌面上恰好一个图标。keep 为空表示全删（卸载）。
+func (m *Manager) dedupeHomeDesktop(id, keep string) {
+	desk := filepath.Join(m.DesktopHome, "Desktop")
+	entries, err := os.ReadDir(desk)
+	if err != nil {
+		return
+	}
+	for _, e := range entries {
+		if e.IsDir() || !strings.HasSuffix(e.Name(), ".desktop") {
+			continue
+		}
+		p := filepath.Join(desk, e.Name())
+		if p == keep {
+			continue
+		}
+		data, err := os.ReadFile(p)
+		if err != nil {
+			continue
+		}
+		text := string(data)
+		if strings.Contains(text, "X-MoyeOS-App-ID="+id+"\n") ||
+			strings.Contains(text, "Exec=moyeos-launch "+id+"\n") {
+			_ = os.Remove(p)
+		}
 	}
 }
 func (m *Manager) iconPath(id string) string {
@@ -323,6 +386,15 @@ func desktopEntry(man Manifest, programPath string, short bool) string {
 	}
 	return fmt.Sprintf("[Desktop Entry]\nType=Application\nName=%s\nComment=%s\nExec=%s\nIcon=%s\nTerminal=false\nCategories=Network;\nX-MoyeOS-App-ID=%s\nX-MoyeOS-App-Version=%s\n",
 		name, man.Description, programPath, "/usr/share/icons/hicolor/512x512/apps/"+man.ID+".png", man.ID, man.Version)
+}
+
+// managerDesktopEntry 是 Manager 编号正本入口的内容，与
+// desktop/moyeos-launch refresh_icons 生成的逐字节一致（Exec 走
+// moyeos-launch 统一启动器），两边谁写都不会让对方重写/另起一个。
+func managerDesktopEntry(id string) string {
+	name := shortNames[id]
+	return fmt.Sprintf("[Desktop Entry]\nType=Application\nName=%s\nComment=%s Manager（已安装，点开管理）\nExec=moyeos-launch %s\nIcon=/usr/share/icons/hicolor/512x512/apps/%s.png\nTerminal=false\nCategories=Network;\n",
+		name, name, id, id)
 }
 
 func (m *Manager) unitContent(man Manifest) string {
@@ -461,26 +533,50 @@ func (m *Manager) Install(bundleID string) (Entry, error) {
 	if err := m.ensureAppDirs(man.ID); err != nil {
 		return Entry{}, err
 	}
-	for i, p := range m.desktopPaths(man.ID) {
-		entry := desktopEntry(man, programPath, i != 0) // 0=菜单全名，其余桌面短名
-		if i == 2 {
+	// 桌面/菜单入口按 app id 幂等：同一路径覆盖写（升级即替换），
+	// Manager 的桌面入口只写编号正本且内容与 refresh_icons 逐字节
+	// 一致，两个同步方不再互相制造第二个图标。
+	type desktopFile struct {
+		path  string
+		entry string
+		home  bool
+	}
+	files := []desktopFile{
+		{filepath.Join(m.Prefix, "usr/share/applications", man.ID+".desktop"),
+			desktopEntry(man, programPath, false), false}, // 菜单全名
+	}
+	if _, isManager := canonicalDesktopFile[man.ID]; isManager {
+		files = append(files, desktopFile{m.homeDesktopPath(man.ID),
+			managerDesktopEntry(man.ID), true})
+	} else {
+		files = append(files,
+			desktopFile{filepath.Join(m.Prefix, "etc/skel/Desktop", man.ID+".desktop"),
+				desktopEntry(man, programPath, true), false},
+			desktopFile{m.homeDesktopPath(man.ID),
+				desktopEntry(man, programPath, true), true})
+	}
+	for _, f := range files {
+		if f.home {
 			if _, err := os.Stat(m.DesktopHome); err != nil {
 				continue // 桌面用户 home 不存在则跳过
 			}
 		}
-		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Dir(f.path), 0o755); err != nil {
 			return Entry{}, err
 		}
-		if err := os.WriteFile(p, []byte(entry), 0o755); err != nil {
+		if err := os.WriteFile(f.path, []byte(f.entry), 0o755); err != nil {
 			return Entry{}, err
 		}
-		if i == 2 {
-			chownDesktopUser(p) // XFCE 桌面入口须属桌面用户才显示图标/可信
+		if f.home {
+			chownDesktopUser(f.path) // XFCE 桌面入口须属桌面用户才显示图标/可信
+			// 存量重复入口（旧版 <id>.desktop、编号正本副本）当场清掉，
+			// 升级/重装后桌面恰好一个图标，不等 refresh_icons 触发。
+			m.dedupeHomeDesktop(man.ID, f.path)
 			if m.Prefix == "" {
 				// 预信任启动器，避免 XFCE「未信任的程序启动器」弹窗
 				// gio metadata 需 session bus（gvfs-metadata），无 bus 时静默失败、
 				// XFCE 仍弹「未信任的程序启动器」；经 dbus-run-session 写入。
-				_ = exec.Command("runuser", "-u", "moye", "--", "dbus-run-session", "--", "gio", "set", p, "metadata::trusted", "true").Run()
+				_ = exec.Command("runuser", "-u", "moye", "--", "dbus-run-session", "--", "gio", "set", f.path, "metadata::trusted", "true").Run()
 			}
 		}
 	}
@@ -584,6 +680,8 @@ func (m *Manager) Uninstall(id string, purge bool) error {
 	for _, p := range m.desktopPaths(id) {
 		_ = os.Remove(p)
 	}
+	// 编号正本副本等存量重复入口一并清掉，卸载后桌面不留残图标。
+	m.dedupeHomeDesktop(id, "")
 	_ = os.Remove(m.iconPath(id))
 	if purge {
 		_ = os.RemoveAll(m.configDir(id))
