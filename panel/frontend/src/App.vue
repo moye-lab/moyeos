@@ -390,7 +390,18 @@ async function loadApps() {
   }
 }
 
-interface StoreItem { id: string; kind: string; name: string; desc: string; version: string; size: string; category: string; warning?: string; ports?: string[]; installed: boolean; installed_version?: string }
+interface StoreItem { id: string; kind: string; name: string; desc: string; version: string; size: string; source?: string; category: string; warning?: string; ports?: string[]; installed: boolean; installed_version?: string }
+// 来源标签（诚实标注）：后端按 kind 下发 source；旧后端/旧目录
+// 没给时前端按 kind 推导，文案与后端 internal/store 一致。
+const storeSourceByKind: Record<string, string> = {
+  bundle: '系统预置 · 离线秒装',
+  apt: '在线下载 · Debian仓库',
+  docker: '在线下载 · Docker镜像',
+  binary: '在线下载 · 二进制',
+}
+function storeItemSource(i: StoreItem): string {
+  return i.source || storeSourceByKind[i.kind] || ''
+}
 const storeItems = ref<StoreItem[]>([])
 const storeCats = ref<string[]>([])
 const storeCat = ref('全部')
@@ -465,7 +476,7 @@ function ensureStoreLoaded() {
 function storeFiltered() {
   return storeItems.value.filter(i =>
     (storeCat.value === '全部' || i.category === storeCat.value) &&
-    (i.name + i.desc + i.id).toLowerCase().includes(storeQuery.value.toLowerCase()))
+    (i.name + i.desc + i.id + storeItemSource(i)).toLowerCase().includes(storeQuery.value.toLowerCase()))
 }
 async function storeOp(op: string, item: StoreItem) {
   if (op === 'uninstall' && !window.confirm(`卸载 ${item.name}？数据默认保留。`)) return
@@ -1872,7 +1883,7 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
 
       <template v-else-if="page === 'apps'">
         <h2>应用商店</h2>
-        <p class="detail">系统能装的应用都在这里：网络与系统必需、Docker 应用、二进制应用。</p>
+        <p class="detail">系统能装的应用都在这里：网络与系统必需、Docker 应用、二进制应用。标「系统预置 · 离线秒装」的无需联网；标「在线下载」的安装时需联网下载，卡片上已注明来源。</p>
         <div class="store-meta">
           <span>目录来源：{{ storeState === 'error' && !storeSource && !storeIndexState ? '目录获取失败' : storeSourceLabel() }}<span v-if="storeIndexState && storeIndexState.endsWith('-bundled')">（{{ { 'unreachable-bundled': '远程不可达', 'unsigned-bundled': '远程未签名', 'signature-invalid-bundled': '远程验签失败' }[storeIndexState] }}）</span></span>
           <span>上次同步：{{ storeSyncLabel() }}</span>
@@ -1905,6 +1916,7 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer) })
             <div class="store-icon"><img v-if="storeIcon(i)" :src="storeIcon(i)!" :alt="i.name"/><span v-else>{{ i.name.slice(0, 1) }}</span></div>
             <h3>{{ i.name }}</h3>
             <p class="detail">{{ i.desc }}</p>
+            <p v-if="storeItemSource(i)" class="store-source" :class="i.kind">{{ storeItemSource(i) }}</p>
             <p class="detail">{{ i.category }} · {{ i.version }} · {{ i.size }}
               <span v-if="i.ports?.length">· 端口 {{ i.ports.join(', ') }}</span></p>
             <p v-if="i.warning" class="error">{{ i.warning }}</p>

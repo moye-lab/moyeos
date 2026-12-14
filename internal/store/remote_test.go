@@ -60,6 +60,8 @@ func TestValidateRemoteEntry(t *testing.T) {
 		{"binary bad sha", func(e *RemoteEntry) { e.SHA256 = "xyz" }, binary},
 		{"binary inner traversal", func(e *RemoteEntry) { e.InnerPath = "../duf" }, binary},
 		{"binary bad archive", func(e *RemoteEntry) { e.Archive = "sh" }, binary},
+		{"apt claims bundled source", func(e *RemoteEntry) { e.Source = SourceBundle }, validApt()},
+		{"docker claims apt source", func(e *RemoteEntry) { e.Source = SourceApt }, docker},
 	}
 	for _, tc := range bad {
 		e := tc.base
@@ -101,6 +103,14 @@ func TestMergeCatalogRemoteReplacesAndAdds(t *testing.T) {
 	}
 	if byID["moyeos-center"].Origin != "bundled" || byID["moyeos-center"].Kind != "bundle" {
 		t.Fatalf("bundled bundle must survive remote: %+v", byID["moyeos-center"])
+	}
+	// 来源标签：旧远程条目缺省 source 时合并按 kind 补齐，
+	// 内置条目同样带标签，前端每张卡都能显示来源。
+	if byID["apt-htop"].Source != SourceApt || byID["apt-btop"].Source != SourceApt {
+		t.Fatalf("remote source not filled: %q %q", byID["apt-htop"].Source, byID["apt-btop"].Source)
+	}
+	if byID["moyeos-center"].Source != SourceBundle {
+		t.Fatalf("bundled source wrong: %q", byID["moyeos-center"].Source)
 	}
 	if byID["apt-git"].Origin != "bundled" {
 		t.Fatalf("untouched bundled entry origin wrong: %+v", byID["apt-git"])

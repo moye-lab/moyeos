@@ -40,6 +40,7 @@ type RemoteEntry struct {
 	Desc     string `json:"desc"`
 	Version  string `json:"version"`
 	Size     string `json:"size"`
+	Source   string `json:"source,omitempty"` // 来源标签，须与 kind 对应（旧目录可缺省）
 	Category string `json:"category"`
 	Icon     string `json:"icon,omitempty"`
 	Warning  string `json:"warning,omitempty"`
@@ -61,7 +62,7 @@ type RemoteEntry struct {
 func (r RemoteEntry) ToEntry() Entry {
 	return Entry{
 		ID: r.ID, Kind: r.Kind, Name: r.Name, Desc: r.Desc,
-		Version: r.Version, Size: r.Size, Category: r.Category,
+		Version: r.Version, Size: r.Size, Source: r.Source, Category: r.Category,
 		Icon: r.Icon, Warning: r.Warning,
 		Package: r.Package, Image: r.Image, Ports: r.Ports,
 		Volumes: r.Volumes, Env: r.Env,
@@ -74,7 +75,7 @@ func (r RemoteEntry) ToEntry() Entry {
 func EntryToRemote(e Entry) RemoteEntry {
 	return RemoteEntry{
 		ID: e.ID, Kind: e.Kind, Name: e.Name, Desc: e.Desc,
-		Version: e.Version, Size: e.Size, Category: e.Category,
+		Version: e.Version, Size: e.Size, Source: e.Source, Category: e.Category,
 		Icon: e.Icon, Warning: e.Warning,
 		Package: e.Package, Image: e.Image, Ports: e.Ports,
 		Volumes: e.Volumes, Env: e.Env,
@@ -139,6 +140,12 @@ func ValidateRemoteEntry(r RemoteEntry) error {
 		if err := cleanText(f.name, f.val, f.max); err != nil {
 			return err
 		}
+	}
+	// 来源标签诚实校验：远程条目自报的来源必须与 kind 对应，
+	// 在线下载不得冒充「系统预置」。旧目录可缺省，合并时按
+	// kind 补齐（见 MergeCatalog）。
+	if r.Source != "" && r.Source != SourceLabel(r.Kind) {
+		return fmt.Errorf("source %q 与 kind %q 不符（应为 %q）", r.Source, r.Kind, SourceLabel(r.Kind))
 	}
 	if r.Warning != "" {
 		if err := cleanText("warning", r.Warning, 256); err != nil {
@@ -269,6 +276,9 @@ func MergeCatalog(remote []RemoteEntry) (items []MergedItem, rejected int) {
 	pos := map[string]int{}
 	for _, e := range Catalog {
 		pos[e.ID] = len(items)
+		if e.Source == "" {
+			e.Source = SourceLabel(e.Kind)
+		}
 		items = append(items, MergedItem{Entry: e, Origin: "bundled"})
 	}
 	for _, r := range remote {
@@ -285,6 +295,9 @@ func MergeCatalog(remote []RemoteEntry) (items []MergedItem, rejected int) {
 			continue
 		}
 		mi := MergedItem{Entry: r.ToEntry(), Origin: "remote"}
+		if mi.Source == "" {
+			mi.Source = SourceLabel(mi.Kind)
+		}
 		if i, exists := pos[r.ID]; exists {
 			items[i] = mi
 		} else {

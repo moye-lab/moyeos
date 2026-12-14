@@ -352,6 +352,8 @@ tr:hover td { background: rgba(46,168,255,.07); }
 .store-card:hover{border-color:#2ea8ff88;transform:translateY(-1px)}
 .store-card h3{margin:8px 0 3px;font-size:15px}
 .store-card .detail{font-size:12.5px;line-height:1.45}
+.store-source{display:inline-block;margin:2px 0 4px;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:600;background:#1e3a5f;color:#93c5fd;border:1px solid #2563eb55}
+.store-source.bundle{background:#14532d66;color:#86efac;border-color:#22c55e55}
 .store-icon{width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,#2563eb,#0ea5e9);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:#fff;overflow:hidden}
 .store-icon img{width:52px;height:52px;display:block}
 @media(max-width:900px){.home-cards{grid-template-columns:1fr 1fr}}

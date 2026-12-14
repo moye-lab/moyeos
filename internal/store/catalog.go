@@ -5,6 +5,32 @@
 // 前端传什么都变不出任意命令。
 package store
 
+// 来源标签（诚实标注，1.0.2）：bundle 是系统镜像预置、离线
+// 秒装；其余都要联网下载，标签写明从哪下。标签由 kind 唯一
+// 决定（SourceLabel），远程目录不得自报与 kind 不符的来源
+// （见 ValidateRemoteEntry），免得在线下载冒充系统预置。
+const (
+	SourceBundle = "系统预置 · 离线秒装"
+	SourceApt    = "在线下载 · Debian仓库"
+	SourceDocker = "在线下载 · Docker镜像"
+	SourceBinary = "在线下载 · 二进制"
+)
+
+// SourceLabel 返回 kind 对应的来源标签；未知 kind 返回空。
+func SourceLabel(kind string) string {
+	switch kind {
+	case "bundle":
+		return SourceBundle
+	case "apt":
+		return SourceApt
+	case "docker":
+		return SourceDocker
+	case "binary":
+		return SourceBinary
+	}
+	return ""
+}
+
 type Entry struct {
 	ID       string `json:"id"`
 	Kind     string `json:"kind"` // bundle|apt|docker|binary
@@ -12,6 +38,7 @@ type Entry struct {
 	Desc     string `json:"desc"`
 	Version  string `json:"version"`
 	Size     string `json:"size"`
+	Source   string `json:"source,omitempty"` // 来源标签，由 kind 决定
 	Category string `json:"category"`
 	Icon     string `json:"icon,omitempty"` // bundle 图标路径；其余前端字母头像
 	Warning  string `json:"warning,omitempty"`
@@ -40,11 +67,15 @@ const (
 
 var Catalog = []Entry{
 	// 网络与路由（bundle）
-	{ID: "moyeos-mihomo-manager", Kind: "bundle", Name: "Mihomo", Desc: "Mihomo 代理核心管理：订阅、节点、分组与连接", Version: "1.0.2", Size: "约 2 MB", Category: CatNetwork, Icon: "/usr/share/icons/hicolor/512x512/apps/moyeos-mihomo-manager.png"},
-	{ID: "moyeos-adguard-manager", Kind: "bundle", Name: "AdGuard", Desc: "AdGuard Home DNS 去广告管理（默认不接管 53 端口）", Version: "1.0.2", Size: "约 2 MB", Category: CatNetwork, Icon: "/usr/share/icons/hicolor/512x512/apps/moyeos-adguard-manager.png"},
-	{ID: "moyeos-wireguard-manager", Kind: "bundle", Name: "WireGuard", Desc: "WireGuard 隧道创建与启停（默认不改默认路由）", Version: "1.0.2", Size: "约 2 MB", Category: CatNetwork, Icon: "/usr/share/icons/hicolor/512x512/apps/moyeos-wireguard-manager.png"},
+	// bundle 大小含预置核心实测（cores/ 钉版二进制）：mihomo
+	// 61,948,030 B≈62 MB、AdGuardHome 35,860,640 B≈36 MB；
+	// Manager 本体只是十几 KB 脚本。WireGuard/Docker 的工具与
+	// 引擎是镜像内 apt 预装包，Manager 本体不足 1 MB，如实标注。
+	{ID: "moyeos-mihomo-manager", Kind: "bundle", Name: "Mihomo", Desc: "Mihomo 代理核心管理：订阅、节点、分组与连接（核心随系统预置）", Version: "1.0.2", Size: "约 62 MB（含核心）", Category: CatNetwork, Icon: "/usr/share/icons/hicolor/512x512/apps/moyeos-mihomo-manager.png"},
+	{ID: "moyeos-adguard-manager", Kind: "bundle", Name: "AdGuard", Desc: "AdGuard Home DNS 去广告管理（默认不接管 53 端口；核心随系统预置）", Version: "1.0.2", Size: "约 36 MB（含核心）", Category: CatNetwork, Icon: "/usr/share/icons/hicolor/512x512/apps/moyeos-adguard-manager.png"},
+	{ID: "moyeos-wireguard-manager", Kind: "bundle", Name: "WireGuard", Desc: "WireGuard 隧道创建与启停（默认不改默认路由；wireguard-tools 随系统预置）", Version: "1.0.2", Size: "不足 1 MB（工具预装）", Category: CatNetwork, Icon: "/usr/share/icons/hicolor/512x512/apps/moyeos-wireguard-manager.png"},
 	// 系统与管理
-	{ID: "moyeos-docker-manager", Kind: "bundle", Name: "Docker", Desc: "Docker 容器与镜像管理", Version: "1.0.2", Size: "约 2 MB", Category: CatSystem, Icon: "/usr/share/icons/hicolor/512x512/apps/moyeos-docker-manager.png", Warning: "Docker socket 权限等同 root"},
+	{ID: "moyeos-docker-manager", Kind: "bundle", Name: "Docker", Desc: "Docker 容器与镜像管理（Docker 引擎随系统预置）", Version: "1.0.2", Size: "不足 1 MB（引擎预装）", Category: CatSystem, Icon: "/usr/share/icons/hicolor/512x512/apps/moyeos-docker-manager.png", Warning: "Docker socket 权限等同 root"},
 	{ID: "moyeos-center", Kind: "bundle", Name: "MoyeOS Center", Desc: "本地网络管理中心（系统预装组件）", Version: "1.0.2", Size: "预装", Category: CatSystem, Icon: "/usr/share/icons/hicolor/512x512/apps/moyeos-center.png"},
 	{ID: "apt-htop", Kind: "apt", Name: "htop", Desc: "交互式进程与资源监视器", Version: "Debian 仓库", Size: "约 1 MB", Category: CatSystem, Package: "htop"},
 	{ID: "apt-gparted", Kind: "apt", Name: "GParted", Desc: "图形化磁盘分区编辑器", Version: "Debian 仓库", Size: "约 15 MB", Category: CatSystem, Package: "gparted", Warning: "分区操作有数据丢失风险"},
@@ -78,6 +109,15 @@ var Catalog = []Entry{
 	{ID: "bin-cloudflared", Kind: "binary", Name: "cloudflared", Desc: "Cloudflare Tunnel 客户端", Version: "2024.12.2", Size: "约 40 MB", Category: CatBinary, URL: "https://github.com/cloudflare/cloudflared/releases/download/2024.12.2/cloudflared-linux-amd64", SHA256: "5237675a5e806120729acc78c5be02f9db5f406717699587abfa72b49b39fe40", Archive: "raw"},
 	{ID: "bin-frpc", Kind: "binary", Name: "frpc", Desc: "frp 内网穿透客户端", Version: "v0.61.1", Size: "约 15 MB", Category: CatBinary, URL: "https://github.com/fatedier/frp/releases/download/v0.61.1/frp_0.61.1_linux_amd64.tar.gz", SHA256: "bff260b68ca7b1461182a46c4f34e9709ba32764eed30a15dd94ac97f50a2c40", Archive: "tar.gz", InnerPath: "frp_0.61.1_linux_amd64/frpc"},
 	{ID: "bin-syncthing", Kind: "binary", Name: "Syncthing (二进制)", Desc: "文件同步单二进制版", Version: "v1.29.2", Size: "约 30 MB", Category: CatBinary, URL: "https://github.com/syncthing/syncthing/releases/download/v1.29.2/syncthing-linux-amd64-v1.29.2.tar.gz", SHA256: "8413aa2929ff00f50fe94e396f4eb2568e9e615b8e8bdabad662051bc871fe4e", Archive: "tar.gz", InnerPath: "syncthing-linux-amd64-v1.29.2/syncthing"},
+}
+
+// 内置目录的来源标签由 kind 统一填充，不逐条手写，防写错。
+func init() {
+	for i := range Catalog {
+		if Catalog[i].Source == "" {
+			Catalog[i].Source = SourceLabel(Catalog[i].Kind)
+		}
+	}
 }
 
 func ByID(id string) (Entry, bool) {
